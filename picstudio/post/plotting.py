@@ -7,7 +7,7 @@ from .. import constants as C
 from .reader import beam_moments, species_names
 
 MAT_COLORS = {"conductor": "#9aa5b1", "dielectric": "#9ecae1", "absorber": "#fdae6b", "vacuum": "#ffffff",
-              "lossy": "#c9b8f0"}
+              "lossy": "#c9b8f0", "macroscopic": "#b87333"}
 BND_STYLE = {"conductor": dict(color="k", lw=3, ls="-"),
              "neumann": dict(color="#2b8cbe", lw=2, ls=":"),
              "periodic": dict(color="#31a354", lw=2, ls="-."),
@@ -53,11 +53,16 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
             from ..mesh.grid import Materials, grid_from_model
             g = grid_from_model(m, ev)
             mats = Materials(g, m["objects"], m["boundaries"], ev)
-            cm = mats.cell_mat.T.astype(float)
+            # Macroscopic cells use the vacuum code for particle interactions.
+            # Use the separate electromagnetic mask to display their material.
+            cm = mats.cell_mat.T.copy()
+            colors = [MAT_COLORS[mat] for mat in ("vacuum", "conductor", "dielectric", "absorber")]
+            if mats.macro_cell.any():
+                cm[mats.macro_cell.T] = len(colors)
+                colors.append(MAT_COLORS["macroscopic"])
             from matplotlib.colors import ListedColormap
-            cmap = ListedColormap([MAT_COLORS["vacuum"], MAT_COLORS["conductor"], MAT_COLORS["dielectric"],
-                                   MAT_COLORS["absorber"]])
-            ax.pcolormesh(g.z, g.y, cm, cmap=cmap, vmin=-0.5, vmax=3.5, shading="flat")
+            ax.pcolormesh(g.z, g.y, cm, cmap=ListedColormap(colors),
+                          vmin=-0.5, vmax=len(colors) - 0.5, shading="flat")
         except Exception as exc:  # noqa: BLE001
             ax.text(0.5, 0.5, f"cannot paint mesh: {exc}", transform=ax.transAxes, ha="center")
     else:

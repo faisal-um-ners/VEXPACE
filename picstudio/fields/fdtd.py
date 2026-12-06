@@ -244,6 +244,21 @@ class Yee2D:
         self.er0 = 0.5 * (ecp[1:-1, :-1] + ecp[1:-1, 1:])           # (nz, ny+1)
         self.er1 = 0.5 * (ecp[:-1, 1:-1] + ecp[1:, 1:-1])           # (nz+1, ny)
         self.er2 = 0.25 * (ecp[:-1, :-1] + ecp[1:, :-1] + ecp[:-1, 1:] + ecp[1:, 1:])
+        self.macro = bool(np.any(mats.macro_cell))
+        if self.macro:
+            mc = mats.mu_cell
+            mp = np.pad(mc, 1, mode="edge")
+            self.inv_mu = (2/(mp[:-1,1:-1]+mp[1:,1:-1]),
+                           2/(mp[1:-1,:-1]+mp[1:-1,1:]), 1/mc)
+            self.h_work = tuple(np.empty_like(x) for x in (self.B0,self.B1,self.B2))
+            sig = np.pad(mats.macro_sigma_cell, 1, mode="edge")
+            self.macro_rates = (
+                .5*(sig[1:-1,:-1]+sig[1:-1,1:])/(eps0*self.er0),
+                .5*(sig[:-1,1:-1]+sig[1:,1:-1])/(eps0*self.er1),
+                .25*(sig[:-1,:-1]+sig[1:,:-1]+sig[:-1,1:]+sig[1:,1:])/(eps0*self.er2))
+            self.eps_node = self.er2
+            inverse = np.pad(1/mc,1,mode="edge")
+            self.inv_mu_node = .25*(inverse[:-1,:-1]+inverse[1:,:-1]+inverse[:-1,1:]+inverse[1:,1:])
         # --- metric (RZ) ------------------------------------------------------
         r = g.y
         rh = g.y_min + (np.arange(ny) + 0.5) * g.dy
@@ -296,6 +311,12 @@ class Yee2D:
         self._dt = dt
         A = _Absorber.coeffs
         self.cE = [tuple(np.ascontiguousarray(x) for x in A(s, dt)) for s in (self.sE0, self.sE1, self.sE2)]
+        if self.macro:
+            # Backward Euler for the Ohmic term, while the existing absorber stays centered.
+            for i, rate in enumerate(self.macro_rates):
+                a, b = self.cE[i]
+                factor = 1/(1+b*rate)
+                self.cE[i] = a*factor, b*factor
         self.cB = [tuple(np.ascontiguousarray(x) for x in A(s, 0.5 * dt))
                    for s in (self.sB0, self.sB1, self.sB2)]
 
@@ -343,7 +364,13 @@ class Yee2D:
         g = self.g
         (a0, b0), (a1, b1), (a2, b2) = self.cE
         code = {"zero": 0, "periodic": 1, "pmc": 2}
-        FK.e_update(self.E0, self.E1, self.E2, self.B0, self.B1, self.B2, self.J0, self.J1, self.J2,
+        magnetic = (self.B0,self.B1,self.B2)
+        if self.macro:
+            # The existing curl kernel takes μ0 H. Particle pushing still uses B.
+            for work, field, inv in zip(self.h_work,magnetic,self.inv_mu):
+                np.multiply(field,inv,out=work)
+            magnetic = self.h_work
+        FK.e_update(self.E0, self.E1, self.E2, *magnetic, self.J0, self.J1, self.J2,
                     a0, b0, a1, b1, a2, b2, self.er0, self.er1, self.er2, self.m0, self.m1, self.m2,
                     g.dz, g.dy, self.rz, self.r, self.rh, bool(g.on_axis), float(axis_factor),
                     code[self.mz[0]], code[self.mz[1]], code[self.my[0]], code[self.my[1]],
@@ -369,6 +396,9 @@ class Yee2D:
         F = np.zeros((6,) + self.g.shape)
         self.nodal(F)
         V = self.g.node_volume
+        if self.macro:
+            return float((.5*eps0*self.eps_node*np.sum(F[:3]**2,axis=0)*V).sum()
+                         + (.5/mu0*self.inv_mu_node*np.sum(F[3:]**2,axis=0)*V).sum())
         return float((0.5 * eps0 * (F[0] ** 2 + F[1] ** 2 + F[2] ** 2) * V).sum()
                      + (0.5 / mu0 * (F[3] ** 2 + F[4] ** 2 + F[5] ** 2) * V).sum())
 

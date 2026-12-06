@@ -90,6 +90,9 @@ class Simulation:
         if g.rz and g.on_axis:
             bnd["y_min"]["field"] = "axis"
         self.bnd = bnd
+        if any(o.get("material") == "macroscopic" for o in m["objects"]):
+            if not self.em or self.geometry != "2D-ZY":
+                raise ValueError("Macroscopic materials currently require the planar 2D electromagnetic solver.")
         self.mats = Materials(g, m["objects"], bnd, ev)
         self.pz = bnd["z_min"]["field"] == "periodic"
         self.py = g.dim == 2 and bnd["y_min"]["field"] == "periodic"
@@ -289,6 +292,27 @@ class Simulation:
         m, ev, g = self.model, self.ev, self.grid
         sim = m["simulation"]
         cfl = ev.num(sim.get("cfl", 0.95))
+        if self.mats.macro_cell.any():
+            # Bound the staggered update using the maximum neighboring B permeability
+            # and the averaged E permittivity, including mixed-material interfaces.
+            ep = np.pad(self.mats.eps_cell,1,mode="edge")
+            mu = np.pad(1/self.mats.mu_cell,1,mode="edge")
+            ratio = 1.0
+            for axis in (0,1):
+                if axis == 0:
+                    ea,eb = ep[:-1,1:-1],ep[1:,1:-1]
+                    ma,mb = mu[:-1,1:-1],mu[1:,1:-1]
+                else:
+                    ea,eb = ep[1:-1,:-1],ep[1:-1,1:]
+                    ma,mb = mu[1:-1,:-1],mu[1:-1,1:]
+                ratio = max(ratio,float(np.max(2*np.maximum(ma,mb)/(ea+eb))))
+            limit = cfl/(C.c*math.sqrt(ratio*(1/g.dz**2+1/g.dy**2)))
+            if str(sim.get("dt","auto")).strip().lower() in ("auto",""):
+                return limit
+            dt = ev.num(sim["dt"])
+            if dt > limit*(1+1e-12):
+                raise ValueError(f"Time step exceeds macroscopic Yee CFL limit ({limit:g} s).")
+            return dt
         if str(sim.get("dt", "auto")).strip().lower() not in ("auto", ""):
             return ev.num(sim["dt"])
         h = g.hmin
@@ -1054,6 +1078,8 @@ class Simulation:
             # radiated power: self-consistent (Yee) fields only, applied static fields excluded
             F = np.zeros_like(self.F)
             self.yee.nodal(F)
+            if getattr(self.yee,"macro",False):
+                F[3:] *= self.yee.inv_mu_node  # μ0 H for the existing flux formulas
         ev = self.ev
         pos = ev.num(pl["position"])
         if g.dim == 1:

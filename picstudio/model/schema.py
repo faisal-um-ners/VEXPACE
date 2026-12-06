@@ -184,7 +184,7 @@ BOUNDARY = [
 SIDES = ("z_min", "z_max", "y_min", "y_max")
 
 SHAPES = ("rectangle", "circle", "ellipse", "annulus", "polygon", "expression")
-MATERIALS = ("conductor", "dielectric", "vacuum", "absorber", "lossy")
+MATERIALS = ("conductor", "dielectric", "vacuum", "absorber", "lossy", "macroscopic")
 MATERIAL_SUMMARIES = {
     "conductor": (
         "Electrode: absorbs particles; emission is set separately.",
@@ -198,6 +198,9 @@ MATERIAL_SUMMARIES = {
     "absorber": (
         "Particle sink: removes incoming particles.",
         "Vacuum-like fields; no EM wave-absorbing layer."),
+    "macroscopic": (
+        "Volume EM material (σ, εr, μr) on the planar Yee mesh.",
+        "Fields and particles are advanced through the volume."),
     "lossy": (
         "Resistive EM load: damps fields; particles pass through.",
         "EM: J = σE (Q or σ input). No resistive damping in ES."),
@@ -230,7 +233,9 @@ OBJECT = [
           show_if={"material": ["conductor"]},
           help="Save this object's prescribed voltage in history and show V_<name> in History signals. "
                "Off affects recording only: Voltage V(t) still drives the conductor normally."),
-    Field("eps_r", "expr", "1", "Relative permittivity", "", show_if={"material": ["dielectric"]}),
+    Field("eps_r", "expr", "1", "Relative permittivity", "", show_if={"material": ["dielectric", "macroscopic"]}),
+    Field("mu_r", "expr", "1", "Relative permeability", "", show_if={"material": ["macroscopic"]}),
+    Field("macro_sigma", "expr", "0", "Conductivity", "S/m", show_if={"material": ["macroscopic"]}),
     Field("loss_spec", "choice", "Q", "Loss specified by", choices=("Q", "conductivity"),
           show_if={"material": ["lossy"]},
           help="EM lossy load (e.g. a magnetron loss port).  Q: give the loaded quality factor at the "

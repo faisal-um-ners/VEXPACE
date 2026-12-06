@@ -1,0 +1,715 @@
+{
+  "version": 1,
+  "name": "SPR planar 35-cavity copper (macroscopic)",
+  "description": "Planar P4 reference matched to the 500 A/m WarpX geometry and beam. VEXPACE uses its native graded absorbing layer and Yee material averaging instead of WarpX PML and its own stencil. The material values are the same impedance-matched copper coefficients. Edit Parameters to change the shared geometry, beam and effective material inputs. The model contains 35 cavities and 34 explicit teeth. The grid cell counts are set in Domain & Mesh.",
+  "parameters": {
+    "L": "120e-6",
+    "w": "60e-6",
+    "h": "80e-6",
+    "a": "10e-6",
+    "tau": "10e-6",
+    "base_depth": "45e-6",
+    "entrance": "300e-6",
+    "exit_length": "360e-6",
+    "taper_length": "60e-6",
+    "slot_extra": "2.5e-6",
+    "vacuum_height": "3015e-6",
+    "cap_thickness": "10e-6",
+    "beam_y": "h+a",
+    "exit_z": "entrance+34*L+w",
+    "z_end": "exit_z+exit_length",
+    "y_top": "h+vacuum_height",
+    "eps_r": "91.92637734918411",
+    "mu_r": "0.010878270593848367",
+    "sigma": "630940",
+    "beam_current": "500",
+    "beam_energy": "76400",
+    "ppc": "16",
+    "guide_B": "100",
+    "probe_offset": "30e-6",
+    "power_z_offset": "240e-6",
+    "power_y_offset": "45e-6"
+  },
+  "boundaries": {
+    "z_min": {
+      "name": "",
+      "field": "absorbing",
+      "voltage": "0",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "z_max": {
+      "name": "",
+      "field": "absorbing",
+      "voltage": "0",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "y_min": {
+      "name": "",
+      "field": "conductor",
+      "voltage": "0",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "y_max": {
+      "name": "",
+      "field": "absorbing",
+      "voltage": "0",
+      "particles": "absorb",
+      "absorber_cells": 16
+    }
+  },
+  "simulation": {
+    "geometry": "2D-ZY",
+    "solver": "electromagnetic",
+    "t_end": "3e-9",
+    "dt": "auto",
+    "cfl": "0.9",
+    "n_steps": "",
+    "relativistic": true,
+    "particle_pusher": "boris",
+    "field_gathering": "auto",
+    "smoothing": 0,
+    "em_conductors": "pec only",
+    "current_filter": 0,
+    "axis_correction": true,
+    "initial_field": "none",
+    "seed": 9173,
+    "max_particles": "2e7"
+  },
+  "domain": {
+    "z_min": "0",
+    "z_max": "z_end",
+    "nz": "1920",
+    "y_min": "-base_depth",
+    "y_max": "y_top",
+    "ny": "1256"
+  },
+  "diagnostics": {
+    "output_dir": "output_spr_planar_copper_macroscopic",
+    "history_every": "13",
+    "field_every": "26504",
+    "particle_every": "26504",
+    "max_dump_particles": "2000000",
+    "live_every": "100",
+    "energy_enabled": false,
+    "energy_start": "0",
+    "energy_reference_time": "10e-9",
+    "energy_block_time": "5e-9",
+    "energy_track_every": "20",
+    "energy_track_stride": "100",
+    "energy_hub_y": "",
+    "energy_hist_bins": "64",
+    "energy_hist_max_eV": "100e3",
+    "energy_save_work_grids": false
+  },
+  "parallel": {
+    "mode": "threads",
+    "ranks": 4,
+    "threads": 0
+  },
+  "sweep": {
+    "enabled": false,
+    "parameter": "",
+    "values": "linspace(0,1,5)",
+    "workers": 2
+  },
+  "mesh_refinements": [],
+  "objects": [
+    {
+      "name": "Copper base",
+      "shape": "rectangle",
+      "z0": "0e-6",
+      "z1": "z_end",
+      "y0": "-base_depth",
+      "y1": "0e-6",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 1",
+      "shape": "rectangle",
+      "z0": "entrance+0*L+w",
+      "z1": "entrance+1*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 2",
+      "shape": "rectangle",
+      "z0": "entrance+1*L+w",
+      "z1": "entrance+2*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 3",
+      "shape": "rectangle",
+      "z0": "entrance+2*L+w",
+      "z1": "entrance+3*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 4",
+      "shape": "rectangle",
+      "z0": "entrance+3*L+w",
+      "z1": "entrance+4*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 5",
+      "shape": "rectangle",
+      "z0": "entrance+4*L+w",
+      "z1": "entrance+5*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 6",
+      "shape": "rectangle",
+      "z0": "entrance+5*L+w",
+      "z1": "entrance+6*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 7",
+      "shape": "rectangle",
+      "z0": "entrance+6*L+w",
+      "z1": "entrance+7*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 8",
+      "shape": "rectangle",
+      "z0": "entrance+7*L+w",
+      "z1": "entrance+8*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 9",
+      "shape": "rectangle",
+      "z0": "entrance+8*L+w",
+      "z1": "entrance+9*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 10",
+      "shape": "rectangle",
+      "z0": "entrance+9*L+w",
+      "z1": "entrance+10*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 11",
+      "shape": "rectangle",
+      "z0": "entrance+10*L+w",
+      "z1": "entrance+11*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 12",
+      "shape": "rectangle",
+      "z0": "entrance+11*L+w",
+      "z1": "entrance+12*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 13",
+      "shape": "rectangle",
+      "z0": "entrance+12*L+w",
+      "z1": "entrance+13*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 14",
+      "shape": "rectangle",
+      "z0": "entrance+13*L+w",
+      "z1": "entrance+14*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 15",
+      "shape": "rectangle",
+      "z0": "entrance+14*L+w",
+      "z1": "entrance+15*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 16",
+      "shape": "rectangle",
+      "z0": "entrance+15*L+w",
+      "z1": "entrance+16*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 17",
+      "shape": "rectangle",
+      "z0": "entrance+16*L+w",
+      "z1": "entrance+17*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 18",
+      "shape": "rectangle",
+      "z0": "entrance+17*L+w",
+      "z1": "entrance+18*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 19",
+      "shape": "rectangle",
+      "z0": "entrance+18*L+w",
+      "z1": "entrance+19*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 20",
+      "shape": "rectangle",
+      "z0": "entrance+19*L+w",
+      "z1": "entrance+20*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 21",
+      "shape": "rectangle",
+      "z0": "entrance+20*L+w",
+      "z1": "entrance+21*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 22",
+      "shape": "rectangle",
+      "z0": "entrance+21*L+w",
+      "z1": "entrance+22*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 23",
+      "shape": "rectangle",
+      "z0": "entrance+22*L+w",
+      "z1": "entrance+23*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 24",
+      "shape": "rectangle",
+      "z0": "entrance+23*L+w",
+      "z1": "entrance+24*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 25",
+      "shape": "rectangle",
+      "z0": "entrance+24*L+w",
+      "z1": "entrance+25*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 26",
+      "shape": "rectangle",
+      "z0": "entrance+25*L+w",
+      "z1": "entrance+26*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 27",
+      "shape": "rectangle",
+      "z0": "entrance+26*L+w",
+      "z1": "entrance+27*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 28",
+      "shape": "rectangle",
+      "z0": "entrance+27*L+w",
+      "z1": "entrance+28*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 29",
+      "shape": "rectangle",
+      "z0": "entrance+28*L+w",
+      "z1": "entrance+29*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 30",
+      "shape": "rectangle",
+      "z0": "entrance+29*L+w",
+      "z1": "entrance+30*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 31",
+      "shape": "rectangle",
+      "z0": "entrance+30*L+w",
+      "z1": "entrance+31*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 32",
+      "shape": "rectangle",
+      "z0": "entrance+31*L+w",
+      "z1": "entrance+32*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 33",
+      "shape": "rectangle",
+      "z0": "entrance+32*L+w",
+      "z1": "entrance+33*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Tooth 34",
+      "shape": "rectangle",
+      "z0": "entrance+33*L+w",
+      "z1": "entrance+34*L",
+      "y0": "0e-6",
+      "y1": "h",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Emitter lower block",
+      "shape": "rectangle",
+      "z0": "0e-6",
+      "z1": "entrance",
+      "y0": "0e-6",
+      "y1": "beam_y",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Emitter upper cap",
+      "shape": "rectangle",
+      "z0": "0e-6",
+      "z1": "entrance",
+      "y0": "beam_y+tau",
+      "y1": "beam_y+tau+cap_thickness",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Exit lower taper",
+      "shape": "polygon",
+      "points": "exit_z,0; z_end,0; z_end,beam_y; z_end-taper_length,beam_y-slot_extra; exit_z,beam_y-slot_extra",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    },
+    {
+      "name": "Exit flat upper cap",
+      "shape": "polygon",
+      "points": "exit_z,beam_y+tau+slot_extra; z_end-taper_length,beam_y+tau+slot_extra; z_end,beam_y+tau; z_end,beam_y+tau+slot_extra+cap_thickness; exit_z,beam_y+tau+slot_extra+cap_thickness",
+      "material": "macroscopic",
+      "macro_sigma": "sigma",
+      "eps_r": "eps_r",
+      "mu_r": "mu_r"
+    }
+  ],
+  "species": [
+    {
+      "name": "beam",
+      "preset": "electron"
+    }
+  ],
+  "loaders": [],
+  "emitters": [
+    {
+      "name": "Left sheet beam",
+      "species": "beam",
+      "surface": "segment",
+      "model": "beam",
+      "z0": "0",
+      "z1": "0",
+      "y0": "beam_y",
+      "y1": "beam_y+tau",
+      "normal": "+z",
+      "current_density": "beam_current/tau",
+      "energy": "beam_energy",
+      "temperature": "0",
+      "particles_per_cell": "ppc"
+    }
+  ],
+  "external_fields": [
+    {
+      "name": "Axial guide",
+      "type": "expression",
+      "Bz": "guide_B",
+      "By": "0",
+      "Bx": "0"
+    }
+  ],
+  "sources": [],
+  "probes": [
+    {
+      "name": "middle_Ex",
+      "quantity": "Ex",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "middle_Ey",
+      "quantity": "Ey",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "middle_Ez",
+      "quantity": "Ez",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "middle_Bx",
+      "quantity": "Bx",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "middle_By",
+      "quantity": "By",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "middle_Bz",
+      "quantity": "Bz",
+      "z": "z_end/2",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_Ex",
+      "quantity": "Ex",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_Ey",
+      "quantity": "Ey",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_Ez",
+      "quantity": "Ez",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_Bx",
+      "quantity": "Bx",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_By",
+      "quantity": "By",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    },
+    {
+      "name": "right_Bz",
+      "quantity": "Bz",
+      "z": "z_end-probe_offset",
+      "y": "y_top-probe_offset"
+    }
+  ],
+  "line_probes": [],
+  "power_lines": [
+    {
+      "name": "upstream",
+      "orientation": "z",
+      "position": "power_z_offset",
+      "start": "0",
+      "end": "y_top-power_y_offset"
+    },
+    {
+      "name": "downstream",
+      "orientation": "z",
+      "position": "z_end-power_z_offset",
+      "start": "0",
+      "end": "y_top-power_y_offset"
+    },
+    {
+      "name": "top",
+      "orientation": "y",
+      "position": "y_top-power_y_offset",
+      "start": "power_z_offset",
+      "end": "z_end-power_z_offset"
+    }
+  ]
+}

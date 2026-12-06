@@ -13,7 +13,7 @@ from ..geometry.shapes import Shape
 
 VACUUM, CONDUCTOR, DIELECTRIC, ABSORBER = 0, 1, 2, 3
 MATERIAL_CODES = {"vacuum": VACUUM, "lossy": VACUUM, "conductor": CONDUCTOR, "dielectric": DIELECTRIC,
-                  "absorber": ABSORBER}
+                  "absorber": ABSORBER, "macroscopic": VACUUM}
 
 
 def conductor_interior_nodes(cell_mat):
@@ -261,6 +261,9 @@ class Materials:
         self.cell_obj = -np.ones(ncell, dtype=np.int32)
         self.eps_cell = np.ones(ncell)
         self.sigma_cell = np.zeros(ncell)         # EM conductivity of lossy loads [S/m]
+        self.mu_cell = np.ones(ncell)
+        self.macro_sigma_cell = np.zeros(ncell)
+        self.macro_cell = np.zeros(ncell,dtype=bool)
         self.conductors = []
         self.shapes = []
         tol = 1e-6 * g.hmin
@@ -325,7 +328,19 @@ class Materials:
             self.sigma_cell[cell_in] = 0.0
             self.cell_mat[cell_in] = code
             self.cell_obj[cell_in] = oi if mat != "vacuum" else -1
-            if mat == "dielectric":
+            self.mu_cell[cell_in] = 1.0
+            self.macro_sigma_cell[cell_in] = 0.0
+            self.macro_cell[cell_in] = mat == "macroscopic"
+            if mat == "macroscopic":
+                eps_r = ev.num(obj.get("eps_r", 1))
+                mu_r = ev.num(obj.get("mu_r", 1))
+                sigma = ev.num(obj.get("macro_sigma", 0))
+                if not np.isfinite([eps_r,mu_r,sigma]).all() or min(eps_r,mu_r) <= 0 or sigma < 0:
+                    raise ValueError("Macroscopic material requires positive εr and μr and nonnegative σ.")
+                self.eps_cell[cell_in] = eps_r
+                self.mu_cell[cell_in] = mu_r
+                self.macro_sigma_cell[cell_in] = sigma
+            elif mat == "dielectric":
                 self.eps_cell[cell_in] = ev.num(obj.get("eps_r", 1))
             elif mat in ("vacuum", "conductor", "absorber"):
                 self.eps_cell[cell_in] = 1.0
@@ -354,6 +369,9 @@ class Materials:
             self.cell_mat[new] = CONDUCTOR
             self.cell_obj[new] = objmap[kc[new]]
             self.eps_cell[new] = 1.0
+            self.mu_cell[new] = 1.0
+            self.macro_sigma_cell[new] = 0.0
+            self.macro_cell[new] = False
 
     def _remark_boundaries(self, boundaries):
         g = self.grid
