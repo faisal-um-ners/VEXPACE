@@ -555,6 +555,12 @@ DIAGNOSTICS = [
 ]
 
 PARALLEL = [
+    Field("backend", "choice", "default", "Compute backend",
+          choices=("default", "cpu", "gpu", "auto"),
+          choice_labels={"default": "Default (environment or CPU)", "cpu": "CPU",
+                         "gpu": "GPU", "auto": "Auto (GPU if available)"},
+          help="Select where the solver runs. GPU uses the detected CUDA device and reports "
+               "any fallback in the run log. A command-line --backend overrides this setting."),
     Field("mode", "choice", "threads", "Parallel mode", choices=("serial", "threads", "mpi"),
           help="threads: shared-memory multi-core (numba), one process.  mpi: particle decomposition "
                "over several processes (mpi4py + an MPI library); Run starts 'mpiexec -n <ranks>' "

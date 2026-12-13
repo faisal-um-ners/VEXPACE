@@ -451,6 +451,10 @@ class MainWindow(QMainWindow):
             b.changed.connect(self.mark_dirty)
             v.addWidget(b)
         elif sec in S.SINGLE_SECTIONS:
+            if sec == "parallel":
+                from ..gpu import probe
+                usable, device = probe()
+                ctx["gpu_label"] = f"GPU ({device})" if usable else "GPU (unavailable)"
             f = FieldForm(S.SINGLE_SECTIONS[sec], self.model[sec], ctx)
             f.changed.connect(lambda n, s=sec: self._single_changed(s, n))
             v.addWidget(f)

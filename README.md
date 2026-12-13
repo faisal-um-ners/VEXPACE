@@ -197,6 +197,11 @@ python -m picstudio info                                     # reports whether a
 
 Choose the backend per run:
 
+In the GUI, open **Settings → Parallel → Compute backend** and select **GPU**
+with the detected device name, **CPU**, or **Auto**. The selection is saved in
+the model. **Default** follows `VEXPACE_BACKEND` when set and otherwise uses
+the CPU. An explicit command-line `--backend` overrides the saved choice.
+
 ```bash
 python -m picstudio run model.pic.json                  # CPU (default)
 python -m picstudio run model.pic.json --backend gpu    # GPU; falls back to the CPU with a warning
