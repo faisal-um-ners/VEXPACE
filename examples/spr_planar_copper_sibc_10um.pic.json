@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "SPR planar 35-cavity copper surface impedance (10 um)",
-  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased 10 um mesh (dz=dy=10 um; base_depth=40 um and vacuum_height=4000 um so y grid lines sit on multiples of 10 um and every metal face at y=0/40/50/60/70 um lies exactly on a grid line). Left injection metal (z_left..cathode_z, y=0..70 um) and right collection metal (collector_z..z_end, y=0..70 um); between the cathode face and the grating start, and between the grating end and the collector face, transition metal fills y=0..50 um and 60..70 um so only the 10 um beam slot (y=50..60 um) stays open. The sheet beam is emitted +z at the cathode face and absorbed on the collector face. Validate cold attenuation and convergence before production beam results.",
+  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased mesh with dz=10 um and dy=5 um (base_depth=40 um, vacuum_height=4000 um, ny=816), so every metal face at y=0/40/50/60/70 um lies exactly on a grid line and the 10 um beam slot is two cells tall with an open vacuum node row at y=55 um. With dy=10 um the slot would be a single cell whose nodes are all metal, so it would be closed. Left injection metal (z_left..cathode_z, y=0..70 um) and right collection metal (collector_z..z_end, y=0..70 um); between the cathode face and the grating start, and between the grating end and the collector face, transition metal fills y=0..50 um and 60..70 um so only the 10 um beam slot (y=50..60 um) stays open. The sheet beam is emitted +z at the cathode face and absorbed on the collector face. Validate cold attenuation and convergence before production beam results.",
   "parameters": {
     "L": "120e-6",
     "w": "60e-6",
@@ -95,7 +95,7 @@
     "nz": "700",
     "y_min": "-base_depth",
     "y_max": "y_top",
-    "ny": "408"
+    "ny": "816"
   },
   "diagnostics": {
     "output_dir": "output_spr_planar_surface_impedance_10um",
