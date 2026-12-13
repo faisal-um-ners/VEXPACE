@@ -12,7 +12,7 @@ import numpy as np
 import matplotlib
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import PathCollection, PolyCollection
-from matplotlib.colors import to_hex
+from matplotlib.colors import LogNorm, to_hex
 from matplotlib.markers import MarkerStyle
 from matplotlib.ticker import AutoMinorLocator, FixedLocator, FuncFormatter, MaxNLocator
 from PySide6.QtGui import QFont, QColor, QPalette
@@ -259,8 +259,30 @@ def render_snapshot(spec, opts, dpi):
                 # named 'from_list') are kept; only a registered map chosen in the dialog replaces it
                 if cm and cm in matplotlib.colormaps and cm != im.get_cmap().name:
                     im.set_cmap(cm)
+                lo, hi = meta.image.vmin, meta.image.vmax
+                if lo is None or hi is None:
+                    values = np.asarray(np.ma.filled(np.ma.asarray(im.get_array()), np.nan), dtype=float)
+                    finite = values[np.isfinite(values)]
+                    if isinstance(im.norm, LogNorm):
+                        finite = finite[finite > 0]
+                    if finite.size:
+                        lo = lo if lo is not None else float(finite.min())
+                        hi = hi if hi is not None else float(finite.max())
+                if lo is not None and hi is not None and not np.allclose(im.get_clim(), (lo, hi), rtol=1e-12, atol=0):
+                    im.set_clim(lo, hi)
                 cb = getattr(im, "colorbar", None)
                 if cb is not None:
+                    # A deep-copied Matplotlib colorbar keeps stale artist callbacks.
+                    # Rebuild only when its limits changed so preview and file agree.
+                    lo, hi = im.get_clim()
+                    if not (np.isclose(cb.vmin, lo, rtol=1e-12, atol=0)
+                            and np.isclose(cb.vmax, hi, rtol=1e-12, atol=0)):
+                        bar_axis = cb.ax
+                        bar_axis.cla()
+                        cb = fig.colorbar(im, cax=bar_axis)
+                        cb.outline.set_visible(False)
+                        bar_axis.tick_params(which="both", labelsize=opts.font_size * .9,
+                                             colors=rc["ytick.color"], direction=opts.ticks)
                     cb.set_label(meta.image.clabel or "", fontsize=opts.font_size)
                     _format_unit(cb.ax.yaxis, scale)
                     cb.formatter = cb.ax.yaxis.get_major_formatter()

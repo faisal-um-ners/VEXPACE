@@ -90,6 +90,7 @@ class PanelOpts:
     curves: list = field(default_factory=list)
     clabel: str | None = None
     cmap: str | None = None
+    clim: tuple = (None, None)  # displayed colour-bar units
 
 
 @dataclass
@@ -248,6 +249,10 @@ def defaults_from_spec(spec: FigureSpec, view=None) -> list[PanelOpts]:
                       legend=a.legend, curves=curves,
                       clabel=to_mathtext(a.image.clabel) if a.image is not None else None,
                       cmap=a.image.cmap if a.image is not None else None)
+        if a.image is not None:
+            scale = a._image_bindings[0][2] if hasattr(a, "_image_bindings") and a._image_bindings else 1.0
+            p.clim = tuple(None if value is None else float(value) / scale
+                           for value in (a.image.vmin, a.image.vmax))
         if view is not None and i < len(view) and view[i] is not None:
             (x0, x1), (y0, y1) = view[i]
             p.xlim = (float(f"{x0:.4g}"), float(f"{x1:.4g}"))
@@ -291,6 +296,8 @@ def build_spec(spec: FigureSpec, opts: ExportOptions) -> FigureSpec:
                 a.image.clabel = p.clabel
             if p.cmap:
                 a.image.cmap = p.cmap
+            scale = a._image_bindings[0][2] if hasattr(a, "_image_bindings") and a._image_bindings else 1.0
+            a.image.vmin, a.image.vmax = (None if value is None else value * scale for value in p.clim)
     if opts.family == "cm" and not opts.usetex:
         s.suptitle = math_safe(s.suptitle)
         for a in s.axes:
@@ -761,12 +768,28 @@ class ExportDialog(QDialog):
         self.p_cmap = QComboBox()
         self.p_cmap.addItems(CMAPS)
         self.p_cmap_lab = QLabel("Colour map")
+        self.p_clim_lo, self.p_clim_hi = _LimitEdit(), _LimitEdit()
+        self.p_clim_lab = QLabel("Contour range")
+        clim_row = QWidget()
+        clim_layout = QHBoxLayout(clim_row)
+        clim_layout.setContentsMargins(0, 0, 0, 0)
+        clim_layout.setSpacing(6)
+        clim_layout.addWidget(self.p_clim_lo, 1)
+        clim_layout.addWidget(QLabel("to"))
+        clim_layout.addWidget(self.p_clim_hi, 1)
+        clim_auto = QPushButton("Auto")
+        clim_auto.setToolTip("Fit the colour range to the plotted values")
+        clim_layout.addWidget(clim_auto)
+        self.p_clim_row = clim_row
+        self.p_clim_lo.setToolTip("Minimum contour value in the units shown on the colour bar")
+        self.p_clim_hi.setToolTip("Maximum contour value in the units shown on the colour bar")
         f.addRow("Panel title", self.p_title)
         f.addRow("x label", self.p_x)
         f.addRow("y label", self.p_y)
         f.addRow(self.p_y2_lab, self.p_y2)
         f.addRow(self.p_clab_lab, self.p_clab)
         f.addRow(self.p_cmap_lab, self.p_cmap)
+        f.addRow(self.p_clim_lab, self.p_clim_row)
         self.ax_w = {}
         for axis in ("x", "y"):
             f.addRow(_section(f"{axis} axis"))
@@ -815,6 +838,9 @@ class ExportDialog(QDialog):
         for e in (self.p_title, self.p_x, self.p_y, self.p_y2, self.p_clab):
             e.textChanged.connect(self._panel_edited)
         self.p_cmap.currentIndexChanged.connect(self._panel_edited)
+        self.p_clim_lo.textChanged.connect(self._panel_edited)
+        self.p_clim_hi.textChanged.connect(self._panel_edited)
+        clim_auto.clicked.connect(self._reset_contour_range)
         self.suptitle.textChanged.connect(self._schedule)
         return self._scroll(w)
 
@@ -1038,9 +1064,12 @@ class ExportDialog(QDialog):
         for wd in (self.p_y2, self.p_y2_lab):
             wd.setVisible(has2)
         img = a.image is not None
-        for wd in (self.p_clab, self.p_clab_lab, self.p_cmap, self.p_cmap_lab):
+        for wd in (self.p_clab, self.p_clab_lab, self.p_cmap, self.p_cmap_lab,
+                   self.p_clim_lo, self.p_clim_hi, self.p_clim_lab, self.p_clim_row):
             wd.setVisible(img)
         self.p_clab.setText(p.clabel or "")
+        self.p_clim_lo.setText(_fmt_lim(p.clim[0]))
+        self.p_clim_hi.setText(_fmt_lim(p.clim[1]))
         if p.cmap in CMAPS:
             self.p_cmap.setCurrentIndex(CMAPS.index(p.cmap))
         elif p.cmap:
@@ -1084,6 +1113,8 @@ class ExportDialog(QDialog):
             p.clabel = self.p_clab.text()
         if p.cmap is not None:
             p.cmap = self.p_cmap.currentText()
+        if p.clabel is not None:
+            p.clim = (self.p_clim_lo.value(), self.p_clim_hi.value())
         for axis in ("x", "y"):
             wd = self.ax_w[axis]
             setattr(p, f"{axis}scale", SCALES[wd["scale"].currentIndex()][1])
@@ -1111,6 +1142,11 @@ class ExportDialog(QDialog):
             return
         self._store_panel()
         self._schedule()
+
+    def _reset_contour_range(self):
+        self.p_clim_lo.clear()
+        self.p_clim_hi.clear()
+        self._panel_edited()
 
     def _ticks_typed(self, axis: str):
         p = self.panels[self.cur]
@@ -1271,6 +1307,14 @@ class ExportDialog(QDialog):
 
     def _invalid_fields(self):
         bad = [e for axis in ("x", "y") for e in (self.ax_w[axis]["lo"], self.ax_w[axis]["hi"]) if not e.ok()]
+        if self.spec.axes[self.cur].image is not None:
+            bad.extend(e for e in (self.p_clim_lo, self.p_clim_hi) if not e.ok())
+            lo, hi = self.p_clim_lo.value(), self.p_clim_hi.value()
+            inverted = lo is not None and hi is not None and lo >= hi
+            for e in (self.p_clim_lo, self.p_clim_hi):
+                _mark(e, inverted or not e.ok())
+            if inverted:
+                bad.extend((self.p_clim_lo, self.p_clim_hi))
         for axis in ("x", "y"):
             if not getattr(self.panels[self.cur], f"{axis}ticks_auto"):
                 try:

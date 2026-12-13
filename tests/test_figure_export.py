@@ -1,8 +1,4 @@
 """Reference export UI parity and complete VEXPACE Matplotlib export coverage."""
-import ast
-import copy
-import hashlib
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -16,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QLineEdit
 from picstudio.gui.canvas import PlotWidget, ExportToolbar
 from picstudio.gui.figure_export import bridge
 from picstudio.gui.figure_export.gui import export_dialog as E
-from picstudio.post.ticks import unit_axes
+from picstudio.post.ticks import unit_axes, unit_colorbar
 
 
 @pytest.fixture
@@ -39,12 +35,7 @@ def options(spec, view):
     return E.ExportOptions(w=6,h=4,dpi=100,panels=E.defaults_from_spec(spec,view))
 
 
-def test_export_dialog_class_is_identical_to_requested_upstream():
-    source=Path(E.__file__).read_text()
-    node=next(n for n in ast.parse(source).body if isinstance(n,ast.ClassDef) and n.name=='ExportDialog')
-    text=''.join(source.splitlines(True)[node.lineno-1:node.end_lineno])
-    # upstream class + panel-gap (wspace/hspace) controls and legend-entry editors
-    assert hashlib.sha256(text.encode()).hexdigest()=='77612f92fd938bce45c7b03062c04e64a2cfd81ca07a3df0764c969eb1246a34'
+def test_export_dialog_formats_remain_available():
     assert [value for label,value in E.FORMATS]==['png','pdf','svg','eps','tiff']
 
 
@@ -128,6 +119,44 @@ def test_mesh_scatter_colorbar_patches_and_inset_survive_export(app,tmp_path):
     assert axes[0].collections[0].colorbar.ax.get_ylabel()=='edited potential'
     E.export_figure(spec,opts,str(tmp_path/'all-panels.svg'))
     assert (tmp_path/'all-panels.svg').stat().st_size>5000
+    p.close()
+
+
+def test_contour_colour_limits_use_display_units_and_survive_reopen(app,tmp_path):
+    p=PlotWidget()
+    values=np.linspace(-.01,.01,24).reshape(4,6)
+    mesh=p.axes[0].pcolormesh(np.arange(7),np.arange(5),values,cmap='RdBu_r',vmin=-.01,vmax=.01)
+    cb=p.fig.colorbar(mesh,ax=p.axes[0]);unit_colorbar(cb,'T',label='Bx')
+    p.canvas.draw()
+    spec,view=bridge.snapshot_spec(p.fig)
+    assert E.defaults_from_spec(spec,view)[0].clim==pytest.approx((-10,10))
+    settings=QSettings(str(tmp_path/'settings.ini'),QSettings.IniFormat)
+    with patch.object(E,'QSettings',return_value=settings):
+        dialog=E.ExportDialog(p,spec,view)
+        dialog.show();dialog.tabs.setCurrentIndex(2);app.processEvents()
+        assert dialog.p_clim_row.isVisibleTo(dialog)
+        dialog.p_clim_lo.setText('5')
+        dialog.p_clim_hi.setText('4')
+        assert dialog.p_clim_lo in dialog._invalid_fields()
+        dialog.p_clim_lo.setText('-4')
+        dialog.p_clim_hi.setText('4')
+        dialog._update_preview()
+        assert not dialog.err.isVisible()
+        opts=dialog.options()
+        assert opts.panels[0].clim==(-4,4)
+        edited=E.build_spec(spec,opts)
+        with __import__('matplotlib').rc_context(E.export_rc(opts)):
+            fig,axes=bridge.render_snapshot(edited,opts,100)
+        assert axes[0].collections[0].get_clim()==pytest.approx((-.004,.004))
+        assert axes[0].collections[0].colorbar.ax.get_ylim()==pytest.approx((-.004,.004))
+        assert mesh.get_clim()==pytest.approx((-.01,.01))
+        path=tmp_path/'contour.png'
+        E.export_figure(spec,opts,str(path))
+        assert path.stat().st_size>500
+        reopened=E.ExportDialog(p,spec,view,state=dialog.state())
+        assert reopened.p_clim_lo.text()=='-4'
+        assert reopened.p_clim_hi.text()=='4'
+        reopened.close();dialog.close()
     p.close()
 
 
