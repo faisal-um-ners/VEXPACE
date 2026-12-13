@@ -1,11 +1,12 @@
 """Live monitor and post-processing panels."""
 from __future__ import annotations
 
+import math
 import os
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QListWidget,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMenu, QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget)
 
 from ..post import plotting as P
@@ -140,7 +141,24 @@ class LivePanel(QWidget):
         self.sig_btn.setMenu(self.sig_menu)
         self.fft_chk = QCheckBox("FFT inset")
         self.fft_chk.setChecked(False)
-        for lab, w in (("Field:", self.qty), ("Phase space:", self.phx), (None, self.phy),
+        bar.addWidget(QLabel("Field:"))
+        bar.addWidget(self.qty)
+        bar.addWidget(QLabel("z [m]:"))
+        self.z_min_edit = QLineEdit()
+        self.z_max_edit = QLineEdit()
+        for edit, placeholder in ((self.z_min_edit, "min (auto)"), (self.z_max_edit, "max (auto)")):
+            edit.setPlaceholderText(placeholder)
+            edit.setFixedWidth(90)
+            edit.setToolTip("First field contour z limit in metres; leave blank for the domain limit")
+            edit.editingFinished.connect(self._apply_z_range)
+        bar.addWidget(self.z_min_edit)
+        bar.addWidget(QLabel("to"))
+        bar.addWidget(self.z_max_edit)
+        self.z_auto = QPushButton("Auto")
+        self.z_auto.setToolTip("Show the full z domain in the first field contour")
+        self.z_auto.clicked.connect(self._auto_z_range)
+        bar.addWidget(self.z_auto)
+        for lab, w in (("Phase space:", self.phx), (None, self.phy),
                        ("History:", self.sig_btn), (None, self.fft_chk)):
             if lab:
                 bar.addWidget(QLabel(lab))
@@ -170,6 +188,43 @@ class LivePanel(QWidget):
         self.checked = set()
         self.sig_names = []
         self._user_sig = False
+        self._z_range = (None, None)
+        self.z_min_edit.clear()
+        self.z_max_edit.clear()
+        self.z_min_edit.setStyleSheet("")
+        self.z_max_edit.setStyleSheet("")
+
+    def _apply_z_range(self):
+        """Keep the last valid view while an incomplete or reversed range is edited."""
+        values = []
+        for edit in (self.z_min_edit, self.z_max_edit):
+            raw = edit.text().strip().replace("−", "-")
+            try:
+                value = float(raw) if raw else None
+            except ValueError:
+                value = float("nan")
+            values.append(value)
+        z = np.asarray(self.data["z"], float) if self.data is not None else None
+        lo = values[0] if values[0] is not None else (float(z[0]) if z is not None else None)
+        hi = values[1] if values[1] is not None else (float(z[-1]) if z is not None else None)
+        bad = any(v is not None and not math.isfinite(v) for v in values)
+        bad |= lo is not None and hi is not None and lo >= hi
+        for edit in (self.z_min_edit, self.z_max_edit):
+            edit.setStyleSheet("border: 1px solid #c94141;" if bad else "")
+        if bad:
+            return
+        self._z_range = tuple(values)
+        self.redraw()
+
+    def _auto_z_range(self):
+        self.z_min_edit.clear()
+        self.z_max_edit.clear()
+        self._apply_z_range()
+
+    def _first_field_z_range(self, axis, z):
+        lo = float(z[0]) if self._z_range[0] is None else self._z_range[0]
+        hi = float(z[-1]) if self._z_range[1] is None else self._z_range[1]
+        axis.set_xlim(lo, hi)
 
     def mark_model_changed(self, message):
         """Annotate the existing run without resetting plots, zoom or selections."""
@@ -275,6 +330,8 @@ class LivePanel(QWidget):
                 self._line_plot(ax[0], d, q[6:])
             elif q in d:
                 self._field_map(ax[0], d, q, z)
+                if np.ndim(d[q]) == 2:
+                    self._first_field_z_range(ax[0], z)
             if field_only:
                 # panels 2-4 show the line probes and a second field component instead of particles
                 lines = list(self._line_meta(d))
