@@ -8,6 +8,7 @@ import io
 from pathlib import Path
 
 import numpy as np
+from ..compat import trapezoid
 from PySide6.QtCore import Signal, Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
@@ -465,7 +466,7 @@ class VelocityDialog(DesignerDialog):
                 else:
                     ax.plot(v / 1e3, p * 1e3, color="C0", linewidth=2)
                     ax.fill_between(v / 1e3, 0, p * 1e3, color="C0", alpha=.16)
-                    mean = np.trapezoid(v * p, v) / np.trapezoid(p, v)
+                    mean = trapezoid(v * p, v) / trapezoid(p, v)
                     lines.append(f"Mean vₙ = {_speed_label(mean)}; range {_speed_label(v[0])} – {_speed_label(v[-1])}")
                     lines.append(f"Normal energy range {energy_eV(max(v[0], 0), m):.4g} – {energy_eV(v[-1], m):.4g} eV")
                     ax.set_ylabel("P(vₙ) [1/(km/s)]")
@@ -490,7 +491,7 @@ class VelocityDialog(DesignerDialog):
                         gauss = self.ev.num(d["transverse_width"][c - 1])
                 if pts is not None:
                     x, y = pts.T
-                    y = y / np.trapezoid(y, x)
+                    y = y / trapezoid(y, x)
                     ax.plot(x / 1e3, y * 1e3, color="C1", linewidth=2)
                     ax.fill_between(x / 1e3, 0, y * 1e3, color="C1", alpha=.16)
                     lines.append(f"Offsets {_speed_label(x[0])} – {_speed_label(x[-1])}")

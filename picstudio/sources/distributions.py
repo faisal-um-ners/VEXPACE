@@ -49,6 +49,7 @@ import io
 import math
 
 import numpy as np
+from ..compat import trapezoid
 
 from .. import constants as C
 
@@ -282,7 +283,7 @@ def _gaussian_curve(mu, sig, a, b, weight, npts=2001):
     p = np.exp(-0.5 * ((v - mu) / sig) ** 2)
     if weight == "phase_density":
         p = p * v
-    area = np.trapezoid(p, v)
+    area = trapezoid(p, v)
     if not area > 0:
         raise ValueError("The Gaussian has no weight between the cut-offs; move the mean or the cut-offs.")
     return v, p / area
@@ -427,7 +428,7 @@ def normal_pdf_curve(spec, ev, m, npts=601):
         if E > 0:                                             # v = sqrt(w^2 + 2eE/m): P(v) = P(w) dw/dv = P(w) v/w
             v = np.sqrt(w ** 2 + 2 * E * C.e / m)
             p = v / s ** 2 * np.exp(-w ** 2 / (2 * s ** 2))
-            return v, p / np.trapezoid(p, v)
+            return v, p / trapezoid(p, v)
         return w, p
     if kind == "gaussian":
         mu, sig, a, b = gaussian_params(spec, ev, m)
@@ -440,7 +441,7 @@ def normal_pdf_curve(spec, ev, m, npts=601):
         return v, 2 * v / (hi ** 2 - lo ** 2)
     pts = normal_points(spec, ev, m)
     x, f = pts.T
-    f = f / np.trapezoid(f, x)
+    f = f / trapezoid(f, x)
     return x, f
 
 
