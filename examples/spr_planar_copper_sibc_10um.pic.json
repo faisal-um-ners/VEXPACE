@@ -1,19 +1,19 @@
 {
   "version": 1,
   "name": "SPR planar 35-cavity copper surface impedance (10 um)",
-  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased mesh with dz=10 um and dy=5 um (base_depth=40 um, vacuum_height=4000 um, ny=816), so every metal face at y=0/40/50/60/70 um lies exactly on a grid line and the 10 um beam slot is two cells tall with an open vacuum node row at y=55 um. With dy=10 um the slot would be a single cell whose nodes are all metal, so it would be closed. Left injection metal (z_left..cathode_z, y=0..70 um) and right collection metal (collector_z..z_end, y=0..70 um); between the cathode face and the grating start, and between the grating end and the collector face, transition metal fills y=0..50 um and 60..70 um so only the 10 um beam slot (y=50..60 um) stays open. The sheet beam is emitted +z at the cathode face and absorbed on the collector face. Validate cold attenuation and convergence before production beam results.",
+  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased 10 um mesh (dz=dy=10 um; base_depth=45 um, vacuum_height=3995 um, ny=408). The y grid lines sit at 5, 15, 25 ... um, so metal faces at y=0/40/50/60/70 um fall mid-cell and the 10 um beam slot (y=50..60 um) keeps one open vacuum node row at y=55 um. With grid lines on the faces at dy=10 um the slot would be a single all-metal cell and would close. Left injection metal (z_left..cathode_z, y=0..70 um) and right collection metal (collector_z..z_end, y=0..70 um); between the cathode face and the grating start, and between the grating end and the collector face, transition metal fills y=0..50 um and 60..70 um so only the 10 um beam slot (y=50..60 um) stays open. The sheet beam is emitted +z at the cathode face and absorbed on the collector face. Validate cold attenuation and convergence before production beam results.",
   "parameters": {
     "L": "120e-6",
     "w": "60e-6",
     "h": "40e-6",
     "a": "10e-6",
     "tau": "10e-6",
-    "base_depth": "40e-6",
+    "base_depth": "45e-6",
     "entrance": "300e-6",
     "exit_length": "1560e-6",
     "taper_length": "60e-6",
     "slot_extra": "2.5e-6",
-    "vacuum_height": "4000e-6",
+    "vacuum_height": "3995e-6",
     "cap_thickness": "10e-6",
     "beam_y": "h+a",
     "exit_z": "entrance+34*L+w",
@@ -28,7 +28,7 @@
     "guide_B": "100",
     "probe_offset": "30e-6",
     "power_z_offset": "240e-6",
-    "power_y_offset": "40e-6",
+    "power_y_offset": "45e-6",
     "sigma_cu": "5.8e7",
     "z_left": "-1e-3",
     "cathode_z": "entrance-150e-6",
@@ -95,7 +95,7 @@
     "nz": "700",
     "y_min": "-base_depth",
     "y_max": "y_top",
-    "ny": "816"
+    "ny": "408"
   },
   "diagnostics": {
     "output_dir": "output_spr_planar_surface_impedance_10um",
