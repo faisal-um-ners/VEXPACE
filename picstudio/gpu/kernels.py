@@ -233,6 +233,13 @@ def deposit_2d(z, y, w, n, q, zmin, ymin, dz, dy, nz, ny, out):
 # ============================================================================
 #  Esirkepov current deposit (same as K.esirkepov_*)
 # ============================================================================
+@cuda.jit(device=True, inline=True)
+def _linear_shape(position, node):
+    # Two-argument max can fail CUDA device-function typing in Numba.
+    weight = 1.0 - abs(position - node)
+    return weight if weight > 0.0 else 0.0
+
+
 @cuda.jit
 def esirkepov_1d(zo, zn, u0, u1, u2, w, n, q, zmin, dz, NZ, G, rel, Fz, Q1, Q2):
     p = cuda.grid(1)
@@ -244,8 +251,8 @@ def esirkepov_1d(zo, zn, u0, u1, u2, w, n, q, zmin, dz, NZ, G, rel, Fz, Q1, Q2):
         i0 = int(math.floor(xo))
         for k in range(4):
             node = i0 - 1 + k
-            S0[k] = max(0.0, 1.0 - abs(xo - node))
-            S1[k] = max(0.0, 1.0 - abs(xn - node))
+            S0[k] = _linear_shape(xo, node)
+            S1[k] = _linear_shape(xn, node)
         qw = q * w[p]
         if rel:
             g = math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
@@ -280,11 +287,11 @@ def esirkepov_2d(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY
         j0 = int(math.floor(yo_))
         for k in range(4):
             nd = i0 - 1 + k
-            S0x[k] = max(0.0, 1.0 - abs(xo - nd))
-            S1x[k] = max(0.0, 1.0 - abs(xn - nd))
+            S0x[k] = _linear_shape(xo, nd)
+            S1x[k] = _linear_shape(xn, nd)
             nd = j0 - 1 + k
-            S0y[k] = max(0.0, 1.0 - abs(yo_ - nd))
-            S1y[k] = max(0.0, 1.0 - abs(yn_ - nd))
+            S0y[k] = _linear_shape(yo_, nd)
+            S1y[k] = _linear_shape(yn_, nd)
         qw = q * w[p]
         if rel:
             g = math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
