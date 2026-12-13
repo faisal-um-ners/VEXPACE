@@ -127,6 +127,7 @@ class LivePanel(QWidget):
         self.model_notice.hide()
         lay.addWidget(self.model_notice)
         bar = QHBoxLayout()
+        bar.setSpacing(6)
         self.qty = QComboBox()
         self.phx = QComboBox()
         self.phy = QComboBox()
@@ -142,22 +143,28 @@ class LivePanel(QWidget):
         self.fft_chk = QCheckBox("FFT inset")
         self.fft_chk.setChecked(False)
         bar.addWidget(QLabel("Field:"))
+        self.qty.setFixedWidth(86)
         bar.addWidget(self.qty)
-        bar.addWidget(QLabel("z [m]:"))
-        self.z_min_edit = QLineEdit()
-        self.z_max_edit = QLineEdit()
-        for edit, placeholder in ((self.z_min_edit, "min (auto)"), (self.z_max_edit, "max (auto)")):
+        self.colour_label = QLabel("Range:")
+        bar.addWidget(self.colour_label)
+        self.colour_min_edit = QLineEdit()
+        self.colour_max_edit = QLineEdit()
+        for edit, placeholder in ((self.colour_min_edit, "Min (auto)"), (self.colour_max_edit, "Max (auto)")):
             edit.setPlaceholderText(placeholder)
-            edit.setFixedWidth(90)
-            edit.setToolTip("First field contour z limit in metres; leave blank for the domain limit")
-            edit.editingFinished.connect(self._apply_z_range)
-        bar.addWidget(self.z_min_edit)
+            edit.setFixedWidth(78)
+            edit.setToolTip("First field contour colour limit in the colour-bar units; leave blank for automatic scaling")
+            edit.editingFinished.connect(self._apply_colour_range)
+        bar.addWidget(self.colour_min_edit)
         bar.addWidget(QLabel("to"))
-        bar.addWidget(self.z_max_edit)
-        self.z_auto = QPushButton("Auto")
-        self.z_auto.setToolTip("Show the full z domain in the first field contour")
-        self.z_auto.clicked.connect(self._auto_z_range)
-        bar.addWidget(self.z_auto)
+        bar.addWidget(self.colour_max_edit)
+        self.colour_auto = QPushButton("Auto")
+        self.colour_auto.setFixedWidth(58)
+        self.colour_auto.setToolTip("Use automatic colour limits for the first field contour")
+        self.colour_auto.clicked.connect(self._auto_colour_range)
+        bar.addWidget(self.colour_auto)
+        self.phx.setFixedWidth(75)
+        self.phy.setFixedWidth(75)
+        self.sig_btn.setFixedWidth(72)
         for lab, w in (("Phase space:", self.phx), (None, self.phy),
                        ("History:", self.sig_btn), (None, self.fft_chk)):
             if lab:
@@ -177,6 +184,7 @@ class LivePanel(QWidget):
         self.reset()
         for w in (self.qty, self.phx, self.phy):
             w.currentTextChanged.connect(lambda *_: self.redraw())
+        self.qty.currentTextChanged.connect(self._sync_colour_label)
         self.fft_chk.toggled.connect(lambda *_: self.redraw())
 
     def reset(self):
@@ -188,43 +196,44 @@ class LivePanel(QWidget):
         self.checked = set()
         self.sig_names = []
         self._user_sig = False
-        self._z_range = (None, None)
-        self.z_min_edit.clear()
-        self.z_max_edit.clear()
-        self.z_min_edit.setStyleSheet("")
-        self.z_max_edit.setStyleSheet("")
+        self._colour_range = (None, None)
+        self.colour_min_edit.clear()
+        self.colour_max_edit.clear()
+        self.colour_min_edit.setStyleSheet("")
+        self.colour_max_edit.setStyleSheet("")
 
-    def _apply_z_range(self):
-        """Keep the last valid view while an incomplete or reversed range is edited."""
+    def _sync_colour_label(self, q):
+        self.qty.setToolTip(q)
+        unit = field_unit(q) if q and not q.startswith("line: ") else ""
+        self.colour_label.setToolTip(f"First contour colour range for {q} ({unit})" if unit else "First contour colour range")
+
+    def _apply_colour_range(self):
+        """Keep the last valid colour scale while a malformed range is edited."""
         values = []
-        for edit in (self.z_min_edit, self.z_max_edit):
+        for edit in (self.colour_min_edit, self.colour_max_edit):
             raw = edit.text().strip().replace("−", "-")
             try:
                 value = float(raw) if raw else None
             except ValueError:
                 value = float("nan")
             values.append(value)
-        z = np.asarray(self.data["z"], float) if self.data is not None else None
-        lo = values[0] if values[0] is not None else (float(z[0]) if z is not None else None)
-        hi = values[1] if values[1] is not None else (float(z[-1]) if z is not None else None)
+        envelope = self.env.get("field:" + self.qty.currentText())
+        automatic = envelope.limits(0.0) if envelope is not None else None
+        lo = values[0] if values[0] is not None else (automatic[0] if automatic else None)
+        hi = values[1] if values[1] is not None else (automatic[1] if automatic else None)
         bad = any(v is not None and not math.isfinite(v) for v in values)
         bad |= lo is not None and hi is not None and lo >= hi
-        for edit in (self.z_min_edit, self.z_max_edit):
+        for edit in (self.colour_min_edit, self.colour_max_edit):
             edit.setStyleSheet("border: 1px solid #c94141;" if bad else "")
         if bad:
             return
-        self._z_range = tuple(values)
+        self._colour_range = tuple(values)
         self.redraw()
 
-    def _auto_z_range(self):
-        self.z_min_edit.clear()
-        self.z_max_edit.clear()
-        self._apply_z_range()
-
-    def _first_field_z_range(self, axis, z):
-        lo = float(z[0]) if self._z_range[0] is None else self._z_range[0]
-        hi = float(z[-1]) if self._z_range[1] is None else self._z_range[1]
-        axis.set_xlim(lo, hi)
+    def _auto_colour_range(self):
+        self.colour_min_edit.clear()
+        self.colour_max_edit.clear()
+        self._apply_colour_range()
 
     def mark_model_changed(self, message):
         """Annotate the existing run without resetting plots, zoom or selections."""
@@ -307,6 +316,7 @@ class LivePanel(QWidget):
             self.qty.addItems(names)
             self.qty.setCurrentText(cur if cur in names else ("phi" if "phi" in names else names[0]))
             self.qty.blockSignals(False)
+        self._sync_colour_label(self.qty.currentText())
         self._rebuild_signal_menu([str(c) for c in d.get("history_columns", [])])
         self.redraw()
 
@@ -329,9 +339,7 @@ class LivePanel(QWidget):
             if q.startswith("line: "):
                 self._line_plot(ax[0], d, q[6:])
             elif q in d:
-                self._field_map(ax[0], d, q, z)
-                if np.ndim(d[q]) == 2:
-                    self._first_field_z_range(ax[0], z)
+                self._field_map(ax[0], d, q, z, colour_override=np.ndim(d[q]) == 2)
             if field_only:
                 # panels 2-4 show the line probes and a second field component instead of particles
                 lines = list(self._line_meta(d))
@@ -375,7 +383,7 @@ class LivePanel(QWidget):
             ax[3].set_title(f"plot error: {exc}", fontsize=8)
         self.plot.draw()
 
-    def _field_map(self, a, d, q, z, robust=False):
+    def _field_map(self, a, d, q, z, robust=False, colour_override=False):
         """2D field map (or 1D profile) of quantity q with a growing-only colour scale.
 
         robust: colour scale from the 99.5th percentile of |q| (field-only runs, where the singular
@@ -389,7 +397,10 @@ class LivePanel(QWidget):
             e = self._e("field:" + q)
             e.update(native)
             sym = q.startswith(("E", "B", "J")) or (q.startswith("rho") and e.lo < 0 < e.hi)
-            im = P.plot_field(a, d, q, vlim=e.limits(0.0, symmetric=sym), aspect="auto")
+            vl = e.limits(0.0, symmetric=sym)
+            if colour_override:
+                vl = self._manual_colour_limits(vl)
+            im = P.plot_field(a, d, q, vlim=vl, aspect="auto")
             _eng(a, "m", "m")
             self._overlay_lines(a, d)
             self.plot.colorbar(im, a)
@@ -414,6 +425,8 @@ class LivePanel(QWidget):
             cw = np.cumsum(w[k])
             m = float(v[k][min(np.searchsorted(cw, 0.99 * cw[-1]), len(v) - 1)]) or 1.0
             vl = (-m, m) if sym else (float(np.nanmin(A)), float(np.nanmax(A)))
+        if colour_override:
+            vl = self._manual_colour_limits(vl)
         im = P.plot_field(a, d, q, vlim=vl, aspect="auto")
         if A.ndim == 1:
             a.set_xlim(z[0], z[-1])
@@ -427,6 +440,13 @@ class LivePanel(QWidget):
         if cb is not None:
             from ..post.ticks import unit_colorbar
             unit_colorbar(cb, field_unit(q), q)
+
+    def _manual_colour_limits(self, automatic):
+        if automatic is None:
+            return None
+        lo = automatic[0] if self._colour_range[0] is None else self._colour_range[0]
+        hi = automatic[1] if self._colour_range[1] is None else self._colour_range[1]
+        return (lo, hi) if lo < hi else automatic
 
     @staticmethod
     def _line_meta(d):
