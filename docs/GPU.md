@@ -35,7 +35,15 @@ With MPI, ranks share the GPUs round-robin.
 
 The Yee fields have a host copy that every CPU-side component reads and writes
 as before; an array is copied between host and device only when the other
-side changed it.
+side changed it. Each step the particles go to the GPU once for gather + push
+and once for the current deposit; the deposited current and J stay on the GPU
+(non-periodic, single-process runs), and static gathered fields are re-sent only
+when they change.
+
+numba prints "Grid size N will likely result in GPU under-utilization" when a
+kernel has few particles (e.g. while a beam is still being injected). It is a
+performance hint, not an error; VEXPACE hides it (set `VEXPACE_GPU_WARNINGS=1`
+to see it).
 
 ## Same physics, round-off differences
 

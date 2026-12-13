@@ -22,9 +22,11 @@ import types
 import numpy as np
 from numba import cuda, float64
 
+from . import quiet
 from ..fields import fdtd_kernels as FK
 from ..particles import kernels as K
 
+quiet()
 INV_C2 = K.INV_C2
 TPB = 256          # threads per block for particle kernels
 TILE = (16, 16)    # threads per block for grid kernels
@@ -532,3 +534,29 @@ def sibc_node(E, Ba, Bb, ie, je, ai, aj, bi, bj, fa, fb, scale, low, prev, decay
     if p < ie.shape[0]:
         h = (fa[p] * Ba[ai[p], aj[p]] - fb[p] * Bb[bi[p], bj[p]]) / mu0
         E[ie[p], je[p]] = scale[p] * _sibc_response(h, p, low, prev, decay, r, weight)
+
+
+# ============================================================================
+#  Helpers for the device-resident step (same arithmetic as the host code)
+# ============================================================================
+@cuda.jit
+def to_logical(x, x0, dx, n, out):
+    """out = (x - x0) / dx, as Grid.lz/ly on a uniform axis."""
+    p = cuda.grid(1)
+    if p < n:
+        out[p] = (x[p] - x0) / dx
+
+
+@cuda.jit
+def zero2(A):
+    i, j = cuda.grid(2)
+    if i < A.shape[0] and j < A.shape[1]:
+        A[i, j] = 0.0
+
+
+@cuda.jit
+def add_scaled_window(J, F, G, den):
+    """J[i, j] += F[G + i, G + j] / den[i, j]  (Yee2D.set_J, non-periodic axes)."""
+    i, j = cuda.grid(2)
+    if i < J.shape[0] and j < J.shape[1]:
+        J[i, j] += F[G + i, G + j] / den[i, j]
