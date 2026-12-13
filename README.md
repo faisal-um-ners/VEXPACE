@@ -180,6 +180,12 @@ Installer scripts are also provided: `install/install_mac_linux.sh` (macOS and L
 `install/install_windows.bat` (Windows) and the double-click launcher `install/VEXPACE.command` (macOS).
 Kernels are compiled by Numba on first use and cached.
 
+Optional NVIDIA GPU backend (opt-in; the CPU remains the default on every platform):
+`pip install -e ".[gpu]"`, then `python -m picstudio run model.pic.json --backend gpu`
+(or `--backend auto`, or `VEXPACE_BACKEND=auto` for the GUI). Same algorithms in float64,
+same model files and outputs; see [docs/GPU.md](docs/GPU.md) for supported cards
+(GTX 10xx and newer) and what runs on the GPU.
+
 ## Usage
 
 ```bash
@@ -320,6 +326,7 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 - [Comparison with other codes](docs/COMPARISON.md): feature overview and algorithm-by-algorithm comparison with WarpX.
 - [Manual local mesh refinement](docs/LOCAL_MESH.md): rectangle/polygon settings and fixed P1 mesh.
 - [Local mesh verification](docs/LOCAL_MESH_VERIFICATION.md): stationary Lau comparisons, PIC behavior checks and unit tests.
+- [GPU backend](docs/GPU.md): opt-in NVIDIA GPU runs, installation per GPU generation, CPU/GPU agreement.
 - [Validation report](benchmarks/results/VALIDATION_REPORT.md).
 
 ## Repository layout

@@ -43,6 +43,9 @@ def main(argv=None):
     r.add_argument("--threads", type=int, default=None)
     r.add_argument("--mode", choices=["serial", "threads", "mpi"], default=None)
     r.add_argument("--steps", type=int, default=None, help="override number of steps")
+    r.add_argument("--backend", choices=["cpu", "gpu", "auto"], default=None,
+                   help="compute backend (default: $VEXPACE_BACKEND or cpu). 'gpu' and 'auto' use an "
+                        "NVIDIA GPU through numba.cuda when one is usable and fall back to the CPU otherwise")
     s = sub.add_parser("sweep")
     s.add_argument("project")
     q = sub.add_parser("qcal", help="calibrate the loaded Q of a lossy object by cold-test ring-down")
@@ -74,7 +77,7 @@ def main(argv=None):
             print("Model errors:\n  " + "\n  ".join(errs))
             return 2
         from .core.simulation import Simulation
-        sim = Simulation(mdl, out_dir=a.out)
+        sim = Simulation(mdl, out_dir=a.out, backend=a.backend)
         ok = sim.run()
         return 0 if ok else 1
     if a.cmd == "sweep":
@@ -132,6 +135,11 @@ def main(argv=None):
             print(f"mpi4py {mpi4py.__version__} available")
         except ImportError:
             print("mpi4py not installed (MPI mode unavailable; threads still work)")
+        if os.environ.get("VEXPACE_SKIP_GPU_PROBE") != "1":
+            from .gpu import probe
+            ok, msg = probe()
+            print(f"GPU backend: {'available, ' + msg if ok else 'unavailable (' + msg + ')'}; "
+                  f"default backend: {os.environ.get('VEXPACE_BACKEND', '') or 'cpu'}")
         try:
             import PySide6
             print(f"PySide6 {PySide6.__version__} available")
