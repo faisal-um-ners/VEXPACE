@@ -142,7 +142,7 @@ class Simulation:
         # Object histories are opt-in; these flags never affect material physics.
         self.obj_cur = [i for i, o in enumerate(m["objects"])
                         if o.get("record_current", False)
-                        and o.get("material", "conductor") in ("conductor", "dielectric", "absorber")]
+                        and o.get("material", "conductor") in ("conductor", "surface_impedance", "dielectric", "absorber")]
         self.obj_cur_slot = np.full(len(m["objects"]), -1, dtype=int)
         self.obj_cur_slot[self.obj_cur] = np.arange(len(self.obj_cur))
         self.voltage_history = [i for i, cnd in enumerate(self.mats.conductors)

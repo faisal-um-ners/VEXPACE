@@ -166,29 +166,35 @@ MESH_REFINE = [
                "The Domain & Mesh counts retain moderate background resolution elsewhere."),
 ]
 
-BOUNDARY_FIELD = ("conductor", "neumann", "periodic", "absorbing", "axis")
+BOUNDARY_FIELD = ("conductor", "surface_impedance", "neumann", "periodic", "absorbing", "axis")
 BOUNDARY_PARTICLE = ("absorb", "reflect", "periodic")
 BOUNDARY = [
     Field("name", "str", "", "Name (e.g. cathode, anode)",
           help="Optional label used for this boundary's current / voltage diagnostics "
                "(I_<name>, V_<name>); default is the side name."),
     Field("field", "choice", "conductor", "Field boundary", choices=BOUNDARY_FIELD,
+          choice_labels={"surface_impedance": "Surface impedance (SIBC)"},
           help="conductor: Dirichlet potential (ES) / perfect conductor (EM).  "
                "neumann: zero normal E (symmetry / insulating).  periodic.  "
                "absorbing: open boundary (EM graded absorbing layer, ES Neumann).  "
-               "axis: r = 0 in RZ."),
+               "axis: r = 0 in RZ.  surface impedance: causal conducting wall in planar EM."),
     Field("voltage", "expr", "0", "Voltage V(t)", "V", show_if={"field": ["conductor"]}),
+    Field("surface_sigma", "expr", "5.8e7", "Wall conductivity σ", "S/m", show_if={"field": ["surface_impedance"]},
+          help="Positive material conductivity. Copper is about 5.8e7 S/m; any positive value may be entered."),
     Field("particles", "choice", "absorb", "Particle boundary", choices=BOUNDARY_PARTICLE),
     Field("absorber_cells", "int", 16, "Absorbing layer cells", show_if={"field": ["absorbing"]}),
 ]
 SIDES = ("z_min", "z_max", "y_min", "y_max")
 
 SHAPES = ("rectangle", "circle", "ellipse", "annulus", "polygon", "expression")
-MATERIALS = ("conductor", "dielectric", "vacuum", "absorber", "lossy", "macroscopic")
+MATERIALS = ("conductor", "surface_impedance", "dielectric", "vacuum", "absorber", "lossy", "macroscopic")
 MATERIAL_SUMMARIES = {
     "conductor": (
         "Electrode: absorbs particles; emission is set separately.",
         "ES: φ = V(t). EM: perfect conductor, tangential E = 0."),
+    "surface_impedance": (
+        "Conducting wall: absorbs particles; no copper interior mesh is needed.",
+        "Planar EM: causal good-conductor surface impedance on exposed staircase faces."),
     "dielectric": (
         "Insulator (εr): absorbs particles; charging is optional.",
         "ES: continuous φ; normal εE changes with surface charge."),
@@ -223,8 +229,11 @@ OBJECT = [
     Field("expression", "str", "z**2 + y**2 < 1e-6", "Inside if (expr of z,y)", "",
           show_if={"shape": ["expression"]}),
     Field("material", "choice", "conductor", "Material", choices=MATERIALS,
+          choice_labels={"surface_impedance": "Surface impedance (SIBC)"},
           help="Objects are painted in list order; 'vacuum' carves holes in earlier objects."),
     Field("voltage", "expr", "0", "Voltage V(t)", "V", show_if={"material": ["conductor"]}),
+    Field("surface_sigma", "expr", "5.8e7", "Wall conductivity σ", "S/m", show_if={"material": ["surface_impedance"]},
+          help="Positive material conductivity. Copper is about 5.8e7 S/m; any positive value may be entered."),
     Field("record_current", "bool", False, "Record current (I)",
           show_if={"material": ["conductor", "dielectric", "absorber"]},
           help="Save this object's collected current in history and show I_<name> in History signals. "

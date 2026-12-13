@@ -233,6 +233,13 @@ class Yee2D:
         if bf["y_max"] == "absorbing":
             pec[:, -1] = True
         self.pec_node = pec
+        self.surface_sigma = mats.surface_sigma_node
+        self.surface_impedance = None
+        if np.any(self.surface_sigma):
+            if g.rz:
+                raise ValueError("Surface impedance currently supports only planar 2D-ZY EM.")
+            from .surface_impedance import SurfaceImpedance2D
+            self.surface_impedance = SurfaceImpedance2D(mats, boundaries)
         self.m0 = (~(pec[:-1, :] & pec[1:, :])).astype(float)
         self.m1 = (~(pec[:, :-1] & pec[:, 1:])).astype(float)
         self.m2 = (~pec).astype(float)
@@ -375,6 +382,8 @@ class Yee2D:
                     g.dz, g.dy, self.rz, self.r, self.rh, bool(g.on_axis), float(axis_factor),
                     code[self.mz[0]], code[self.mz[1]], code[self.my[0]], code[self.my[1]],
                     C2, 1.0 / eps0)
+        if self.surface_impedance is not None:
+            self.surface_impedance.apply(self, dt)
         if self.pz:
             self.E1[-1, :] = self.E1[0, :]
             self.E2[-1, :] = self.E2[0, :]

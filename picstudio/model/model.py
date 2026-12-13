@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math as _math
 import os
 
 from . import schema as S
@@ -176,6 +177,26 @@ def validate(model: dict) -> list[tuple[str, str]]:
         return [("error", f"Parameters: {exc}")]
     sim, dom = m["simulation"], m["domain"]
     geom, solver = sim["geometry"], sim["solver"]
+    has_sibc = (any(b.get("field") == "surface_impedance" for b in m["boundaries"].values())
+                or any(o.get("material") == "surface_impedance" for o in m.get("objects", [])))
+    if has_sibc and (solver != "electromagnetic" or geom != "2D-ZY"):
+        msgs.append(("error", "Surface impedance currently requires the planar 2D-ZY electromagnetic solver."))
+    if has_sibc and sim.get("em_conductors") != "pec only":
+        msgs.append(("error", "Surface impedance requires EM conductors = 'pec only' (no voltage clamp)."))
+    if has_sibc and sim.get("em_coupling", "legacy") != "legacy":
+        msgs.append(("error", "Surface impedance currently requires legacy explicit EM coupling."))
+    if has_sibc:
+        walls = [(f"Boundary {side}", b) for side, b in m["boundaries"].items()
+                 if b.get("field") == "surface_impedance"]
+        walls += [(f"Object {o.get('name', '<unnamed>')}", o) for o in m.get("objects", [])
+                  if o.get("material") == "surface_impedance"]
+        for label, wall in walls:
+            try:
+                sigma = ev.num(wall.get("surface_sigma", "5.8e7"))
+                if not _math.isfinite(sigma) or sigma <= 0:
+                    msgs.append(("error", f"{label}: surface conductivity must be positive and finite."))
+            except Exception as exc:  # noqa: BLE001
+                msgs.append(("error", f"{label}: invalid surface conductivity: {exc}"))
     if solver == "electromagnetic":
         mode = str(sim.get("em_conductors", "held at their potentials"))
         choices = ("held at their potentials", "floating", "rf-compatible dc bias", "pec only")

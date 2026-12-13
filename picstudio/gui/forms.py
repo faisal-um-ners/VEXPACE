@@ -247,7 +247,8 @@ class FieldForm(QWidget):
             lines = S.MATERIAL_SUMMARIES.get(material)
             self.material_summary.setVisible(lines is not None)
             if lines:
-                self.material_summary.setText("<b>" + material.capitalize() + "</b>: " +
+                display = "Surface impedance (SIBC)" if material == "surface_impedance" else material.capitalize()
+                self.material_summary.setText("<b>" + display + "</b>: " +
                                               lines[0] + "<br>" + lines[1])
         if self.explain is not None:
             self.explain.setText(explain_html(self.fields, self.values))

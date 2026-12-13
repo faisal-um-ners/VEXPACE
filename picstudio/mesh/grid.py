@@ -12,7 +12,8 @@ import numpy as np
 from ..geometry.shapes import Shape
 
 VACUUM, CONDUCTOR, DIELECTRIC, ABSORBER = 0, 1, 2, 3
-MATERIAL_CODES = {"vacuum": VACUUM, "lossy": VACUUM, "conductor": CONDUCTOR, "dielectric": DIELECTRIC,
+MATERIAL_CODES = {"vacuum": VACUUM, "lossy": VACUUM, "conductor": CONDUCTOR,
+                  "surface_impedance": CONDUCTOR, "dielectric": DIELECTRIC,
                   "absorber": ABSORBER, "macroscopic": VACUUM}
 
 
@@ -257,6 +258,7 @@ class Materials:
         g = grid
         ncell = (g.nz,) if g.dim == 1 else (g.nz, g.ny)
         self.node_cond = -np.ones(g.shape, dtype=np.int32)
+        self.surface_sigma_node = np.zeros(g.shape)
         self.cell_mat = np.zeros(ncell, dtype=np.int32)
         self.cell_obj = -np.ones(ncell, dtype=np.int32)
         self.eps_cell = np.ones(ncell)
@@ -272,25 +274,33 @@ class Materials:
         sides = ("z_min", "z_max") if g.dim == 1 else ("z_min", "z_max", "y_min", "y_max")
         for side in sides:
             b = boundaries[side]
-            if b["field"] != "conductor":
+            if b["field"] not in ("conductor", "surface_impedance"):
                 continue
+            sigma = ev.num(b.get("surface_sigma", "5.8e7")) if b["field"] == "surface_impedance" else 0.0
+            if b["field"] == "surface_impedance" and (not np.isfinite(sigma) or sigma <= 0):
+                raise ValueError(f"Boundary {side}: surface conductivity must be positive and finite.")
             if g.rz and side == "y_min" and g.on_axis:
                 continue
             k = len(self.conductors)
             self.conductors.append({"name": (b.get("name") or "").strip() or f"boundary {side}",
                                     "voltage": b.get("voltage", "0"),
-                                    "source": "boundary", "side": side})
+                                    "source": "boundary", "side": side, "surface_sigma": sigma})
             if g.dim == 1:
                 self.node_cond[0 if side == "z_min" else -1] = k
+                self.surface_sigma_node[0 if side == "z_min" else -1] = sigma
             else:
                 if side == "z_min":
                     self.node_cond[0, :] = k
+                    self.surface_sigma_node[0, :] = sigma
                 elif side == "z_max":
                     self.node_cond[-1, :] = k
+                    self.surface_sigma_node[-1, :] = sigma
                 elif side == "y_min":
                     self.node_cond[:, 0] = k
+                    self.surface_sigma_node[:, 0] = sigma
                 else:
                     self.node_cond[:, -1] = k
+                    self.surface_sigma_node[:, -1] = sigma
 
         # --- objects (painted in order) ---------------------------------------
         nz_, ny_ = g.nodes()
@@ -305,12 +315,16 @@ class Materials:
             code = MATERIAL_CODES[mat]
             node_in = shp.contains(nz_, ny_)
             cell_in = shp.contains(cz, cy)
-            if mat == "conductor":
+            if mat in ("conductor", "surface_impedance"):
+                sigma = ev.num(obj.get("surface_sigma", "5.8e7")) if mat == "surface_impedance" else 0.0
+                if mat == "surface_impedance" and (not np.isfinite(sigma) or sigma <= 0):
+                    raise ValueError(f"Object {obj.get('name', oi)}: surface conductivity must be positive and finite.")
                 k = len(self.conductors)
                 self.conductors.append({"name": obj.get("name", f"object{oi}"),
                                         "voltage": obj.get("voltage", "0"),
-                                        "source": "object", "object": oi})
+                                        "source": "object", "object": oi, "surface_sigma": sigma})
                 self.node_cond[node_in] = k
+                self.surface_sigma_node[node_in] = sigma
                 # a cell is solid if its centre or all of its corner nodes are inside
                 if g.dim == 2:
                     allc = node_in[:-1, :-1] & node_in[1:, :-1] & node_in[:-1, 1:] & node_in[1:, 1:]
@@ -322,6 +336,7 @@ class Materials:
                 if mat == "vacuum":
                     strict = Shape(obj, ev, tol=-tol).contains(nz_, ny_)
                     self.node_cond[strict & (self.node_cond >= 0)] = -1
+                    self.surface_sigma_node[strict] = 0.0
             if mat == "lossy":
                 self.sigma_cell[cell_in] = lossy_sigma(obj, ev)
                 continue
@@ -342,7 +357,7 @@ class Materials:
                 self.macro_sigma_cell[cell_in] = sigma
             elif mat == "dielectric":
                 self.eps_cell[cell_in] = ev.num(obj.get("eps_r", 1))
-            elif mat in ("vacuum", "conductor", "absorber"):
+            elif mat in ("vacuum", "conductor", "surface_impedance", "absorber"):
                 self.eps_cell[cell_in] = 1.0
         # restore boundary conductors (they always win)
         self._remark_boundaries(boundaries)
@@ -379,16 +394,26 @@ class Materials:
             if cnd["source"] != "boundary":
                 continue
             side = cnd["side"]
+            sigma = cnd["surface_sigma"]
             if g.dim == 1:
                 self.node_cond[0 if side == "z_min" else -1] = k
+                self.surface_sigma_node[0 if side == "z_min" else -1] = sigma
             elif side == "z_min":
-                self.node_cond[0, :] = np.where(self.node_cond[0, :] < 0, k, self.node_cond[0, :])
+                free = self.node_cond[0, :] < 0
+                self.node_cond[0, free] = k
+                self.surface_sigma_node[0, free] = sigma
             elif side == "z_max":
-                self.node_cond[-1, :] = np.where(self.node_cond[-1, :] < 0, k, self.node_cond[-1, :])
+                free = self.node_cond[-1, :] < 0
+                self.node_cond[-1, free] = k
+                self.surface_sigma_node[-1, free] = sigma
             elif side == "y_min":
-                self.node_cond[:, 0] = np.where(self.node_cond[:, 0] < 0, k, self.node_cond[:, 0])
+                free = self.node_cond[:, 0] < 0
+                self.node_cond[free, 0] = k
+                self.surface_sigma_node[free, 0] = sigma
             else:
-                self.node_cond[:, -1] = np.where(self.node_cond[:, -1] < 0, k, self.node_cond[:, -1])
+                free = self.node_cond[:, -1] < 0
+                self.node_cond[free, -1] = k
+                self.surface_sigma_node[free, -1] = sigma
 
     @property
     def solid_cells(self):

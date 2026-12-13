@@ -6,9 +6,11 @@ import numpy as np
 from .. import constants as C
 from .reader import beam_moments, species_names
 
-MAT_COLORS = {"conductor": "#9aa5b1", "dielectric": "#9ecae1", "absorber": "#fdae6b", "vacuum": "#ffffff",
+MAT_COLORS = {"conductor": "#9aa5b1", "surface_impedance": "#b39b79",
+              "dielectric": "#9ecae1", "absorber": "#fdae6b", "vacuum": "#ffffff",
               "lossy": "#c9b8f0", "macroscopic": "#b87333"}
 BND_STYLE = {"conductor": dict(color="k", lw=3, ls="-"),
+             "surface_impedance": dict(color="#956c43", lw=3, ls="-"),
              "neumann": dict(color="#2b8cbe", lw=2, ls=":"),
              "periodic": dict(color="#31a354", lw=2, ls="-."),
              "absorbing": dict(color="#e6550d", lw=3, ls="--"),

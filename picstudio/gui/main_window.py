@@ -319,7 +319,7 @@ class MainWindow(QMainWindow):
                     label = obj.get("name", f"{sec}{i}")
                     extra = obj.get("shape") or obj.get("model") or obj.get("type") or obj.get("preset") or ""
                     if sec == "objects":
-                        extra = f"{obj.get('material')} {obj.get('shape')}"
+                        extra = f"{str(obj.get('material')).replace('_', ' ')} {obj.get('shape')}"
                     ch = QTreeWidgetItem([f"{label}  ({extra})" if extra else label])
                     ch.setData(0, Qt.UserRole, (sec, i))
                     it.addChild(ch)
@@ -614,7 +614,7 @@ class MainWindow(QMainWindow):
             obj = self.model[sec][idx]
             extra = obj.get("shape") or obj.get("model") or obj.get("type") or obj.get("preset") or ""
             if sec == "objects":
-                extra = f"{obj.get('material')} {obj.get('shape')}"
+                extra = f"{str(obj.get('material')).replace('_', ' ')} {obj.get('shape')}"
             label = obj.get("name", f"{sec}{idx}")
             if it is not None:
                 it.setText(0, f"{label}  ({extra})" if extra else label)

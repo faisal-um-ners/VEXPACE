@@ -189,7 +189,29 @@ python -m picstudio sweep examples/thermionic_diode_1d.pic.json
 mpiexec -n 4 python -m picstudio run model.pic.json --mode mpi
 python -m picstudio check model.pic.json                  # validate a model
 python -m picstudio info                                  # versions, threads, MPI
+
+# Planar EM surface-impedance example (10 µm staircase mesh)
+python -m picstudio check examples/spr_planar_copper_sibc_10um.pic.json
+python -m picstudio run examples/spr_planar_copper_sibc_10um.pic.json --mode serial
 ```
+
+### Surface-impedance walls (planar EM)
+
+Choose **Surface impedance (SIBC)** for a domain boundary or geometry object and enter its
+positive **Wall conductivity σ [S/m]**. Each wall may have a different conductivity; the
+SPR example uses 5.8e7 S/m for copper. The wall remains a particle-absorbing conductor.
+The field solver applies the tangential relation E = Z[H] × n on exposed staircased faces,
+with n directed from the vacuum into the wall,
+using a 40-pole causal approximation to the good-conductor response
+Z(s) = sqrt(μ₀ s / σ). The approximation is within 1% of the analytic impedance at
+100 and 200 GHz. No metal skin-depth cells are required.
+
+This option currently requires **2D-ZY**, **electromagnetic**, **PEC only** conductor
+mode, and **legacy explicit** particle coupling. The 10 µm SPR file is a runnable
+starting point, not a validated gain or attenuation result. Check cold dispersion,
+attenuation, wall loss, and mesh convergence before using beam predictions. The
+good-conductor approximation also requires skin depth small relative to wall curvature
+and thickness.
 
 From Python:
 
