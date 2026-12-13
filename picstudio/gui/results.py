@@ -5,6 +5,7 @@ import math
 import os
 
 import numpy as np
+from ..compat import trapezoid
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMenu, QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget)
@@ -490,8 +491,8 @@ class LivePanel(QWidget):
         if not ok.any():
             a.set_title(f"line probe {name}: the line lies inside a conductor", fontsize=9)
             return
-        w_ = np.trapezoid(ok.astype(float), s) if len(s) > 1 else 0.0
-        avg = float(np.trapezoid(np.where(ok, v, 0.0), s) / w_) if w_ != 0 else float(np.nanmean(v))
+        w_ = trapezoid(ok.astype(float), s) if len(s) > 1 else 0.0
+        avg = float(trapezoid(np.where(ok, v, 0.0), s) / w_) if w_ != 0 else float(np.nanmean(v))
         a.axhline(avg, color="#7f7f7f", ls="--", lw=1, label=f"average {fv(avg)}")
         if "min" in ext:
             k = int(np.nanargmin(v))

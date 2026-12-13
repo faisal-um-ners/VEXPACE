@@ -15,6 +15,7 @@ import os
 import time
 
 import numpy as np
+from ..compat import trapezoid
 
 from .. import constants as C
 from ..diagnostics.output import Output
@@ -1069,7 +1070,7 @@ class Simulation:
         _, qty, along, z0, y0, z1, y1, rmin, rmax = lp
         s_, zs, ys, v = self._line_profile(qty, z0, y0, z1, y1)
         ok = np.isfinite(v)                       # NaN = inside a conductor
-        trap = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+        trap = trapezoid
         if not ok.any():
             nan = float("nan")
             return [nan] + [nan, nan] * (int(bool(rmin)) + int(bool(rmax)))
@@ -1119,7 +1120,7 @@ class Simulation:
             else:
                 Sz = F[2][i] * F[4][i] - F[1][i] * F[5][i]
                 wgt = np.ones_like(ys)
-            return float(np.trapezoid((Sz * wgt)[sel], ys[sel]) / C.mu0) if sel.sum() > 1 else 0.0
+            return float(trapezoid((Sz * wgt)[sel], ys[sel]) / C.mu0) if sel.sum() > 1 else 0.0
         j = min(max(int(round((pos - g.y_min) / g.dy)), 0), g.ny)
         zs = g.z
         sel = (zs >= a - 1e-12) & (zs <= b + 1e-12)
@@ -1129,7 +1130,7 @@ class Simulation:
         else:
             Sy = F[0][:, j] * F[5][:, j] - F[2][:, j] * F[3][:, j]
             wgt = 1.0
-        return float(np.trapezoid(Sy[sel] * wgt, zs[sel]) / C.mu0) if sel.sum() > 1 else 0.0
+        return float(trapezoid(Sy[sel] * wgt, zs[sel]) / C.mu0) if sel.sum() > 1 else 0.0
 
     def history_row(self):
         row = [self.step_count, self.t]
