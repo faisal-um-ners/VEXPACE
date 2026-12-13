@@ -143,7 +143,7 @@ class LivePanel(QWidget):
         self.fft_chk = QCheckBox("FFT inset")
         self.fft_chk.setChecked(False)
         bar.addWidget(QLabel("Field:"))
-        self.qty.setFixedWidth(86)
+        self.qty.setFixedWidth(69)
         bar.addWidget(self.qty)
         self.colour_label = QLabel("Range:")
         bar.addWidget(self.colour_label)
@@ -151,21 +151,22 @@ class LivePanel(QWidget):
         self.colour_max_edit = QLineEdit()
         for edit, placeholder in ((self.colour_min_edit, "Min (auto)"), (self.colour_max_edit, "Max (auto)")):
             edit.setPlaceholderText(placeholder)
-            edit.setFixedWidth(78)
+            edit.setFixedWidth(62)
             edit.setToolTip("First field contour colour limit in the colour-bar units; leave blank for automatic scaling")
             edit.editingFinished.connect(self._apply_colour_range)
         bar.addWidget(self.colour_min_edit)
         bar.addWidget(QLabel("to"))
         bar.addWidget(self.colour_max_edit)
         self.colour_auto = QPushButton("Auto")
-        self.colour_auto.setFixedWidth(58)
+        self.colour_auto.setFixedWidth(44)
+        self.colour_auto.setStyleSheet("padding-left: 4px; padding-right: 4px;")
         self.colour_auto.setToolTip("Use automatic colour limits for the first field contour")
         self.colour_auto.clicked.connect(self._auto_colour_range)
         bar.addWidget(self.colour_auto)
-        self.phx.setFixedWidth(75)
-        self.phy.setFixedWidth(75)
-        self.sig_btn.setFixedWidth(72)
-        for lab, w in (("Phase space:", self.phx), (None, self.phy),
+        self.phx.setFixedWidth(60)
+        self.phy.setFixedWidth(60)
+        self.sig_btn.setFixedWidth(58)
+        for lab, w in (("Phase:", self.phx), (None, self.phy),
                        ("History:", self.sig_btn), (None, self.fft_chk)):
             if lab:
                 bar.addWidget(QLabel(lab))
