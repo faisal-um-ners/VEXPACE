@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "SPR planar 35-cavity copper surface impedance (10 um)",
-  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased 10 um mesh; validate cold attenuation and convergence before production beam results. The 10 um mesh now covers z=-1..6 mm and approximately 4 mm above the grating; the upstream/downstream/top power lines follow the extended side and top regions. Beam emission starts at the left metal face and the beam is collected by right metal; only the 10 um beam slot stays open through the inlet and outlet transitions.",
+  "description": "Planar SPR 35-cavity example with causal good-conductor surface impedance on copper walls. Staircased 10 um mesh (dz=dy=10 um; base_depth=45 um, vacuum_height=3995 um, ny=408). The y grid lines sit at 5, 15, 25 ... um, so metal faces at y=0/40/50/60/70 um fall mid-cell and the 10 um beam slot (y=50..60 um) keeps one open vacuum node row at y=55 um. With grid lines on the faces at dy=10 um the slot would be a single all-metal cell and would close. Left injection metal (z_left..cathode_z, y=0..70 um) and right collection metal (collector_z..z_end, y=0..70 um); between the cathode face and the grating start, and between the grating end and the collector face, transition metal fills y=0..50 um and 60..70 um so only the 10 um beam slot (y=50..60 um) stays open. The sheet beam is emitted +z at the cathode face and absorbed on the collector face. Validate cold attenuation and convergence before production beam results.",
   "parameters": {
     "L": "120e-6",
     "w": "60e-6",
