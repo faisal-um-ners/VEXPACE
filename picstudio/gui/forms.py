@@ -161,7 +161,10 @@ class FieldForm(QWidget):
             if v not in choices and v not in (None, ""):
                 choices.append(str(v))
             for c in choices:
-                w.addItem(f.choice_labels.get(c,str(c)),c)
+                label = f.choice_labels.get(c, str(c))
+                if f.name == "backend" and c == "gpu":
+                    label = self.context.get("gpu_label", label)
+                w.addItem(label, c)
             w.setCurrentIndex(choices.index(v) if v in choices else -1)
             w.currentIndexChanged.connect(lambda index, n=f.name, ww=w:
                 self._set(n, ww.itemData(index), structural=True) if index>=0 else None)

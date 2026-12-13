@@ -69,9 +69,11 @@ class Simulation:
         self.rank, self.size = self.comm.rank, self.comm.size
         self.nchunk = configure_threads(m["parallel"]["mode"], int(m["parallel"].get("threads", 0) or 0),
                                         self.comm)
-        # Compute backend: CPU (default) or the optional GPU port of the same kernels.
-        # The model file is not involved, so a project runs unchanged on either.
+        # Explicit run options override the model; old projects inherit the environment.
         from ..gpu import select as select_backend
+        if backend is None:
+            configured = m["parallel"].get("backend", "default")
+            backend = None if configured == "default" else configured
         self.gpu = select_backend(backend, self.rank, self.log)
         self.K = self.gpu.kernels() if self.gpu is not None else K
         sim, dom = m["simulation"], m["domain"]
