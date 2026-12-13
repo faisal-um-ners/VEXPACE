@@ -547,6 +547,22 @@ class Simulation:
                 u0[:] = 0.0
                 u2[:] = 0.0
 
+    def _gpu_gather_inputs(self):
+        """(gathered nodal grid, energy-conserving part) for the GPU gather kernels."""
+        g = self.grid
+        Fg = self.F_gather if self.gather_ec else self.F
+        ec = None
+        if self.gather_ec:
+            if not self.em:
+                ec = ("es", self.phi, g.hz) if g.dim == 1 else ("es", self.phi, g.hz, g.hy)
+            else:
+                y_ = self.yee
+                fields = y_.device_fields() if hasattr(y_, "device_fields") else (
+                    (y_.E0, y_.E1, y_.E2, y_.E0, y_.B1, y_.B2) if g.dim == 1 else
+                    (y_.E0, y_.E1, y_.E2, y_.B0, y_.B1, y_.B2))
+                ec = ("yee",) + tuple(fields)
+        return Fg, ec
+
     def _gather(self, sp):
         """Fields at the particles (6, n): nodal part + (energy-conserving) self field."""
         g = self.grid
@@ -557,16 +573,7 @@ class Simulation:
         yl = np.ascontiguousarray(g.ly(sp._y[:n])) if g.dim == 2 else zl
         Fg = self.F_gather if self.gather_ec else self.F
         if self.gpu is not None:
-            ec = None
-            if self.gather_ec:
-                if not self.em:
-                    ec = ("es", self.phi, g.hz) if g.dim == 1 else ("es", self.phi, g.hz, g.hy)
-                else:
-                    y_ = self.yee
-                    fields = y_.device_fields() if hasattr(y_, "device_fields") else (
-                        (y_.E0, y_.E1, y_.E2, y_.E0, y_.B1, y_.B2) if g.dim == 1 else
-                        (y_.E0, y_.E1, y_.E2, y_.B0, y_.B1, y_.B2))
-                    ec = ("yee",) + tuple(fields)
+            Fg, ec = self._gpu_gather_inputs()
             return self.gpu.gather(g.dim, Fg, zl, yl, n, g.nz, g.ny if g.dim == 2 else 0, ec)
         P = np.empty((6, n))
         if g.dim == 1:
@@ -610,17 +617,16 @@ class Simulation:
             u0[:] = 0.0
             u2[:] = 0.0
             z_old = z.copy()
-        P = self._gather(sp)
         diag = self.energy_diag
-        if diag is not None:
-            old_u = np.array([sp.u0, sp.u1, sp.u2])
-            old_z, old_y = sp.z.copy(), sp.y.copy()
-            reference, applied = diag.gather_reference(sp), diag.applied_at(sp)
-        if g.dim == 1:
-            self.K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, self.ic2, self.pusher, True)
+        if self.gpu is not None and diag is None and self.local_es is None and g.uniform:
+            # Same gather and push, with the particles sent to the GPU once per step.
+            Fg, ec = self._gpu_gather_inputs()
+            self.gpu.gather_push(g.dim, z, y, u0, u1, u2, sp.n, g.z_min, g.y_min, g.dz, g.dy,
+                                 g.nz, g.ny if g.dim == 2 else 0, Fg, ec, sp.qm, self.dt, self.hand,
+                                 g.rz, self.ic2, self.pusher)
+            pushed = None
         else:
-            self.K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, g.rz, self.ic2,
-                             self.pusher, True)
+            pushed = self._push_host_P(sp, g, z, y, u0, u1, u2, diag)
         if sp.z_only:
             u1[:] = 0.0
             u2[:] = 0.0
@@ -630,8 +636,23 @@ class Simulation:
             u0[:] = 0.0
             u2[:] = 0.0
             z[:] = z_old
+        if pushed is not None:
+            diag.pushed(sp, *pushed)
+
+    def _push_host_P(self, sp, g, z, y, u0, u1, u2, diag):
+        P = self._gather(sp)
         if diag is not None:
-            diag.pushed(sp, old_u, old_z, old_y, P, reference, applied)
+            old_u = np.array([sp.u0, sp.u1, sp.u2])
+            old_z, old_y = sp.z.copy(), sp.y.copy()
+            reference, applied = diag.gather_reference(sp), diag.applied_at(sp)
+        if g.dim == 1:
+            self.K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, self.ic2, self.pusher, True)
+        else:
+            self.K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, g.rz, self.ic2,
+                             self.pusher, True)
+        if diag is not None:
+            return old_u, old_z, old_y, P, reference, applied
+        return None
 
     def _boundaries(self, sp, wrap=True):
         g = self.grid
@@ -839,6 +860,13 @@ class Simulation:
             Q2 = np.zeros(NZ)
         else:
             NZ, NY = g.nz + 1 + 2 * GUARD, g.ny + 1 + 2 * GUARD
+        # GPU: deposit straight into device buffers and form J there (no copies), whenever
+        # the host-side folding/reduction is not needed (non-periodic, single process).
+        jdev = None
+        if (self.gpu is not None and g.dim == 2 and hasattr(yee, "set_J_device")
+                and not (self.pz or self.py) and self.size == 1):
+            jdev = self.gpu.current_buffers(NZ, NY)
+        elif g.dim == 2:
             Fz = np.zeros((NZ, NY))
             Fy = np.zeros((NZ, NY))
             Q2 = np.zeros((NZ, NY))
@@ -849,6 +877,10 @@ class Simulation:
             if n == 0:
                 return
             self._deposited = True
+            if jdev is not None:
+                self.gpu.esirkepov_2d_into(jdev, zo, yo, zn, yn, u0, u1, u2, w, n, q, g.z_min,
+                                           g.y_min, g.dz, g.dy, NZ, NY, GUARD, self.rel)
+                return
             if g.dim == 1:
                 ke, nc = self._kern(self.K.esirkepov_1d, n)
                 a, b, c_ = ke(zo, zn, u0, u1, u2, w, n, q, g.z_min, g.dz, NZ, GUARD, nc, self.rel)
@@ -911,7 +943,9 @@ class Simulation:
             yee.zero_J()
             self._j_dirty = False
         if self._deposited:
-            if g.dim == 1:
+            if jdev is not None:
+                yee.set_J_device(*jdev, GUARD, dt)
+            elif g.dim == 1:
                 yee.set_J(Fz, Q1, Q2, GUARD, dt)
             else:
                 yee.set_J(Fz, Fy, Q2, GUARD, dt)

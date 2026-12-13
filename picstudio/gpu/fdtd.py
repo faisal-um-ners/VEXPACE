@@ -101,11 +101,38 @@ class GPUYee2D(Yee2D):
             self._dcE, self._dcB = up(self.cE), up(self.cB)
             self._coef_dt = dt
 
+    # ------------------------------------------------------------------ current from the device
+    def set_J_device(self, Fz, Fy, Q2, G_, dt):
+        """Yee2D.set_J for device deposit buffers (non-periodic axes only).
+
+        The divisors are built on the host with exactly the expressions of
+        Yee2D.set_J, so J gets the same values; only the copies are skipped."""
+        assert not (self.pz or self.py)
+        if getattr(self, "_jden_dt", None) != dt:
+            nz, ny = self.g.nz, self.g.ny
+            if self.g.rz:
+                d0 = np.broadcast_to(dt * 2 * np.pi * self.Az[None, :] * 1.0, (nz, ny + 1))
+                d1 = dt * 2 * np.pi * self.Ay
+            else:
+                d0 = np.broadcast_to(dt * self.Az[None, :], (nz, ny + 1))
+                d1 = dt * self.Ay
+            self._jden = tuple(cuda.to_device(np.ascontiguousarray(d, dtype=np.float64))
+                               for d in (d0, d1, self.vol))
+            self._jden_dt = dt
+        for name, F, den in zip(("J0", "J1", "J2"), (Fz, Fy, Q2), self._jden):
+            J = self.device(name)
+            G.add_scaled_window[G.grid2(*J.shape), G.TILE](J, F, G_, den)
+            self._written(name)
+
     # ------------------------------------------------------------------ updates
     def zero_J(self):
+        # Zero on the device; the host copy is refreshed only if something reads it.
         for n in ("J0", "J1", "J2"):
-            self._host[n][:] = 0
-            self._state[n] = _HOST
+            if n not in self._dev:
+                self.device(n)
+            A = self._dev[n]
+            G.zero2[G.grid2(*A.shape), G.TILE](A)
+            self._state[n] = _DEV
 
     def half_B(self, dt):
         self._dev_coef(dt)

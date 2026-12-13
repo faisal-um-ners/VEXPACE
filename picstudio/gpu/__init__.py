@@ -29,8 +29,24 @@ Yee fields stay on the device between updates.
 from __future__ import annotations
 
 import os
+import warnings
 
 _STATE = {}
+
+
+def quiet():
+    """Silence numba's "grid size N ... low occupancy" hint.
+
+    It fires whenever a kernel has few particles to work on (e.g. while a beam is
+    still being injected); it is advice, not an error, and says nothing about the
+    results.  VEXPACE_GPU_WARNINGS=1 keeps it."""
+    if os.environ.get("VEXPACE_GPU_WARNINGS") == "1":
+        return
+    try:
+        from numba.core.errors import NumbaPerformanceWarning
+        warnings.filterwarnings("ignore", category=NumbaPerformanceWarning)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def requested(backend=None):
@@ -47,6 +63,7 @@ def probe():
         return _STATE["probe"]
     try:
         from numba import cuda
+        quiet()
         if not cuda.is_available():
             res = (False, "numba.cuda reports no usable CUDA GPU/driver")
         else:
