@@ -53,7 +53,7 @@ def decimate_minmax(H, nbins=2000):
 
 class Simulation:
     def __init__(self, model, out_dir=None, comm=None, log=None, write_output=True,
-                 base_dir=None):
+                 base_dir=None, backend=None):
         self.model = m = complete(model)
         from .work_centered import validate as validate_coupling
         validate_coupling(m)  # reject before any output folder is touched
@@ -68,6 +68,11 @@ class Simulation:
         self.rank, self.size = self.comm.rank, self.comm.size
         self.nchunk = configure_threads(m["parallel"]["mode"], int(m["parallel"].get("threads", 0) or 0),
                                         self.comm)
+        # Compute backend: CPU (default) or the optional GPU port of the same kernels.
+        # The model file is not involved, so a project runs unchanged on either.
+        from ..gpu import select as select_backend
+        self.gpu = select_backend(backend, self.rank, self.log)
+        self.K = self.gpu.kernels() if self.gpu is not None else K
         sim, dom = m["simulation"], m["domain"]
         self.geometry = sim["geometry"]
         self.em = sim["solver"] == "electromagnetic"
@@ -210,7 +215,13 @@ class Simulation:
             self.vol_density[:, 0] *= 2
             self.vol_density[:, -1] *= 2
         if self.em:
-            self.yee = Yee1D(g, self.mats, bnd) if g.dim == 1 else Yee2D(g, self.mats, bnd)
+            if g.dim == 1:
+                self.yee = Yee1D(g, self.mats, bnd)
+            elif self.gpu is not None:
+                from ..gpu.fdtd import GPUYee2D
+                self.yee = GPUYee2D(g, self.mats, bnd)
+            else:
+                self.yee = Yee2D(g, self.mats, bnd)
             self.axis_factor = 3.0 if (g.rz and g.axis_correction) else 4.0
             self.sources = [WaveSource(s, g, self.yee, ev) for s in m["sources"]]
             self.static_E = None
@@ -375,16 +386,16 @@ class Simulation:
             elif not g.uniform:            # refined mesh: bilinear weights in logical coordinates
                 zl, yl = self._logical(sp._z[:sp.n], sp._y[:sp.n])
                 if g.dim == 1:
-                    kd, nc = self._kern(K.deposit_1d, sp.n)
+                    kd, nc = self._kern(self.K.deposit_1d, sp.n)
                     q = kd(zl, sp._w, sp.n, sp.q, 0.0, 1.0, g.nz, nc)
                 else:
-                    kd, nc = self._kern(K.deposit_2d, sp.n)
+                    kd, nc = self._kern(self.K.deposit_2d, sp.n)
                     q = kd(zl, yl, sp._w, sp.n, sp.q, 0.0, 0.0, 1.0, 1.0, g.nz, g.ny, nc)
             elif g.dim == 1:
-                kd, nc = self._kern(K.deposit_1d, sp.n)
+                kd, nc = self._kern(self.K.deposit_1d, sp.n)
                 q = kd(sp._z, sp._w, sp.n, sp.q, g.z_min, g.dz, g.nz, nc)
             else:
-                kd, nc = self._kern(K.deposit_2d, sp.n)
+                kd, nc = self._kern(self.K.deposit_2d, sp.n)
                 q = kd(sp._z, sp._y, sp._w, sp.n, sp.q, g.z_min, g.y_min, g.dz, g.dy,
                        g.nz, g.ny, nc)
             per[sp.name] = q
@@ -521,10 +532,10 @@ class Simulation:
             P = self._gather(sp)
             z, y, u0, u1, u2, w = sp.arrays()
             if g.dim == 1:
-                K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, -0.5 * self.dt, self.hand, self.ic2,
+                self.K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, -0.5 * self.dt, self.hand, self.ic2,
                                  self.pusher, False)
             else:
-                K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, -0.5 * self.dt, self.hand, g.rz,
+                self.K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, -0.5 * self.dt, self.hand, g.rz,
                                  self.ic2, self.pusher, False)
             if sp.z_only:
                 u1[:] = 0.0
@@ -541,8 +552,20 @@ class Simulation:
             return self.local_es.gather(self, sp)
         zl = np.ascontiguousarray(g.lz(sp._z[:n]))
         yl = np.ascontiguousarray(g.ly(sp._y[:n])) if g.dim == 2 else zl
-        P = np.empty((6, n))
         Fg = self.F_gather if self.gather_ec else self.F
+        if self.gpu is not None:
+            ec = None
+            if self.gather_ec:
+                if not self.em:
+                    ec = ("es", self.phi, g.hz) if g.dim == 1 else ("es", self.phi, g.hz, g.hy)
+                else:
+                    y_ = self.yee
+                    fields = y_.device_fields() if hasattr(y_, "device_fields") else (
+                        (y_.E0, y_.E1, y_.E2, y_.E0, y_.B1, y_.B2) if g.dim == 1 else
+                        (y_.E0, y_.E1, y_.E2, y_.B0, y_.B1, y_.B2))
+                    ec = ("yee",) + tuple(fields)
+            return self.gpu.gather(g.dim, Fg, zl, yl, n, g.nz, g.ny if g.dim == 2 else 0, ec)
+        P = np.empty((6, n))
         if g.dim == 1:
             K.gather_nodal_1d(Fg, zl, n, g.nz, P)
         else:
@@ -591,9 +614,9 @@ class Simulation:
             old_z, old_y = sp.z.copy(), sp.y.copy()
             reference, applied = diag.gather_reference(sp), diag.applied_at(sp)
         if g.dim == 1:
-            K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, self.ic2, self.pusher, True)
+            self.K.push_fields_1d(z, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, self.ic2, self.pusher, True)
         else:
-            K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, g.rz, self.ic2,
+            self.K.push_fields_2d(z, y, u0, u1, u2, sp.n, P, sp.qm, self.dt, self.hand, g.rz, self.ic2,
                              self.pusher, True)
         if sp.z_only:
             u1[:] = 0.0
@@ -824,13 +847,13 @@ class Simulation:
                 return
             self._deposited = True
             if g.dim == 1:
-                ke, nc = self._kern(K.esirkepov_1d, n)
+                ke, nc = self._kern(self.K.esirkepov_1d, n)
                 a, b, c_ = ke(zo, zn, u0, u1, u2, w, n, q, g.z_min, g.dz, NZ, GUARD, nc, self.rel)
                 Fz[:] += a
                 Q1[:] += b
                 Q2[:] += c_
             else:
-                ke, nc = self._kern(K.esirkepov_2d, n)
+                ke, nc = self._kern(self.K.esirkepov_2d, n)
                 a, b, c_ = ke(zo, yo, zn, yn, u0, u1, u2, w, n, q, g.z_min, g.y_min, g.dz,
                               g.dy, NZ, NY, GUARD, nc, self.rel)
                 Fz[:] += a
