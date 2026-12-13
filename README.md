@@ -180,11 +180,47 @@ Installer scripts are also provided: `install/install_mac_linux.sh` (macOS and L
 `install/install_windows.bat` (Windows) and the double-click launcher `install/VEXPACE.command` (macOS).
 Kernels are compiled by Numba on first use and cached.
 
-Optional NVIDIA GPU backend (opt-in; the CPU remains the default on every platform):
-`pip install -e ".[gpu]"`, then `python -m picstudio run model.pic.json --backend gpu`
-(or `--backend auto`, or `VEXPACE_BACKEND=auto` for the GUI). Same algorithms in float64,
-same model files and outputs; see [docs/GPU.md](docs/GPU.md) for supported cards
-(GTX 10xx and newer) and what runs on the GPU.
+### Optional GPU acceleration (NVIDIA)
+
+VEXPACE runs on the CPU by default on macOS, Linux and Windows, exactly as before. On a computer
+with an NVIDIA GPU you can opt in to a GPU backend for electrostatic and electromagnetic runs. It
+uses the same algorithms in float64, reads the same `.pic.json` files and writes the same outputs;
+nothing in a model selects the backend.
+
+Install CUDA support next to the normal install (CUDA 12 covers GTX 10xx/Pascal such as the
+GTX 1070, and all newer cards; CUDA 13 no longer supports Pascal):
+
+```bash
+conda install -c conda-forge numba-cuda "cuda-version=12"   # or: pip install -e ".[gpu]"
+python -m picstudio info                                     # reports whether a GPU is usable
+```
+
+Choose the backend per run:
+
+```bash
+python -m picstudio run model.pic.json                  # CPU (default)
+python -m picstudio run model.pic.json --backend gpu    # GPU; falls back to the CPU with a warning
+python -m picstudio run model.pic.json --backend auto   # GPU when usable, otherwise CPU
+VEXPACE_BACKEND=auto python -m picstudio gui            # same switch for the GUI and Python scripts
+```
+
+On the GPU: particle field gathering and push (Boris, Vay, Higuera-Cary; ZY and RZ), the
+electrostatic charge deposit and electromagnetic Esirkepov current deposit, the 2D Yee field update
+and the surface-impedance (SIBC) update. On the CPU, unchanged: the Poisson solve, emission, particle
+boundaries, sources, diagnostics, output, MPI and 1D Yee fields.
+
+GPU and CPU results agree to round-off, not bit for bit (atomic deposits change the summation
+order, as a threaded CPU run already does). Check a model on your own GPU with
+
+```bash
+python -m pytest -q tests/test_gpu_backend.py
+python benchmarks/gpu_validate.py examples/spr_planar_copper_sibc_10um.pic.json --steps 500 --reference
+```
+
+which prints the CPU/GPU difference and the time per step. GeForce cards run float64 at 1/32
+(GTX 10xx) to 1/64 (RTX) of their float32 rate, and particles are copied to the GPU each step, so
+the gain is largest for many particles (about 1e5 and up) on large 2D meshes. Details:
+[docs/GPU.md](docs/GPU.md).
 
 ## Usage
 
@@ -194,7 +230,8 @@ python -m picstudio run examples/child_langmuir_1d.pic.json
 python -m picstudio sweep examples/thermionic_diode_1d.pic.json
 mpiexec -n 4 python -m picstudio run model.pic.json --mode mpi
 python -m picstudio check model.pic.json                  # validate a model
-python -m picstudio info                                  # versions, threads, MPI
+python -m picstudio info                                  # versions, threads, MPI, GPU
+python -m picstudio run model.pic.json --backend auto     # use an NVIDIA GPU if available
 
 # Planar EM surface-impedance example (10 µm staircase mesh)
 python -m picstudio check examples/spr_planar_copper_sibc_10um.pic.json
