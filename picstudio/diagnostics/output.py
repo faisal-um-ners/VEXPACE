@@ -31,7 +31,7 @@ class Output:
                 for f in os.listdir(os.path.join(out_dir, sub)):
                     if f.endswith(".npz"):
                         _remove_retry(os.path.join(out_dir, sub, f))
-            for flag in ("STOP", "PAUSE"):
+            for flag in ("STOP", "PAUSE", "spectral_power.npz", "spectral_power.csv"):
                 fp = os.path.join(out_dir, flag)
                 if os.path.exists(fp):
                     _remove_retry(fp)

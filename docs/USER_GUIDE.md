@@ -89,3 +89,48 @@ Press **F7** to check the model and **F5** to run. The solver runs as a separate
 * Make conductors at least one cell thick so they absorb particles.
 * Resolve the potential minimum in front of an emitter with at least 3–4 cells; use a Mesh Refinement region there instead of refining the whole domain.
 * **Check model** (F7) warns when a prescribed beam current is far above the space-charge limit of the gap. Small emitters are taken into account, but such a beam would only build a virtual cathode at the emitter.
+
+### Frequency-resolved radiation power (2D-ZY electromagnetic)
+
+For Smith–Purcell and other radiation studies, use **Power Monitors** with
+**Monitor type** = `spectral` (frequency-resolved only) or `both` (also the existing
+instantaneous history). Existing projects default to `instantaneous` and retain
+the original history sign and output.
+
+- Define the line using the existing position and span controls. Place monitors
+  in the vacuum, before absorbing layers. For an enclosing contour, select
+  **Spectral outward normal** = positive for top (+y) and right (+z), negative
+  for left (-z) and bottom (-y). Avoid overlapping monitors when interpreting
+  the sum as total outward power.
+- In **Output**, choose **Spectral power sample every N steps**, start/end time
+  (seconds; blank end runs through the final sample), and Hann or rectangular
+  FFT window. Choose a settled time interval; the true frequency spacing is
+  1/(number of samples × sampling interval), and Nyquist is half the sampling
+  frequency. Use a small enough stride to avoid aliasing (every step is safest).
+- Run, then choose **Results → Spectral power**. The plot shows each monitor and
+  the signed sum, in W/m per frequency bin. The log checkbox uses a symmetric-log
+  axis so inward flux remains visible. Export the figure or CSV normally.
+- Output files: `spectral_power.csv` (frequency, signed total and individual
+  power-bin columns) and `spectral_power.npz` (same arrays, time window,
+  spacing, sampled line coordinates, normal signs). A rerun removes stale files.
+  Only boundary field traces are temporarily stored, not full-field snapshots;
+  the diagnostic makes no change to the PIC update or existing power calculation.
+  CPU sampling interpolates only the line nodes; the GPU backend reuses its
+  existing nodal conversion, then retains only the selected samples.
+
+The spectral diagnostic Fourier-transforms the synchronized Yee tangential E and
+B fields at **each spatial sample**, using the same raw nodal fields as the
+instantaneous monitor (excluding separately applied/static fields). It integrates
+the real cross spectrum over the line. In vacuum, the signed flux uses
+$S_y=(E_zB_x-E_xB_z)/\mu_0$ and $S_z=(E_xB_y-E_yB_x)/\mu_0$. For magnetic
+macroscopic media it uses the nodal inverse permeability as in the existing
+power monitor. DC is removed at each point; one-sided DFT bins are normalized
+by the window's mean-square weight, with no doubling at Nyquist. Sum the bins
+within each harmonic's frequency band to estimate its radiated power. For a
+rectangular window the sum equals the time-average AC flux by Parseval; Hann
+weights the time interval and spreads off-bin peaks. Negative flux means net
+inward power. This is **not** the FFT of instantaneous P(t), which can have a
+large peak at twice a fundamental even when the second harmonic is absent.
+Convergence with time sampling, monitor positions, domain and mesh should be
+checked. Currently the spectral option is limited to 2D-ZY electromagnetic
+models; all other existing monitor types remain available.

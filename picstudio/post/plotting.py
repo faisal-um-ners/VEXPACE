@@ -489,6 +489,30 @@ def plot_spectrum(ax, H, cols, key):
     return fpk
 
 
+def plot_spectral_power(ax, data, log=False):
+    """Signed, one-sided radiated power per bin, not the FFT of P(t)."""
+    ax.clear()
+    ax.set_xlabel("Frequency (GHz)")
+    ax.set_ylabel("Net outward power (W/m per bin)")
+    if data is None:
+        ax.set_title("No spectral power data; enable spectral/both power monitors and run.")
+        return
+    f = data["frequency_Hz"] / 1e9
+    for name, p in zip(data["names"], data["power_W_m"].T):
+        ax.plot(f, p, lw=0.9, alpha=0.8, label=str(name))
+    total = data["total_W_m"]
+    ax.plot(f, total, lw=1.6, label="Total")
+    if log:
+        # Negative values represent inward flux and must not be discarded.
+        peak = max(np.max(np.abs(data["power_W_m"])), np.max(np.abs(total)), 1e-30)
+        ax.set_yscale("symlog", linthresh=peak * 1e-8)
+    ax.axhline(0, color="gray", lw=0.6)
+    ax.grid(alpha=0.25)
+    ax.legend(fontsize=8)
+    ax.set_title(f"Frequency-resolved Poynting flux (df = {f[1] - f[0]:.4g} GHz)")
+    ax.set_xlim(0, f[-1])
+
+
 def plot_beam(axs, pdata, species, geometry, nbins=40):
     bm = beam_moments(pdata, species, geometry, nbins)
     for a in axs:

@@ -517,6 +517,14 @@ LINE_PROBE = [
 
 POWERLINE = [
     Field("name", "str", "port_power"),
+    Field("mode", "choice", "instantaneous", "Monitor type",
+          choices=("instantaneous", "spectral", "both"),
+          help="Instantaneous: existing signed P(t) history. Spectral: FFT the boundary fields first "
+               "(2D-ZY EM). Both keeps the history and adds a frequency-resolved power spectrum."),
+    Field("spectral_normal", "choice", "positive", "Spectral outward normal",
+          choices=("positive", "negative"), show_if={"mode": ["spectral", "both"]},
+          help="Positive: +z or +y (right/top); negative: -z or -y (left/bottom). "
+               "Only changes spectral power; the legacy history retains its original sign."),
     Field("orientation", "choice", "z", "Line of constant", choices=("z", "y")),
     Field("position", "expr", "0", "Position of line", "m"),
     Field("start", "expr", "0", "From", "m"),
@@ -527,6 +535,16 @@ DIAGNOSTICS = [
     Field("output_dir", "str", "output", "Output folder",
           help="Relative to the project file location."),
     Field("history_every", "expr", "10", "History every N steps"),
+    Field("spectral_every", "expr", "1", "Spectral power sample every N steps",
+          help="For spectral/both power monitors only. Nyquist = 1/(2*N*dt). "
+               "Use every step for highest frequency coverage."),
+    Field("spectral_start", "expr", "0", "Spectral power start time", "s",
+          help="Choose a late time to exclude startup transients."),
+    Field("spectral_end", "expr", "", "Spectral power end time", "s",
+          help="Blank: use all remaining samples through the end of the run."),
+    Field("spectral_window", "choice", "hann", "Spectral power FFT window",
+          choices=("hann", "rectangular"), help="Hann reduces leakage; sum the bins in each peak. "
+               "Rectangular preserves the exact mean AC power by Parseval."),
     Field("field_every", "expr", "200", "Field snapshot every N steps"),
     Field("particle_every", "expr", "200", "Particle snapshot every N steps"),
     Field("max_dump_particles", "expr", "50000", "Max particles per snapshot"),
