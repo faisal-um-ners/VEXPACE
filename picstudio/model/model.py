@@ -377,6 +377,11 @@ def validate(model: dict) -> list[tuple[str, str]]:
             EnergyDiagnostics.validate(m)
         except Exception as exc:
             msgs.append(('error', 'Energy diagnostics: '+str(exc)))
+    try:
+        from ..diagnostics.spectral_power import settings as spectral_settings
+        spectral_settings(m, ev)
+    except Exception as exc:
+        msgs.append(('error', 'Spectral power: '+str(exc)))
     if not any(l == "error" for l, _ in msgs):
         msgs.append(("info", "Model check passed"))
     return msgs

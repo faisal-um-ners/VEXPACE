@@ -267,7 +267,12 @@ class Simulation:
             ext = p.get("extremum", "min")
             self.line_probes.append((p["name"], p["quantity"], along, z0, y0, z1, y1,
                                      ext in ("min", "min and max"), ext in ("max", "min and max")))
-        self.plines = m["power_lines"]
+        from ..diagnostics.spectral_power import SpectralPower, settings as spectral_settings
+        spectral_config = spectral_settings(m, ev)
+        # Validate line geometry on every rank, but only rank 0 records data.
+        spectral = SpectralPower(self, spectral_config) if spectral_config else None
+        self.spectral_power = spectral if self.rank == 0 and write_output else None
+        self.plines = [p for p in m["power_lines"] if p.get("mode") != "spectral"]
         if out_dir is None:
             base = base_dir or (os.path.dirname(m["_path"]) if m.get("_path") else os.getcwd())
             out_dir = os.path.join(base, d["output_dir"] or "output")
@@ -1325,6 +1330,8 @@ class Simulation:
                     self.log("Stop requested - finishing")
                     break
         self._diag(force=True)
+        if self.spectral_power is not None:
+            self.spectral_power.finish()
         if self.energy_diag is not None:
             self.energy_diag.close()
         out.close()
@@ -1337,6 +1344,8 @@ class Simulation:
     def _diag(self, force=False):
         t0 = time.perf_counter()
         s = self.step_count
+        if self.spectral_power is not None:
+            self.spectral_power.sample()
         if (force or s % self.h_every == 0) and (not self.history_rows or self.history_rows[-1][0] != s):
             row = self.history_row()
             self.history_rows.append(row)

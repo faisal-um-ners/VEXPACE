@@ -59,6 +59,10 @@ class Results:
             data = np.zeros((0, len(cols)))
         return data, cols
 
+    def spectral_power(self):
+        p = os.path.join(self.dir, "spectral_power.npz")
+        return load_npz(p) if os.path.exists(p) else None
+
     def geometry_data(self):
         p = os.path.join(self.dir, "geometry.npz")
         return load_npz(p) if os.path.exists(p) else None

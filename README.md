@@ -41,7 +41,8 @@ name VEL-PIC.)
 - **Fields.** Uniform, analytic, coil and solenoid fields; laser antennas, plane waves and TEM ports;
   graded absorbing layers; electrodes held at their potentials in electromagnetic runs.
 - **Diagnostics.** Currents on every electrode, point and line probes (minimum, maximum and average along a
-  line), Poynting power, field and phase-space snapshots, spectra, beam envelope and emittance, animations.
+  line), Poynting power, frequency-resolved boundary power (2D-ZY EM), field and phase-space
+  snapshots, spectra, beam envelope and emittance, animations.
 - **Performance.** Numba-threaded kernels, MPI particle decomposition and parallel parametric sweeps.
 - **Validation.** 107 checks against analytic theory, published results and the WarpX code
   ([validation report](benchmarks/results/VALIDATION_REPORT.md)).

@@ -612,7 +612,7 @@ class LivePanel(QWidget):
 
 class ResultsPanel(QWidget):
     PLOTS = ("Field map", "Line cut z", "Line cut y/r", "Phase space", "Particles (z-y)", "History",
-             "Spectrum (FFT)", "Beam envelope")
+             "Spectrum (FFT)", "Spectral power", "Beam envelope")
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -656,7 +656,7 @@ class ResultsPanel(QWidget):
         v.addWidget(self.phy)
         self.mirror = QCheckBox("Mirror RZ about the axis")
         v.addWidget(self.mirror)
-        self.logy = QCheckBox("Log scale (history)")
+        self.logy = QCheckBox("Log scale (history / spectral power)")
         v.addWidget(self.logy)
         v.addWidget(QLabel("History signals"))
         self.hlist = QListWidget()
@@ -828,6 +828,8 @@ class ResultsPanel(QWidget):
                 ch = self._checked()
                 if ch:
                     P.plot_spectrum(ax, H, cols, ch[0])
+            elif kind == "Spectral power":
+                P.plot_spectral_power(ax, self.res.spectral_power(), self.logy.isChecked())
             # consistent engineering tick labels
             if kind == "Field map":
                 _eng(ax, "m", "m" if np.ndim(f[q]) == 2 else "", 1)
@@ -878,6 +880,11 @@ class ResultsPanel(QWidget):
         if kind == "History":
             H, cols = self.res.history()
             np.savetxt(fn, H, delimiter=",", header=",".join(cols), comments="")
+        elif kind == "Spectral power":
+            data = self.res.spectral_power()
+            if data is not None:
+                from ..diagnostics.spectral_power import write_csv
+                write_csv(fn, data)
         else:
             f = self.res.field(self.slider.value())
             q = self.qty.currentText()
