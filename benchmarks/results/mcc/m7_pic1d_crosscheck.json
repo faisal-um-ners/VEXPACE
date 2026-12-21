@@ -4,55 +4,55 @@
    "id": "M7a",
    "title": "Crossed-field Ar diode, test particles: VEXPACE vs pic1d.py (independent 1D code)",
    "case": "elastic collisions / emitted electron",
-   "value": 1.3033470000000014,
+   "value": 1.2774430000000014,
    "reference": 1.26971,
-   "error": "+2.65 %",
+   "error": "+0.61 %",
    "passed": true
   },
   {
    "id": "M7a",
    "title": "Crossed-field Ar diode, test particles: VEXPACE vs pic1d.py (independent 1D code)",
    "case": "excitations / emitted electron",
-   "value": 0.12338200000000013,
+   "value": 0.12091700000000012,
    "reference": 0.11943,
-   "error": "+3.31 %",
+   "error": "+1.25 %",
    "passed": true
   },
   {
    "id": "M7a",
    "title": "Crossed-field Ar diode, test particles: VEXPACE vs pic1d.py (independent 1D code)",
    "case": "ionizations / emitted electron",
-   "value": 0.25215100000000024,
+   "value": 0.24805100000000027,
    "reference": 0.24536,
-   "error": "+2.77 %",
+   "error": "+1.10 %",
    "passed": true
   },
   {
    "id": "M7a",
    "title": "Crossed-field Ar diode, test particles: VEXPACE vs pic1d.py (independent 1D code)",
    "case": "electrons collected by the anode / emitted",
-   "value": 0.9379070000000009,
+   "value": 0.9201440000000009,
    "reference": 0.91258,
-   "error": "+2.78 %",
+   "error": "+0.83 %",
    "passed": true
   },
   {
    "id": "M7b",
    "title": "Crossed-field Ar diode, self-consistent: VEXPACE vs pic1d.py",
-   "case": "anode current / emitted current, t > t_end/2 (300 ns run)",
-   "value": 1.11228,
+   "case": "anode current / emitted current, t > t_end/2",
+   "value": 1.0838079999999988,
    "reference": 1.1914958866118215,
-   "error": "-6.65 %",
+   "error": "-9.04 %",
    "passed": true
   }
  ],
  "extra": {
   "test_particle": {
    "vexpace": {
-    "elastic collisions / emitted electron": 1.3033470000000014,
-    "excitations / emitted electron": 0.12338200000000013,
-    "ionizations / emitted electron": 0.25215100000000024,
-    "electrons collected by the anode / emitted": 0.9379070000000009
+    "elastic collisions / emitted electron": 1.2774430000000014,
+    "excitations / emitted electron": 0.12091700000000012,
+    "ionizations / emitted electron": 0.24805100000000027,
+    "electrons collected by the anode / emitted": 0.9201440000000009
    },
    "pic1d": {
     "elastic collisions / emitted electron": 1.26971,
@@ -60,44 +60,28 @@
     "ionizations / emitted electron": 0.24536,
     "electrons collected by the anode / emitted": 0.91258
    },
-   "wall": 107.328782081604,
-   "pic1d_seed_scatter": {
-    "elastic": [
-     1.2697,
-     1.2742,
-     1.27905,
-     1.27443,
-     1.27898
-    ],
-    "ionization": [
-     0.24536,
-     0.24816,
-     0.24583,
-     0.24805,
-     0.24714
-    ]
-   }
+   "wall": 276.774286031723
   },
   "self_consistent": {
    "anode": [
-    1.11228,
+    1.0838079999999988,
     1.1914958866118215
    ],
    "per_emitted_whole_run": {
     "elastic": [
-     13.0154,
+     12.185093333333322,
      10.346366666666666
     ],
     "excitation": [
-     0.288189,
+     0.27680533333333307,
      0.25564
     ],
     "ionization": [
-     0.637958,
+     0.6173636666666661,
      0.57372
     ]
    },
-   "note": "whole-run counts include the 300 ns build-up of the trapped space charge, which differs between the codes (ion sub-cycling, finite-difference vs finite-element Poisson); compare the steady anode current"
+   "wall": 2473.4416370391846
   }
  }
 }

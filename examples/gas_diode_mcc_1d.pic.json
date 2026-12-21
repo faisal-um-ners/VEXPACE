@@ -153,6 +153,7 @@
       "energy": "1",
       "temperature": "0.5",
       "velocity_distribution": "maxwellian",
+      "velocity_version": "2",
       "particles_per_cell": "20"
     }
   ],

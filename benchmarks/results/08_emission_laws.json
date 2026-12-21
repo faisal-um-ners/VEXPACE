@@ -4,10 +4,10 @@
   "rows": [
     {
       "case": "thermionic, V=3 kV (T-limited): J / J_RDS",
-      "value": 0.9979842339573718,
+      "value": 0.9979820386135388,
       "reference": 1.0,
       "unit": "",
-      "error": -0.0020157660426282087,
+      "error": -0.0020179613864611534,
       "tol": 0.05,
       "passed": true
     },
@@ -22,19 +22,19 @@
     },
     {
       "case": "Fowler-Nordheim F = 3.0e+09 V/m: J / J_FN",
-      "value": 0.9997354559272635,
+      "value": 0.9994833687778112,
       "reference": 1.0,
       "unit": "",
-      "error": -0.0002645440727364612,
+      "error": -0.0005166312221888125,
       "tol": 0.05,
       "passed": true
     },
     {
       "case": "Fowler-Nordheim F = 4.0e+09 V/m: J / J_FN",
-      "value": 0.9977381286968632,
+      "value": 0.9980333338962216,
       "reference": 1.0,
       "unit": "",
-      "error": -0.00226187130313682,
+      "error": -0.0019666661037783806,
       "tol": 0.05,
       "passed": true
     }
