@@ -1,5 +1,14 @@
 # Third-party notices
 
+## Cross-section data for PIC-MCC (`picstudio/mcc/gases/`)
+
+- `Ar/`, `He/`: copied unchanged from the WarpX data repository
+  (https://github.com/BLAST-WarpX/warpx-data, `MCC_cross_sections/Ar` and `/He`); original sources are listed in
+  `Ar/README.md` (Zatsarinny & Bartschat 2004; Yamabe, Buckman & Phelps 1983; Biagi MagBoltz; Phelps 1994).
+- `Ne/`, `N2/`: converted from LXCat (www.lxcat.net) Biagi-v7.1 and IST-Lisbon databases and from the
+  published ion-neutral data of Piscitelli et al. (2003) and Phelps (1991). The original files are in
+  `sources/`. LXCat asks users to cite the databases and LXCat itself; see `gases/README.md`.
+
 ## WarpX
 
 Selected particle-pushing, position-update, field-gathering and current-deposition

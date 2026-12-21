@@ -289,6 +289,12 @@ class Simulation:
         if d.get('energy_enabled', False):
             from ..diagnostics.energy import EnergyDiagnostics
             self.energy_diag = EnergyDiagnostics(self, write_output=write_output)
+        # Monte Carlo collisions with a neutral gas (electrostatic_mcc solver only)
+        self.mcc = None
+        if sim["solver"] == "electrostatic_mcc":
+            from ..mcc import MonteCarloCollisions
+            self.mcc = MonteCarloCollisions(self)
+            self.timers["mcc"] = 0.0
 
     # ==========================================================================
     def log(self, msg):
@@ -826,6 +832,10 @@ class Simulation:
                     flag = self._boundaries(sp, wrap=True)
                     self._account(sp, flag)
                     sp.keep(flag == 0)
+            if self.mcc is not None:
+                tc = time.perf_counter()
+                self.mcc.collide()
+                self.timers["mcc"] += time.perf_counter() - tc
             te = time.perf_counter()
             for sp, out in self._emit(t):
                 if self.local_es is not None:
@@ -1258,7 +1268,7 @@ class Simulation:
         out.start_history(cols)
         out.write_json("run_info.json", {
             "name": self.model.get("name"), "geometry": self.geometry,
-            "solver": "electromagnetic" if self.em else "electrostatic",
+            "solver": "electromagnetic" if self.em else self.model["simulation"]["solver"],
             "dt": self.dt, "n_steps": self.n_steps, "t_end": self.n_steps * self.dt,
             "grid": {"nz": self.grid.nz, "ny": self.grid.ny, "dz": self.grid.dz, "dy": self.grid.dy,
                      **({"mesh_type": "local P1 triangles (fixed)",
@@ -1334,6 +1344,8 @@ class Simulation:
             self.spectral_power.finish()
         if self.energy_diag is not None:
             self.energy_diag.close()
+        if self.mcc is not None:
+            self.mcc.finish()
         out.close()
         el = time.time() - tstart
         self.log(f"Finished {self.step_count} steps in {el:.2f} s "

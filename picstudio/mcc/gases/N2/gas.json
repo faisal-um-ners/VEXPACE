@@ -1,0 +1,138 @@
+{
+ "gas": "N2",
+ "M_amu": 28.0134,
+ "E_iz": 15.6,
+ "excitations": [
+  {
+   "file": "excitation_1.dat",
+   "E": 0.3,
+   "process": "E + N2 -> E + N2 (v=0 - v=1), Excitation"
+  },
+  {
+   "file": "excitation_2.dat",
+   "E": 0.6,
+   "process": "E + N2 -> E + N2 (v=0 - v=2), Excitation"
+  },
+  {
+   "file": "excitation_3.dat",
+   "E": 0.9,
+   "process": "E + N2 -> E + N2 (v=0 - v=3), Excitation"
+  },
+  {
+   "file": "excitation_4.dat",
+   "E": 1.1,
+   "process": "E + N2 -> E + N2 (v=0 - v=4), Excitation"
+  },
+  {
+   "file": "excitation_5.dat",
+   "E": 1.4,
+   "process": "E + N2 -> E + N2 (v=0 - v=5), Excitation"
+  },
+  {
+   "file": "excitation_6.dat",
+   "E": 1.7,
+   "process": "E + N2 -> E + N2 (v=0 - v=6), Excitation"
+  },
+  {
+   "file": "excitation_7.dat",
+   "E": 2.0,
+   "process": "E + N2 -> E + N2 (v=0 - v=7), Excitation"
+  },
+  {
+   "file": "excitation_8.dat",
+   "E": 2.2,
+   "process": "E + N2 -> E + N2 (v=0 - v=8), Excitation"
+  },
+  {
+   "file": "excitation_9.dat",
+   "E": 2.5,
+   "process": "E + N2 -> E + N2 (v=0 - v=9), Excitation"
+  },
+  {
+   "file": "excitation_10.dat",
+   "E": 2.7,
+   "process": "E + N2 -> E + N2 (v=0 - v=10), Excitation"
+  },
+  {
+   "file": "excitation_11.dat",
+   "E": 6.2,
+   "process": "E + N2 -> E + N2[A3Su+(v=0-4)], Excitation"
+  },
+  {
+   "file": "excitation_12.dat",
+   "E": 7.0,
+   "process": "E + N2 -> E + N2 [A3Su+(v=5-9)], Excitation"
+  },
+  {
+   "file": "excitation_13.dat",
+   "E": 7.4,
+   "process": "E + N2 -> E + N2(B3Pg), Excitation"
+  },
+  {
+   "file": "excitation_14.dat",
+   "E": 7.4,
+   "process": "E + N2 -> E + N2(W3Du), Excitation"
+  },
+  {
+   "file": "excitation_15.dat",
+   "E": 7.8,
+   "process": "E + N2 -> E + N2 [A3Su+(v=10+)], Excitation"
+  },
+  {
+   "file": "excitation_16.dat",
+   "E": 8.2,
+   "process": "E + N2 -> E + N2(B3Su-), Excitation"
+  },
+  {
+   "file": "excitation_17.dat",
+   "E": 8.4,
+   "process": "E + N2 -> E + N2(a1Su-), Excitation"
+  },
+  {
+   "file": "excitation_18.dat",
+   "E": 8.6,
+   "process": "E + N2 -> E + N2(a1Pg), Excitation"
+  },
+  {
+   "file": "excitation_19.dat",
+   "E": 8.9,
+   "process": "E + N2 -> E + N2(w1Du), Excitation"
+  },
+  {
+   "file": "excitation_20.dat",
+   "E": 11.0,
+   "process": "E + N2 -> E + N2(C3Pu), Excitation"
+  },
+  {
+   "file": "excitation_21.dat",
+   "E": 11.8,
+   "process": "E + N2 -> E + N2(E3Sg+), Excitation"
+  },
+  {
+   "file": "excitation_22.dat",
+   "E": 12.2,
+   "process": "E + N2 -> E + N2(a1Sg+), Excitation"
+  },
+  {
+   "file": "excitation_23.dat",
+   "E": 13.0,
+   "process": "E + N2 -> E + N2(sing-sup), Excitation"
+  }
+ ],
+ "ionization_channels": [
+  {
+   "E": 15.6,
+   "process": "E + N2 -> E + E + N2+(X), Ionization"
+  },
+  {
+   "E": 18.8,
+   "process": "E + N2 -> E + E + N2+(B), Ionization"
+  }
+ ],
+ "elastic": "EFFECTIVE minus all inelastic (0 grid points clipped at 0)",
+ "attachment_blocks_ignored": 0,
+ "source_file": "N2_IST-Lisbon_LXCat_2026-12-14.txt",
+ "source": "LXCat IST-Lisbon database, www.lxcat.net, retrieved 2026-12-14 (identical to the copy in LoKI-Suite/LoKI-B-cpp)",
+ "ion_note": "TEMPORARY: Ar+/Ar tables copied only so test-particle runs can load",
+ "ion_source": "Phelps, JPCRD 20, 557 (1991), Table 3; Q_b = Q_CT, Q_iso = Q_m - 2 Q_CT (see convert_ions.py)"
+}

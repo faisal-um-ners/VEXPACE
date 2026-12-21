@@ -1,0 +1,58 @@
+# N2+ / N2 ion-neutral cross sections
+# Source: A. V. Phelps, J. Phys. Chem. Ref. Data 20, 557-573 (1991), Table 3, p. 563.
+# DOI: https://doi.org/10.1063/1.555889
+# Source table: https://srd.nist.gov/jpcrdreprint/1.555889.pdf#page=8
+# Values transcribed from the printed table and converted to SI.
+# The energy column is laboratory ion energy for a stationary N2 target.
+# NA preserves a blank source cell. The printed zero at 100 eV in Q_391 is retained.
+# Q_CT is resonant charge transfer, N2+ + N2 -> N2 + N2+.
+# Q_m is the momentum-transfer cross section. Table 3 does not resolve it
+# into isotropic and backscatter components. See section 4.1 before combining
+# Q_m with Q_CT in a collision model.
+# Q_vib is vibrational excitation, Q_Nplus and Q_N3plus are product formation,
+# Q_391 and Q_300_to_500 are photon emission at 391.4 nm and 300-500 nm.
+# L_m is a momentum-loss function in eV m2.
+# The center-of-mass thresholds printed in Table 3 are 0.29 eV (Q_vib),
+# 15 eV (Q_Nplus and Q_N3plus), and 18.8 eV (both photon-emission columns).
+ion_energy_lab_eV	Q_vib_m2	Q_CT_m2	Q_Nplus_m2	Q_N3plus_m2	Q_391_m2	Q_300_to_500_m2	Q_m_m2	L_m_eV_m2
+0.1	NA	NA	NA	NA	NA	NA	1.77E-18	1.43E-19
+0.1333	NA	NA	NA	NA	NA	NA	1.59E-18	1.720E-19
+0.1778	NA	NA	NA	NA	NA	NA	1.43E-18	2.10E-19
+0.237	NA	NA	NA	NA	NA	NA	1.32E-18	2.58E-19
+0.316	NA	NA	NA	NA	NA	NA	1.23E-18	3.22E-19
+0.422	NA	NA	NA	NA	NA	NA	1.14E-18	4.00E-19
+0.562	NA	NA	NA	NA	NA	NA	1.075E-18	5.06E-19
+0.750	1.75E-20	NA	NA	NA	NA	NA	1.01E-18	6.39E-19
+1	3.7E-20	NA	NA	NA	NA	NA	9.65E-19	8.21E-19
+1.334	3.8E-20	NA	NA	NA	NA	NA	9.25E-19	1.046E-18
+1.778	3.73E-20	NA	NA	NA	NA	NA	8.93E-19	1.341E-18
+2.37	3.6E-20	NA	NA	NA	NA	NA	8.6E-19	1.737E-18
+3.16	3.53E-20	4.5E-19	NA	NA	NA	NA	8.4E-19	2.25E-18
+4.22	3.52E-20	4.33E-19	NA	NA	NA	NA	8.13E-19	2.89E-18
+5.62	3.55E-20	4.16E-19	NA	NA	NA	NA	7.93E-19	3.79E-18
+7.50	3.62E-20	4.05E-19	NA	NA	NA	NA	7.75E-19	4.91E-18
+10	3.7E-20	3.87E-19	NA	NA	NA	NA	7.55E-19	6.35E-18
+13.34	3.74E-20	3.75E-19	3.4E-23	3.4E-23	NA	NA	7.4E-19	8.20E-18
+17.78	3.82E-20	3.6E-19	3.7E-22	3.5E-22	NA	NA	7.2E-19	1.079E-17
+23.7	3.87E-20	3.5E-19	3.1E-21	9E-22	NA	NA	7.0E-19	1.400E-17
+31.6	3.92E-20	3.4E-19	1.01E-20	2.15E-22	NA	1.22E-22	6.9E-19	1.823E-17
+42.2	3.95E-20	3.3E-19	9.9E-21	4.2E-23	NA	4.2E-22	6.75E-19	2.390E-17
+56.2	3.95E-20	3.2E-19	8.9E-21	NA	NA	8.95E-22	6.6E-19	3.100E-17
+75.0	3.9E-20	3.13E-19	7.5E-21	NA	NA	1.01E-21	6.45E-19	4.050E-17
+100	3.8E-20	3.06E-19	6.1E-21	NA	0E-20	1E-21	6.33E-19	5.240E-17
+133.4	3.65E-20	2.97E-19	4.9E-21	NA	7E-23	9.8E-22	6.23E-19	6.830E-17
+177.8	3.4E-20	2.9E-19	4.0E-21	NA	8E-23	9.7E-22	6.07E-19	8.930E-17
+237	3.16E-20	2.83E-19	3.4E-21	NA	1.07E-22	9.7E-22	6.0E-19	1.1630E-16
+316	2.85E-20	2.77E-19	3.0E-21	NA	1.37E-22	1E-21	5.87E-19	1.5190E-16
+422	2.5E-20	2.7E-19	2.9E-21	NA	1.75E-22	1.045E-21	5.75E-19	1.9830E-16
+562	2.14E-20	2.63E-19	2.9E-21	NA	2.27E-22	1.2E-21	5.63E-19	2.5900E-16
+750	1.72E-20	2.6E-19	3.4E-21	NA	2.95E-22	1.43E-21	5.5E-19	3.3600E-16
+1000	1.22E-20	2.54E-19	4.35E-21	NA	3.87E-22	1.8E-21	5.4E-19	4.4000E-16
+1334	8E-21	2.48E-19	5.5E-21	NA	5.1E-22	2.28E-21	5.27E-19	5.7700E-16
+1778	5.1E-21	2.42E-19	6.95E-21	NA	6.7E-22	2.92E-21	5.13E-19	7.4700E-16
+2370	3.45E-21	2.38E-19	9.0E-21	NA	9.1E-22	3.74E-21	5.0E-19	9.7800E-16
+3160	2.38E-21	2.33E-19	1.16E-20	NA	1.23E-21	4.84E-21	4.9E-19	1.27800E-15
+4220	1.7E-21	2.29E-19	1.53E-20	NA	1.65E-21	6.35E-21	4.77E-19	1.67100E-15
+5620	1.24E-21	2.27E-19	2.00E-20	NA	2.27E-21	8.3E-21	4.67E-19	2.17000E-15
+7500	9.5E-22	2.2E-19	2.64E-20	NA	3.17E-21	1.13E-20	4.57E-19	2.88000E-15
+10000	7.6E-22	2.14E-19	3.4E-20	NA	4.4E-21	1.48E-20	4.46E-19	3.72000E-15
