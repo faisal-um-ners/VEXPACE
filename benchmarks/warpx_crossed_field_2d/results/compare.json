@@ -37,42 +37,42 @@
   },
   {
    "t_ns": 30,
-   "dphi_rms_vexpace": 0.0022103650421017333,
+   "dphi_rms_vexpace": 0.0021939554452395193,
    "dphi_rms_warpx": 0.0019907311329711228,
    "mode_vexpace": 1,
    "mode_warpx": 1
   },
   {
    "t_ns": 40,
-   "dphi_rms_vexpace": 0.0032509535160050542,
+   "dphi_rms_vexpace": 0.003175184532797388,
    "dphi_rms_warpx": 0.003961900831795134,
    "mode_vexpace": 1,
    "mode_warpx": 1
   },
   {
    "t_ns": 50,
-   "dphi_rms_vexpace": 0.0041917712967650695,
+   "dphi_rms_vexpace": 0.0028345736651902514,
    "dphi_rms_warpx": 0.007147963233946911,
    "mode_vexpace": 1,
    "mode_warpx": 1
   },
   {
    "t_ns": 60,
-   "dphi_rms_vexpace": 0.005610831089272354,
+   "dphi_rms_vexpace": 0.003858099249716109,
    "dphi_rms_warpx": 0.004880363382238816,
    "mode_vexpace": 1,
    "mode_warpx": 1
   },
   {
    "t_ns": 80,
-   "dphi_rms_vexpace": 0.05589400041543062,
+   "dphi_rms_vexpace": 0.04493098868310275,
    "dphi_rms_warpx": 0.04167843758049421,
    "mode_vexpace": 1,
    "mode_warpx": 1
   },
   {
    "t_ns": 100,
-   "dphi_rms_vexpace": 0.054868803074438637,
+   "dphi_rms_vexpace": 0.05579178005396013,
    "dphi_rms_warpx": 0.05445303752736976,
    "mode_vexpace": 1,
    "mode_warpx": 1
@@ -88,35 +88,35 @@
    "N_warpx": 948445.13
   },
   "10-30 ns": {
-   "cathode_return_vexpace": 0.811133146779824,
+   "cathode_return_vexpace": 0.8111319649126696,
    "cathode_return_warpx": 0.813864303482587,
-   "anode_vexpace": 6.218905495926029e-08,
+   "anode_vexpace": 0.0,
    "anode_warpx": 0.0,
-   "N_vexpace": 3161145.353233831,
+   "N_vexpace": 3161149.6815920398,
    "N_warpx": 3181321.542288557
   },
   "30-60 ns": {
-   "cathode_return_vexpace": 0.9660534999777476,
+   "cathode_return_vexpace": 0.9658203750767802,
    "cathode_return_warpx": 0.9656629999999999,
-   "anode_vexpace": 5.416666682790566e-07,
+   "anode_vexpace": 0.0,
    "anode_warpx": 0.0,
-   "N_vexpace": 5167468.213333333,
+   "N_vexpace": 5166743.976666667,
    "N_warpx": 5172325.5
   },
   "60-100 ns": {
-   "cathode_return_vexpace": 0.9919753437466496,
+   "cathode_return_vexpace": 0.9963465312370795,
    "cathode_return_warpx": 0.99647425,
-   "anode_vexpace": 3.4375000128731124e-07,
+   "anode_vexpace": 0.0,
    "anode_warpx": 0.0,
-   "N_vexpace": 5392586.3875,
+   "N_vexpace": 5373456.6425,
    "N_warpx": 5389242.4625
   },
   "50-100 ns": {
-   "cathode_return_vexpace": 0.9909868750014491,
+   "cathode_return_vexpace": 0.994085099980306,
    "cathode_return_warpx": 0.99550925,
-   "anode_vexpace": 3.7500000115467924e-07,
+   "anode_vexpace": 0.0,
    "anode_warpx": 0.0,
-   "N_vexpace": 5383740.072,
+   "N_vexpace": 5368149.052,
    "N_warpx": 5381771.936
   }
  },
