@@ -87,7 +87,7 @@ tables. Sources: [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md).
 [docs/MCC.md](docs/MCC.md).
 
 **CCP benchmark.** The standard 1D capacitively coupled helium discharge of Turner et al., Phys. Plasmas
-20, 013507 (2013), case 1 (6.7 cm gap, 450 V at 13.56 MHz, 30 mTorr He, 128 cells, 512 particles per
+20, 013507 (2013) [1], case 1 (6.7 cm gap, 450 V at 13.56 MHz, 30 mTorr He, 128 cells, 512 particles per
 cell, Δt = 1/(400 f)), run for the full 1280 RF cycles with the ion density averaged over the last 32
 (`python benchmarks/bench_mcc_ccp.py`, example `ccp_helium_turner_1d`):
 
@@ -115,6 +115,17 @@ cell, Δt = 1/(400 f)), run for the full 1280 RF cycles with the ion density ave
 
 **31 / 31 checks pass.** Existing examples run without MCC give bit-identical histories, fields and
 particles to the code before PIC-MCC was added.
+
+**References**
+
+1. M. M. Turner, A. Derzsi, Z. Donkó, D. Eremin, S. J. Kelly, T. Lafleur and T. Mussenbrock,
+   "Simulation benchmarks for low-pressure plasmas: capacitive discharges", *Phys. Plasmas* **20**, 013507
+   (2013), [doi:10.1063/1.4775084](https://doi.org/10.1063/1.4775084). Benchmark ion density of case 1, as
+   tabulated in the WarpX capacitive-discharge example
+   ([BLAST-WarpX/warpx](https://github.com/BLAST-WarpX/warpx), `Examples/Physics_applications/capacitive_discharge`).
+2. Ar and He cross sections: WarpX MCC data ([BLAST-WarpX/warpx-data](https://github.com/BLAST-WarpX/warpx-data));
+   Ne and N2: LXCat ([www.lxcat.net](https://www.lxcat.net)), Biagi-v7.1 and IST-Lisbon databases.
+   Full list in [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md).
 
 ## Guided source design
 
@@ -371,6 +382,7 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | `gas_diode_mcc_1d`, `gas_diode_mcc_zy`, `gas_diode_mcc_rz` | 1D / ZY / RZ ES-MCC | argon-filled diode: elastic, excitation, ionization, ion charge exchange |
 | `ccp_helium_turner_1d` | 1D ES-MCC | capacitive RF discharge in helium, Turner et al. (2013) benchmark case 1 |
 | `crossed_field_gas_diode_mcc_1d` | 1D ES-MCC | magnetically insulated diode above the Hull field; collisions carry current across |
+| `crossed_field_gas_diode_mcc_zy` | 2D-ZY ES-MCC | the same diode in 2D, periodic along the E x B drift (y), B out of the plane |
 
 ## Validation
 

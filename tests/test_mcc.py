@@ -86,7 +86,7 @@ def test_es_unchanged_without_colliders():
 
 
 def test_examples_validate():
-    for f in ("gas_diode_mcc_1d", "crossed_field_gas_diode_mcc_1d", "gas_diode_mcc_zy", "gas_diode_mcc_rz",
+    for f in ("gas_diode_mcc_1d", "crossed_field_gas_diode_mcc_1d", "crossed_field_gas_diode_mcc_zy", "gas_diode_mcc_zy", "gas_diode_mcc_rz",
               "ccp_helium_turner_1d"):
         m = M.load(os.path.join(EXAMPLES, f + ".pic.json"))
         assert not [x for lvl, x in M.validate(m) if lvl == "error"], f
