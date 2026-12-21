@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "J_anode/J_CL at B = 0.85 B_H (must conduct, >0.3)",
-      "value": 0.8627841896300062,
+      "value": 0.8626958167016441,
       "reference": 1.0,
       "unit": "",
-      "error": -0.13721581036999375,
+      "error": -0.13730418329835592,
       "tol": 0.7,
       "passed": true
     },
     {
       "case": "J_anode/J_CL at B = 1.05 B_H (cut off, <0.02)",
-      "value": -0.0,
+      "value": 1.3863171067815045e-05,
       "reference": 0.0,
       "unit": "",
-      "error": -0.0,
+      "error": 1.3863171067815045e-05,
       "tol": 0.02,
       "passed": true
     }

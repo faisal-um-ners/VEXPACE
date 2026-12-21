@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "b/a = 2: current per length (A/m)",
-      "value": 835.2048502966593,
+      "value": 835.3389117360935,
       "reference": 830.2210359524588,
       "unit": "",
-      "error": 0.00600299694705142,
+      "error": 0.006164473750973176,
       "tol": 0.05,
       "passed": true
     },
     {
       "case": "b/a = 4: current per length (A/m)",
-      "value": 174.41522701436645,
+      "value": 174.41800612650223,
       "reference": 173.3535118645635,
       "unit": "",
-      "error": 0.006124566721396718,
+      "error": 0.0061405981943440935,
       "tol": 0.05,
       "passed": true
     }

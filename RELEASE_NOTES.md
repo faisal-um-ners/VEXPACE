@@ -6,6 +6,16 @@
   exact thinning. Built-in Ar, He, Ne and N2 cross sections, or your own tables. See `docs/MCC.md`.
 - Five examples (gas-filled diodes in 1D / ZY / RZ, a crossed-field gas diode, the Turner He CCP) and `benchmarks/bench_mcc.py`, `bench_mcc_ccp.py` (report in `benchmarks/results/mcc/`).
 - Runs with `electrostatic` and `electromagnetic` are unchanged (bit-for-bit).
+- Emission (beam, SCL, thermionic, field, photo; all solvers and geometries): the half-step velocity of a
+  newly emitted particle is now set so that its leapfrog energy equals its birth energy. Before, a particle
+  born in an accelerating surface field started with (1/8) m (a dt)^2 too little normal energy, so slow
+  electrons returning to the emitter (crossed fields, RF gaps) could turn just above it and stay trapped.
+  Results of other cases change only at the noise level.
+- The MCC examples now emit a true Maxwellian flux (`velocity_version` 2); before, they were read as
+  old-format files and emitted a colder half-Gaussian.
+- Faster particle removal, coordinate conversion, boundary checks and MCC speed search (compiled and
+  parallel loops); results are bit-for-bit unchanged.
+- New benchmark `benchmarks/warpx_crossed_field_2d/`: 2D crossed-field diode, VEXPACE vs WarpX.
 
 # VEXPACE 1.3.0
 
