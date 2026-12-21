@@ -191,6 +191,9 @@ def test_cpu_line_sampler_matches_existing_nodal_interpolation(periodic):
             a.sample_cpu_yee(yee, inv)
             b.sample(raw, inv)
             a.file.seek(0); b.file.seek(0)
-            np.testing.assert_array_equal(np.fromfile(a.file), np.fromfile(b.file))
+            # fdtd_kernels.nodal is compiled with fastmath=True, so LLVM may reorder its 4-term
+            # averages for the host CPU; the NumPy line sampler sums in IEEE order. They agree to
+            # rounding, not bit for bit, on every CPU.
+            np.testing.assert_allclose(np.fromfile(a.file), np.fromfile(b.file), rtol=1e-14, atol=1e-14)
         finally:
             a.close(); b.close()

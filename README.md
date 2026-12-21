@@ -8,7 +8,7 @@ A Particle-in-Cell Simulation Framework for Plasma and Vacuum Electronics</p>
 <p align="center">
 <a href="LICENSE"><img alt="License: Personal and Internal Use" src="https://img.shields.io/badge/license-Personal%20%26%20Internal%20Use-blue.svg"></a>
 <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue.svg">
-<img alt="Validation: 107/107" src="https://img.shields.io/badge/validation-107%2F107%20passed-brightgreen.svg">
+<img alt="Validation: 170/172" src="https://img.shields.io/badge/validation-170%2F172%20passed-yellowgreen.svg">
 </p>
 
 VEXPACE is a particle-in-cell (PIC) code for space-charge-limited flow, electron beams, plasmas and vacuum
@@ -33,7 +33,8 @@ name VEL-PIC.)
   polygons with safety buffers and graded transitions. The local triangular mesh is fixed before PIC.
 - **Emission.** Space-charge-limited (Gauss's law), Fowler–Nordheim (Murphy–Good), thermionic
   (Richardson–Dushman with Schottky lowering), photoemission and prescribed beams, from segments or from
-  the whole surface of a conductor.
+  the whole surface of a conductor. [Secondary electron emission](docs/SEE.md) from walls and objects
+  (Vaughan yield with elastic / inelastic / true channels as in EDIPIC, ion-induced γ).
 - **Particles.** Boris, Vay and Higuera–Cary pushers; energy- or momentum-conserving gather; species motion
   in the applied fields or confined to one direction (the infinite-magnetic-field limit along z or y).
   An opt-in [work-centered EM coupling mode](docs/WORK_CENTERED_COUPLING.md) pairs particle work with
@@ -44,7 +45,7 @@ name VEL-PIC.)
   line), Poynting power, frequency-resolved boundary power (2D-ZY EM), field and phase-space
   snapshots, spectra, beam envelope and emittance, animations.
 - **Performance.** Numba-threaded kernels, MPI particle decomposition and parallel parametric sweeps.
-- **Validation.** 107 checks against analytic theory, published results and the WarpX code
+- **Validation.** 172 checks (170 passing) against analytic theory, published results and the WarpX and EDIPIC codes
   ([validation report](benchmarks/results/VALIDATION_REPORT.md)).
 
 ## PIC-MCC: electrostatic PIC with Monte Carlo collisions (1D-Z, 2D-ZY, 2D-RZ)
@@ -190,6 +191,43 @@ Phase space and details: [benchmark](benchmarks/warpx_crossed_field_2d/README.md
 2. Ar and He cross sections: WarpX MCC data ([BLAST-WarpX/warpx-data](https://github.com/BLAST-WarpX/warpx-data));
    Ne and N2: LXCat ([www.lxcat.net](https://www.lxcat.net)), Biagi-v7.1 and IST-Lisbon databases.
    Full list in [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md).
+
+## Secondary electron emission
+
+Every surface that absorbs particles (domain sides set to *absorb*, and conductor, surface-impedance,
+dielectric or absorber objects) can emit secondary electrons; switch on **Secondary electron emission** in
+its settings. The model is the one of the bounded-plasma code EDIPIC:
+
+- **electron-induced**, three channels: elastic reflection, inelastic backscattering and true secondaries,
+  with the energy- and angle-dependent Vaughan yield (δ_max, E_max, E_0, smoothness) and EDIPIC's
+  low-energy elastic peak, or constant coefficients;
+- **ion-induced**: a constant yield γ above a threshold energy;
+- emission laws: Lambertian with a flux-Maxwellian spectrum, EDIPIC's own law, cold normal emission
+  (multipactor theory) or the planar cosine law of coaxial sheet models;
+- the revised Vaughan (1993) yield of coaxial multipactor studies, and **weighted** sampling (one
+  secondary per impact carrying weight × yield) for discharges that grow by orders of magnitude; by default
+  each secondary keeps the weight of the particle that made it.
+
+It works in all geometries and meshes with the electrostatic, PIC-MCC and electromagnetic solvers. Wall and
+object currents are net of the emitted electrons, `Isee_<surface>` records the emitted current, and charged
+dielectrics keep only the net charge. Five benchmarks (35–39), each also an example project: the yield
+channels in PIC against EDIPIC's own yield functions (yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 %), ion-induced current balance (within 0.7 %),
+two-surface multipactor growth against the Hatch–Williams / Vaughan resonance theory (0.00 % / +0.16 % at 120 / 200 V), a
+secondary-emitting plasma sheath against EDIPIC on the same problem, averaged over 8 runs in each code
+(potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75, virtual cathode above the Hobbs–Wesson critical yield), and coaxial multipactor against
+Iqbal, Mashrafi & Zhang, Phys. Plasmas 33, 123508 (2026) (lower threshold within 1.4 % of the paper's sheet model, dielectric factor 1 + 1/ε_r within 1.2 %, 39 of 40 chart columns on the paper's threshold within one grid step). Details: [docs/SEE.md](docs/SEE.md).
+Examples: `examples/see_*.pic.json` and `examples/multipactor_parallel_plates_1d.pic.json`.
+
+<p align="center"><img src="benchmarks/results/38_see_sheath_edipic.png" alt="SEE sheath, VEXPACE vs EDIPIC" width="900"></p>
+
+**Coaxial multipactor, reproducing Iqbal et al. 2026, Fig. 2(a,b).** A coaxial line with a 2–3 mm vacuum
+annulus, plain metal (a) and with an ε_r = 4.6 dielectric annulus at 3–4.5 mm (b), run in 2D-RZ with the
+paper's yield, emission law and weighted sheets. Colour: VEXPACE growth per RF period where above 1, on the
+paper's grid (20 f·d × 50 voltages); circles: the paper's lower threshold, read from its figure. Right: the
+lower threshold from VEXPACE (×), from an independent implementation of the paper's sheet model (dashed)
+and from the paper (circles).
+
+<p align="center"><img src="benchmarks/results/39_see_coax_iqbal2026.png" alt="Coaxial multipactor, VEXPACE vs Iqbal et al. 2026" width="900"></p>
 
 ## Guided source design
 
@@ -470,6 +508,10 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | Particle pushers vs WarpX (Boris, Vay, Higuera–Cary) | 10⁻⁸ … 10⁻¹⁵ |
 | Crossed-field gaps vs WarpX, planar / coaxial | potential ≤ 1.2·10⁻⁴ V₀ / 10⁻⁶ V₀ |
 | A6 magnetron at 360 kV, 0.8 T (measured ≈ 2.3 GHz [[13, 14]](#references)) | π mode at 2.16 GHz |
+| Secondary emission yields (3 channels, 0°–70°) vs EDIPIC | yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 % |
+| Two-surface multipactor growth vs Hatch–Williams / Vaughan theory | 0.00 % / +0.16 % at 120 / 200 V |
+| Secondary-emitting plasma sheath vs EDIPIC, γ = 0 … 0.9 (8 runs each) | potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75 |
+| Coaxial multipactor vs Iqbal et al. 2026 Fig. 2 (PEC and ε_r = 4.6) | lower threshold within 1.4 % of the paper's sheet model, dielectric factor 1 + 1/ε_r within 1.2 %, 39 of 40 chart columns on the paper's threshold within one grid step |
 
 ## References
 
@@ -518,6 +560,7 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 - [Manual local mesh refinement](docs/LOCAL_MESH.md): rectangle/polygon settings and fixed P1 mesh.
 - [Local mesh verification](docs/LOCAL_MESH_VERIFICATION.md): stationary Lau comparisons, PIC behavior checks and unit tests.
 - [PIC-MCC](docs/MCC.md): the `electrostatic_mcc` solver, gas data, settings, benchmarks.
+- [Secondary electron emission](docs/SEE.md): yield models, settings, EDIPIC and multipactor benchmarks.
 - [GPU backend](docs/GPU.md): opt-in NVIDIA GPU runs, installation per GPU generation, CPU/GPU agreement.
 - [Validation report](benchmarks/results/VALIDATION_REPORT.md); [PIC-MCC benchmark report](benchmarks/results/mcc/MCC_REPORT.md).
 

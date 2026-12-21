@@ -1,0 +1,152 @@
+{
+  "name": "35_see_yields_edipic",
+  "title": "SEE yields and spectra vs EDIPIC (Vaughan model, 3 channels)",
+  "rows": [
+    {
+      "case": "0 deg: yield functions, max relative difference from EDIPIC (1-2000 eV, 3 channels)",
+      "value": 4.903079253715248e-08,
+      "reference": 0.0,
+      "unit": "",
+      "error": 4.903079253715248e-08,
+      "tol": 0.0001,
+      "passed": true
+    },
+    {
+      "case": "0 deg: PIC channel yields, max relative error (26 channel values >= 0.02)",
+      "value": 0.007299798540040481,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.007299798540040481,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "0 deg: PIC total yield, max relative error",
+      "value": 0.0008902541759536753,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0008902541759536753,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "0 deg: total yield at 300 eV",
+      "value": 2.000837,
+      "reference": 2.000000012,
+      "unit": "",
+      "error": 0.0004184939974891666,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "45 deg: yield functions, max relative difference from EDIPIC (1-2000 eV, 3 channels)",
+      "value": 5.378080780715777e-08,
+      "reference": 0.0,
+      "unit": "",
+      "error": 5.378080780715777e-08,
+      "tol": 0.0001,
+      "passed": true
+    },
+    {
+      "case": "45 deg: PIC channel yields, max relative error (26 channel values >= 0.02)",
+      "value": 0.0073833038309119026,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0073833038309119026,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "45 deg: PIC total yield, max relative error",
+      "value": 0.0005053646430515091,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0005053646430515091,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "45 deg: total yield at 300 eV",
+      "value": 2.174035000000001,
+      "reference": 2.174212353,
+      "unit": "",
+      "error": -8.157114908979857e-05,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "70 deg: yield functions, max relative difference from EDIPIC (1-2000 eV, 3 channels)",
+      "value": 5.184463613971957e-08,
+      "reference": 0.0,
+      "unit": "",
+      "error": 5.184463613971957e-08,
+      "tol": 0.0001,
+      "passed": true
+    },
+    {
+      "case": "70 deg: PIC channel yields, max relative error (26 channel values >= 0.02)",
+      "value": 0.00793280087406445,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.00793280087406445,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "70 deg: PIC total yield, max relative error",
+      "value": 0.0005686068263355271,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0005686068263355271,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "70 deg: total yield at 300 eV",
+      "value": 2.3692050000000004,
+      "reference": 2.36824091,
+      "unit": "",
+      "error": 0.00040709118566839564,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "lambertian law: mean energy of true secondaries / T",
+      "value": 1.999809453361931,
+      "reference": 2.0,
+      "unit": "",
+      "error": -9.527331903447234e-05,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "lambertian law: mean cos(emission angle)",
+      "value": 0.6668355070697966,
+      "reference": 0.6666666666666666,
+      "unit": "",
+      "error": 0.0002532606046949937,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "edipic law: mean energy of true secondaries / T",
+      "value": 1.5002477772519514,
+      "reference": 1.5,
+      "unit": "",
+      "error": 0.0001651848346342355,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "edipic law: mean cos(emission angle)",
+      "value": 0.7855266856731582,
+      "reference": 0.7853981633974483,
+      "unit": "",
+      "error": 0.00016363964381316265,
+      "tol": 0.02,
+      "passed": true
+    }
+  ],
+  "notes": "First, VEXPACE's yield functions are compared with EDIPIC's own (Coeff_SEE_Elastic/Inelastic/True, Vaughan 1989 with EDIPIC's elastic peak), tabulated by EDIPIC 1D every 1 eV from 1 to 2000 eV with the same parameters (delta_max = 2, E_max = 300 eV, E_0 = 12.5 eV, k_s = 1, elastic 2/10/0.55/14 eV/0.03, inelastic 0.07): they agree to rounding. Then each marker is a VEXPACE PIC run in which 1,000,000 cold macro-electrons of the given energy strike a grounded wall and the SEE module counts the emitted electrons of each channel; the relative error is checked for every channel value of at least 0.02 per incident electron (one-sigma sampling error 0.05-0.5 %). The last rows check the energy and angle moments of the emitted spectra: Lambertian / flux-Maxwellian <E> = 2T, <cos> = 2/3; EDIPIC law <E> = 1.5T, <cos> = pi/4.",
+  "passed": true
+}

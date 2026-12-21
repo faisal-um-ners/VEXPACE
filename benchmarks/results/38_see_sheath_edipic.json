@@ -1,0 +1,197 @@
+{
+  "name": "38_see_sheath_edipic",
+  "title": "Plasma sheath with secondary emission: VEXPACE vs EDIPIC (+ Hobbs-Wesson)",
+  "rows": [
+    {
+      "case": "gamma = 0.00: midplane potential (V)",
+      "value": 19.965181211010854,
+      "reference": 19.897026315789475,
+      "unit": "",
+      "error": 0.0034253809659634538,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.00: potential 1.7 mm from the wall, in the sheath: VEXPACE - EDIPIC, as a fraction of the midplane potential (EDIPIC 7.32 V)",
+      "value": -0.0025161957068841187,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.0025161957068841187,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.00: ion flux to the wall (m^-2 s^-1)",
+      "value": 1.5197403250696172e+20,
+      "reference": 1.5273374780701753e+20,
+      "unit": "",
+      "error": -0.004974115485044783,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.00: electron flux to the wall (m^-2 s^-1)",
+      "value": 1.5050815727953658e+20,
+      "reference": 1.5165779166666667e+20,
+      "unit": "",
+      "error": -0.007580450529418914,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.50: midplane potential (V)",
+      "value": 19.066281126314404,
+      "reference": 19.157945175438595,
+      "unit": "",
+      "error": -0.004784649307886579,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.50: potential 1.7 mm from the wall, in the sheath: VEXPACE - EDIPIC, as a fraction of the midplane potential (EDIPIC 6.66 V)",
+      "value": -0.008690502424627398,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.008690502424627398,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.50: ion flux to the wall (m^-2 s^-1)",
+      "value": 1.5218344325373798e+20,
+      "reference": 1.5301916666666667e+20,
+      "unit": "",
+      "error": -0.005461560346549321,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.50: electron flux to the wall (m^-2 s^-1)",
+      "value": 2.9966677863538885e+20,
+      "reference": 3.062416447368421e+20,
+      "unit": "",
+      "error": -0.02146953627780812,
+      "tol": 0.02,
+      "passed": false
+    },
+    {
+      "case": "gamma = 0.50: emitted flux / incident electron flux",
+      "value": 0.49623417967236627,
+      "reference": 0.5035615006753854,
+      "unit": "",
+      "error": -0.01455099524723713,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.75: midplane potential (V)",
+      "value": 17.59232685745503,
+      "reference": 17.567609649122808,
+      "unit": "",
+      "error": 0.0014069761809318848,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.75: potential 1.7 mm from the wall, in the sheath: VEXPACE - EDIPIC, as a fraction of the midplane potential (EDIPIC 4.44 V)",
+      "value": 0.0024987909488265857,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0024987909488265857,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.75: ion flux to the wall (m^-2 s^-1)",
+      "value": 1.601526855615741e+20,
+      "reference": 1.6261065570175438e+20,
+      "unit": "",
+      "error": -0.015115676949784107,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.75: electron flux to the wall (m^-2 s^-1)",
+      "value": 6.377662462705646e+20,
+      "reference": 6.534090350877193e+20,
+      "unit": "",
+      "error": -0.023940270148016363,
+      "tol": 0.02,
+      "passed": false
+    },
+    {
+      "case": "gamma = 0.75: emitted flux / incident electron flux",
+      "value": 0.7505176077846846,
+      "reference": 0.7518917652264513,
+      "unit": "",
+      "error": -0.0018276000686785476,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.75 < gamma_c = 0.81: no potential minimum below the wall (min >= 0)",
+      "value": 0.0,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0,
+      "tol": 0.0,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90: midplane potential (V)",
+      "value": 15.305342073833913,
+      "reference": 15.466337719298245,
+      "unit": "",
+      "error": -0.010409422604515384,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90: potential 1.7 mm from the wall, in the sheath: VEXPACE - EDIPIC, as a fraction of the midplane potential (EDIPIC 1.30 V)",
+      "value": -0.0051627716694344974,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.0051627716694344974,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90: ion flux to the wall (m^-2 s^-1)",
+      "value": 1.7721966142376277e+20,
+      "reference": 1.774377192982456e+20,
+      "unit": "",
+      "error": -0.0012289262697087189,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90: electron flux to the wall (m^-2 s^-1)",
+      "value": 1.7636805772029914e+21,
+      "reference": 1.771947807017544e+21,
+      "unit": "",
+      "error": -0.004665617001703648,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90: emitted flux / incident electron flux",
+      "value": 0.8996457736908298,
+      "reference": 0.8997375274161822,
+      "unit": "",
+      "error": -0.0001019783242963701,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "gamma = 0.90 > gamma_c = 0.81: min potential within 1 mm of wall < 0 (virtual cathode)",
+      "value": -0.46577435619607327,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.46577435619607327,
+      "tol": 0.0,
+      "passed": true
+    }
+  ],
+  "notes": "The same problem in both codes, with EDIPIC's own mesh (212 cells, 5 per Debye length) and time step (3.5 ps): a collisionless hydrogen plasma slab (n = 1e16 m^-3, Te = 20 eV, Ti = 2 eV, 200 particles per cell) between a symmetry plane (zero field, specular reflection) and a grounded absorbing wall that emits true secondaries with a constant yield gamma (T = 1 eV, EDIPIC emission law). The slab decays as ions reach the wall; values are averaged over 200-300 ns (EDIPIC: its 1.8 ns diagnostic windows) and then over 8 independent runs (random seeds) in each code, because a single run scatters by 2-4 % in the sheath potential and 1-2 % in the wall fluxes. Curves show the ensemble means. Above the critical yield of Hobbs & Wesson (Plasma Phys. 9, 85, 1967), gamma_c = 1 - 8.3 sqrt(me/mi) = 0.81 for hydrogen, emission becomes space-charge limited and a potential minimum (virtual cathode) forms in front of the wall; below it the potential falls monotonically to the wall. Checked: midplane potential, the potential inside the sheath (its difference as a fraction of the plasma-to-wall potential drop, since the value itself is close to zero there), the wall fluxes and the effective emission ratio.",
+  "passed": false
+}
