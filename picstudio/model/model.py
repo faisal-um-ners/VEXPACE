@@ -324,8 +324,11 @@ def validate(model: dict) -> list[tuple[str, str]]:
             msgs.append(("info", f"Emitter '{it.get('name', '')}': J(t) is time dependent and the time step is "
                                  f"automatic; set Study / Solver > Time step if J(t) changes faster than the "
                                  f"automatic step resolves.  J(t) is sampled at the middle of each step."))
-    if solver == "electrostatic" and m["sources"]:
+    if solver in ("electrostatic", "electrostatic_mcc") and m["sources"]:
         msgs.append(("warning", "EM sources are ignored by the electrostatic solver"))
+    if solver == "electrostatic_mcc":
+        from ..mcc import validate as validate_mcc
+        msgs.extend(validate_mcc(m, ev, os.path.dirname(m["_path"]) if m.get("_path") else ""))
     if not m["species"]:
         msgs.append(("info", "No particle species defined (field-only simulation)"))
     for sec, fields in S.LIST_SECTIONS.items():

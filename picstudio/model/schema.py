@@ -36,7 +36,42 @@ class Field:
 
 
 GEOMETRIES = ("1D-Z", "2D-ZY", "2D-RZ")
-SOLVERS = ("electrostatic", "electromagnetic")
+SOLVERS = ("electrostatic", "electrostatic_mcc", "electromagnetic")
+
+_MCC = {"solver": ["electrostatic_mcc"]}
+MCC_GASES = ("Ar", "He", "Ne", "N2", "custom")
+# Background-gas collisions; only used (and shown) with the electrostatic_mcc solver.
+MCC_FIELDS = [
+    Field("mcc_gas", "choice", "Ar", "MCC: background gas", choices=MCC_GASES, show_if=_MCC,
+          help="Ar: WarpX MCC tables (Zatsarinny-Bartschat, Phelps).  He: WarpX tables (Biagi MAGBOLTZ 7.1, "
+               "Phelps), the set of the Turner et al. (2013) CCP benchmark.  Ne: LXCat Biagi-v7.1 electrons, "
+               "Piscitelli-Phelps ions.  N2: LXCat IST-Lisbon electrons, Phelps ions.  custom: a folder of "
+               "your own tables in the same format (see picstudio/mcc/gases/README.md)."),
+    Field("mcc_gas_dir", "str", "", "MCC: custom gas folder",
+          show_if={"solver": ["electrostatic_mcc"], "mcc_gas": ["custom"]},
+          help="Folder with gas.json and the .dat tables; relative paths are taken from the project file."),
+    Field("mcc_pressure", "expr", "10", "MCC: gas pressure", show_if=_MCC,
+          help="Neutral pressure in the unit below; the gas density is n = p / (k_B T)."),
+    Field("mcc_pressure_unit", "choice", "mTorr", "MCC: pressure unit",
+          choices=("mTorr", "Torr", "Pa", "mbar"), show_if=_MCC),
+    Field("mcc_temperature", "expr", "300", "MCC: gas temperature", "K", show_if=_MCC),
+    Field("mcc_electron_species", "str", "electrons", "MCC: electron species", show_if=_MCC,
+          help="Name of the species that collides as electrons (blank: none)."),
+    Field("mcc_ion_species", "str", "", "MCC: ion species", show_if=_MCC,
+          help="Name of the ion species: it receives the ions born by ionization and has ion-neutral "
+               "collisions.  Use the gas ion (e.g. preset Ar+ for argon).  Blank: no ions."),
+    Field("mcc_elastic", "bool", True, "MCC: electron elastic", show_if=_MCC,
+          help="Momentum-transfer cross section with isotropic scattering and atom recoil."),
+    Field("mcc_excitation", "bool", True, "MCC: electron excitation", show_if=_MCC,
+          help="Every excitation channel of the gas, each with its own energy loss; isotropic."),
+    Field("mcc_ionization", "bool", True, "MCC: electron-impact ionization", show_if=_MCC,
+          help="Loses E_iz; the remaining energy is shared equally by the two electrons (isotropic) and "
+               "an ion with the gas temperature is born at the same point."),
+    Field("mcc_ion_isotropic", "bool", True, "MCC: ion isotropic scattering", show_if=_MCC),
+    Field("mcc_ion_backscatter", "bool", True, "MCC: ion backscatter (charge exchange)", show_if=_MCC),
+    Field("mcc_seed", "int", 1, "MCC: random seed", show_if=_MCC,
+          help="Seed of the collision random numbers (separate from the solver seed)."),
+]
 
 SIMULATION = [
     Field("geometry", "choice", "2D-ZY", "Geometry", choices=GEOMETRIES,
@@ -44,6 +79,8 @@ SIMULATION = [
                "2D-RZ: axisymmetric cylinder (z,r)."),
     Field("solver", "choice", "electrostatic", "Field solver", choices=SOLVERS,
           help="Electrostatic: scikit-fem finite-element Poisson solve every step.  "
+               "Electrostatic_mcc: the same electrostatic solver plus Monte Carlo collisions (PIC-MCC) of "
+               "electrons and ions with a uniform neutral gas (Ar, Ne, N2 or your own tables).  "
                "Electromagnetic: Yee FDTD Maxwell solver with charge-conserving current deposition."),
     Field("t_end", "expr", "1e-9", "End time", "s"),
     Field("dt", "expr", "auto", "Time step", "s",
@@ -122,7 +159,7 @@ SIMULATION = [
                "plasma)."),
     Field("seed", "int", 12345, "Random seed"),
     Field("max_particles", "expr", "2e7", "Particle limit (safety)"),
-]
+] + MCC_FIELDS
 
 DOMAIN = [
     Field("z_min", "expr", "0", "z min", "m"),

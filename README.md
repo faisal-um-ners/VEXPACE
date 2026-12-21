@@ -47,6 +47,75 @@ name VEL-PIC.)
 - **Validation.** 107 checks against analytic theory, published results and the WarpX code
   ([validation report](benchmarks/results/VALIDATION_REPORT.md)).
 
+## PIC-MCC: electrostatic PIC with Monte Carlo collisions (1D-Z, 2D-ZY, 2D-RZ)
+
+**Study / Solver › Field solver** offers `electrostatic`, **`electrostatic_mcc`** and `electromagnetic`.
+`electrostatic_mcc` is the electrostatic solver plus Monte Carlo collisions (MCC) of electrons and ions
+with a uniform neutral background gas. Runs with the other two solvers are bit-for-bit unchanged.
+
+**How it works.** The gas (pressure p, temperature T, density n_g = p / k_B T) is a fixed background,
+not particles. Every time step:
+
+1. PIC as before: deposit charge, solve Poisson's equation (finite elements), gather E, push (Boris),
+   apply the wall boundaries, emit.
+2. Collision test: a particle of energy ε and speed v collides with probability
+   P = 1 − exp(−n_g σ_T(ε) v Δt), σ_T the sum of the enabled cross sections. To avoid evaluating every
+   particle, a bound ν_max ≥ n_g σ_T v picks binomial(N, 1 − e^(−ν_max Δt)) candidates and each
+   candidate is accepted with P / P_max (null collision with exact thinning: every particle still
+   collides with exactly P).
+3. The process is chosen in proportion to the cross sections and the velocity is changed:
+
+| Process | Rule |
+|---|---|
+| e elastic | isotropic in the centre-of-mass frame with the atom at rest, mean loss 2mM/(m+M)² per collision |
+| e excitation | every channel of the gas, loss of that channel, isotropic |
+| e ionization | E_iz lost, the rest shared equally by two isotropic electrons; an ion at the gas temperature is born at the same point (both new particles carry the parent's weight) |
+| ion isotropic / backscatter | against a neutral drawn from the gas Maxwellian, centre-of-mass energy tables; backscatter of the parent ion is resonant charge exchange |
+
+These are the rules of WarpX's background MCC (and of the `pic1d.py` crossed-field code).
+
+**1D-Z, 2D-ZY and 2D-RZ.** Collisions change only velocities (and add particles at the parent's
+position), so one 3V collision kernel serves all three geometries. Every particle carries three velocity
+components in a local orthonormal frame: (u_z, u_x, u_y) in 1D-Z (1D3V, weights per unit area),
+(u_z, u_y, u_x) in 2D-ZY (2D3V, per unit depth) and (u_z, u_r, u_θ) in 2D-RZ (2D3V, weights are real
+particles including 2πr). Isotropic scattering does not depend on the frame, so the kernel is the same;
+in RZ the pusher then carries the new u_r, u_θ around the axis as for any other particle.
+
+**Gases.** Built in: **Ar** and **He** (WarpX MCC tables; He is the Turner benchmark set), **Ne** (LXCat
+Biagi-v7.1, Piscitelli–Phelps ions) and **N2** (LXCat IST-Lisbon, Phelps ions), or a folder of your own
+tables. Sources: [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md). Settings and limits:
+[docs/MCC.md](docs/MCC.md).
+
+**CCP benchmark.** The standard 1D capacitively coupled helium discharge of Turner et al., Phys. Plasmas
+20, 013507 (2013), case 1 (6.7 cm gap, 450 V at 13.56 MHz, 30 mTorr He, 128 cells, 512 particles per
+cell, Δt = 1/(400 f)), run for the full 1280 RF cycles with the ion density averaged over the last 32
+(`python benchmarks/bench_mcc_ccp.py`, example `ccp_helium_turner_1d`):
+
+<p align="center"><img src="benchmarks/results/mcc/ccp_turner_case1.png" alt="Turner CCP case 1: VEXPACE vs benchmark" width="640"></p>
+
+| Time-averaged ion density n_i(z) vs Turner et al. (2013) | VEXPACE |
+|---|---|
+| RMS relative difference (interior nodes) | **1.2 %** |
+| Largest difference at any node | 3.8 % |
+| Peak density / benchmark peak (1.405 × 10¹⁴ m⁻³) | 1.024 |
+| Run time (1280 cycles, 512 000 steps, Apple-silicon Mac, conda env `tfgpu`) | 27 min |
+
+**Other checks** (`python benchmarks/bench_mcc.py`, [full report](benchmarks/results/mcc/MCC_REPORT.md)):
+
+| Check (1D-Z, 2D-ZY, 2D-RZ unless noted) | Result |
+|---|---|
+| Electron collision probability per step, constant σ, vs 1 − e^(−nσvΔt) | −0.15 % |
+| Elastic energy loss per collision vs 2mM/(m+M)² | +0.09 … +0.16 % |
+| Energy and charge bookkeeping, e–Ar excitation + ionization | 10⁻¹¹ relative; e and ion births equal |
+| Ion–neutral collision probability of ions at rest (Maxwellian neutrals) | +0.7 … +1.2 % |
+| Ar⁺ thermalization in Ar (charge exchange) vs 3/2 k T | −0.4 … +0.4 % |
+| `electrostatic_mcc` without colliding species vs `electrostatic` | bit-identical |
+| Crossed-field Ar diode vs the independent 1D code `pic1d.py` (1D): collisions and anode collection per electron / self-consistent anode current | +2.7 … +3.3 % / −6.7 % |
+| Turner et al. (2013) He CCP case 1 (1D), ion density | 1.2 % RMS |
+
+**31 / 31 checks pass.** Existing examples run without MCC give bit-identical histories, fields and
+particles to the code before PIC-MCC was added.
+
 ## Guided source design
 
 Select a **beam** under **Emission** and choose **Velocity distribution…** to set the emitted
@@ -299,6 +368,9 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | `relativistic_diode_rz_em` | RZ EM | TEM-port-driven coaxial diode |
 | `laser_plasma_1d`, `laser_plasma_zy`, `laser_focus_zy`, `laser_wakefield_1d` | 1D / ZY EM | laser–plasma interaction and focusing |
 | `beam_plasma_wakefield_1d`, `plasma_wakefield_rz` | 1D / RZ EM | beam-driven plasma wakefields |
+| `gas_diode_mcc_1d`, `gas_diode_mcc_zy`, `gas_diode_mcc_rz` | 1D / ZY / RZ ES-MCC | argon-filled diode: elastic, excitation, ionization, ion charge exchange |
+| `ccp_helium_turner_1d` | 1D ES-MCC | capacitive RF discharge in helium, Turner et al. (2013) benchmark case 1 |
+| `crossed_field_gas_diode_mcc_1d` | 1D ES-MCC | magnetically insulated diode above the Hull field; collisions carry current across |
 
 ## Validation
 
@@ -369,8 +441,9 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 - [Comparison with other codes](docs/COMPARISON.md): feature overview and algorithm-by-algorithm comparison with WarpX.
 - [Manual local mesh refinement](docs/LOCAL_MESH.md): rectangle/polygon settings and fixed P1 mesh.
 - [Local mesh verification](docs/LOCAL_MESH_VERIFICATION.md): stationary Lau comparisons, PIC behavior checks and unit tests.
+- [PIC-MCC](docs/MCC.md): the `electrostatic_mcc` solver, gas data, settings, benchmarks.
 - [GPU backend](docs/GPU.md): opt-in NVIDIA GPU runs, installation per GPU generation, CPU/GPU agreement.
-- [Validation report](benchmarks/results/VALIDATION_REPORT.md).
+- [Validation report](benchmarks/results/VALIDATION_REPORT.md); [PIC-MCC benchmark report](benchmarks/results/mcc/MCC_REPORT.md).
 
 ## Repository layout
 

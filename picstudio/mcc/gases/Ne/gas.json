@@ -1,0 +1,64 @@
+{
+ "gas": "Ne",
+ "M_amu": 20.1797,
+ "E_iz": 21.56,
+ "excitations": [
+  {
+   "file": "excitation_1.dat",
+   "E": 16.618,
+   "process": "E + Ne -> E + Ne(1S5)(16.618eV), Excitation"
+  },
+  {
+   "file": "excitation_2.dat",
+   "E": 16.67,
+   "process": "E + Ne -> E + Ne(1S4)(16.67eV), Excitation"
+  },
+  {
+   "file": "excitation_3.dat",
+   "E": 16.715,
+   "process": "E + Ne -> E + Ne(1S3)(16.715eV), Excitation"
+  },
+  {
+   "file": "excitation_4.dat",
+   "E": 16.857,
+   "process": "E + Ne -> E + Ne(1S2)(16.857eV), Excitation"
+  },
+  {
+   "file": "excitation_5.dat",
+   "E": 18.381,
+   "process": "E + Ne -> E + Ne(2P10-2)(18.381eV), Excitation"
+  },
+  {
+   "file": "excitation_6.dat",
+   "E": 18.965,
+   "process": "E + Ne -> E + Ne(2P1)(18.965eV), Excitation"
+  },
+  {
+   "file": "excitation_7.dat",
+   "E": 19.663,
+   "process": "E + Ne -> E + Ne(SUM 2S)(19.663eV), Excitation"
+  },
+  {
+   "file": "excitation_8.dat",
+   "E": 20.033,
+   "process": "E + Ne -> E + Ne(3D+3S)(20.033eV), Excitation"
+  },
+  {
+   "file": "excitation_9.dat",
+   "E": 20.2,
+   "process": "E + Ne -> E + Ne(3P)(20.2eV), Excitation"
+  }
+ ],
+ "ionization_channels": [
+  {
+   "E": 21.56,
+   "process": "E + Ne -> E + E + Ne+, Ionization"
+  }
+ ],
+ "elastic": "ELASTIC (momentum transfer)",
+ "attachment_blocks_ignored": 0,
+ "source_file": "Ne_Biagi-v7.1_LXCat_2026-12-14.txt",
+ "source": "LXCat Biagi-v7.1 database, www.lxcat.net, retrieved 2026-12-14 (identical to the copy in PhysicsPlasma/iPM1D2019)",
+ "ion_note": "TEMPORARY: Ar+/Ar tables copied only so test-particle runs can load",
+ "ion_source": "Piscitelli, Phelps et al., PRE 68, 046408 (2003), Eqs. 7-8 (CM energy)"
+}

@@ -1,0 +1,4 @@
+{"gas": "He", "E_iz": 24.55, "M_amu": 4.0026,
+ "excitations": [{"file": "excitation_1.dat", "E": 19.82, "process": "triplet (lumped), Biagi MAGBOLTZ 7.1"},
+                 {"file": "excitation_2.dat", "E": 20.61, "process": "singlet (lumped), Biagi MAGBOLTZ 7.1"}],
+ "source": "github.com/BLAST-WarpX/warpx-data MCC_cross_sections/He (see README.md); the set used in the Turner et al. (2013) CCP benchmark"}

@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Capacitive RF discharge in helium, Turner benchmark case 1 (1D)",
+  "description": "Turner et al., Phys. Plasmas 20, 013507 (2013), case 1: helium at 9.64e20 m^-3 (30 mTorr), 6.7 cm gap, 450 V at 13.56 MHz, seed plasma 2.56e14 m^-3. Run 1280 RF cycles and average the ion density over the last 32 to compare with the benchmark (benchmarks/bench_mcc_ccp.py does this). About an hour on a laptop.",
+  "parameters": {
+    "f": "13.56e6",
+    "Vrf": "450",
+    "L": "0.067",
+    "n0": "2.56e14",
+    "mi": "6.67e-27"
+  },
+  "boundaries": {
+    "z_min": {
+      "name": "grounded",
+      "field": "conductor",
+      "voltage": "0",
+      "surface_sigma": "5.8e7",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "z_max": {
+      "name": "powered",
+      "field": "conductor",
+      "voltage": "Vrf*sin(2*pi*f*t)",
+      "surface_sigma": "5.8e7",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "y_min": {
+      "name": "",
+      "field": "conductor",
+      "voltage": "0",
+      "surface_sigma": "5.8e7",
+      "particles": "absorb",
+      "absorber_cells": 16
+    },
+    "y_max": {
+      "name": "",
+      "field": "conductor",
+      "voltage": "0",
+      "surface_sigma": "5.8e7",
+      "particles": "absorb",
+      "absorber_cells": 16
+    }
+  },
+  "simulation": {
+    "geometry": "1D-Z",
+    "solver": "electrostatic_mcc",
+    "t_end": "1280/f",
+    "dt": "1/(400*f)",
+    "cfl": "0.95",
+    "n_steps": "",
+    "relativistic": false,
+    "em_coupling": "legacy",
+    "coupling_tolerance": "1e-11",
+    "coupling_iterations": 100,
+    "particle_pusher": "boris",
+    "field_gathering": "auto",
+    "smoothing": 0,
+    "em_conductors": "held at their potentials",
+    "current_filter": 0,
+    "axis_correction": true,
+    "initial_field": "poisson",
+    "seed": 12345,
+    "max_particles": "1e8",
+    "mcc_gas": "He",
+    "mcc_gas_dir": "",
+    "mcc_pressure": "9.64e20*kB*300",
+    "mcc_pressure_unit": "Pa",
+    "mcc_temperature": "300",
+    "mcc_electron_species": "electrons",
+    "mcc_ion_species": "He+",
+    "mcc_elastic": true,
+    "mcc_excitation": true,
+    "mcc_ionization": true,
+    "mcc_ion_isotropic": true,
+    "mcc_ion_backscatter": true,
+    "mcc_seed": 1
+  },
+  "domain": {
+    "z_min": "0",
+    "z_max": "L",
+    "nz": "128",
+    "y_min": "0",
+    "y_max": "1e-2",
+    "ny": "128"
+  },
+  "diagnostics": {
+    "output_dir": "output_ccp_helium_turner_1d",
+    "history_every": "400",
+    "spectral_every": "1",
+    "spectral_start": "0",
+    "spectral_end": "",
+    "spectral_window": "hann",
+    "field_every": "12800",
+    "particle_every": "128000",
+    "max_dump_particles": "50000",
+    "live_every": "400",
+    "energy_enabled": false,
+    "energy_direct_rf": false,
+    "energy_rf_push_trace": false,
+    "energy_start": "0",
+    "energy_reference_time": "10e-9",
+    "energy_block_time": "5e-9",
+    "energy_track_every": "20",
+    "energy_track_stride": "100",
+    "energy_hub_y": "",
+    "energy_hist_bins": "64",
+    "energy_hist_max_eV": "100e3",
+    "energy_save_work_grids": false
+  },
+  "parallel": {
+    "backend": "default",
+    "mode": "threads",
+    "ranks": 4,
+    "threads": 0
+  },
+  "sweep": {
+    "enabled": false,
+    "parameter": "",
+    "values": "linspace(0,1,5)",
+    "workers": 2
+  },
+  "mesh_refinements": [],
+  "objects": [
+    {
+      "name": "gas gap",
+      "shape": "rectangle",
+      "material": "vacuum",
+      "z0": "0",
+      "z1": "L",
+      "y0": "0",
+      "y1": "1"
+    }
+  ],
+  "species": [
+    {
+      "name": "electrons",
+      "preset": "electron"
+    },
+    {
+      "name": "He+",
+      "preset": "custom",
+      "charge": "1",
+      "mass": "mi"
+    }
+  ],
+  "loaders": [
+    {
+      "name": "electrons",
+      "species": "electrons",
+      "z0": "0",
+      "z1": "L",
+      "y0": "0",
+      "y1": "1",
+      "density": "n0",
+      "ppc": "512",
+      "temperature": "kB*30000/e"
+    },
+    {
+      "name": "ions",
+      "species": "He+",
+      "z0": "0",
+      "z1": "L",
+      "y0": "0",
+      "y1": "1",
+      "density": "n0",
+      "ppc": "512",
+      "temperature": "kB*300/e"
+    }
+  ],
+  "emitters": [],
+  "external_fields": [],
+  "sources": [],
+  "probes": [],
+  "line_probes": [],
+  "power_lines": []
+}

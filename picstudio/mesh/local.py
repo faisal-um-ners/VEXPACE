@@ -71,7 +71,7 @@ class Region:
 def validate_local(model,ev):
     regs=local_regions(model)
     if not regs:return
-    if model['simulation']['solver']!='electrostatic':
+    if model['simulation']['solver'] not in ('electrostatic','electrostatic_mcc'):
         raise ValueError('Local 2D refinement is electrostatic only. The EM Yee solver requires a uniform grid. Disable the local refinement regions.')
     if model['simulation']['geometry']=='1D-Z':
         raise ValueError('Local 2D refinement requires 2D-ZY or 2D-RZ electrostatics.')
