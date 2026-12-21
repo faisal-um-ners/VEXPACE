@@ -75,4 +75,9 @@ Wall time on an Apple-silicon Mac (single process): VEXPACE 4271 s with 5 thread
 
 Electron elastic, excitation and ionization; Ar⁺ isotropic and backscatter scattering; the same
 cross-section tables in both codes. Run to 40 ns: ionization fills the gap with slow Ar⁺ ions, which
-reach 17 M macro-particles by 40 ns. Results are added when the WarpX run is complete.
+reach 17 M macro-particles by 40 ns.
+
+VEXPACE live monitor at 10 ns with 100 mTorr argon: electrons reach the anode (I_anode about −110 mA/m,
+ionization adds to the 80 mA/m emitted), while in vacuum I_anode stays at 0.
+
+![VEXPACE live monitor at 10 ns, Ar 100 mTorr](../../docs/images/gui_crossed_field_live_100mtorr.png) Results are added when the WarpX run is complete.
