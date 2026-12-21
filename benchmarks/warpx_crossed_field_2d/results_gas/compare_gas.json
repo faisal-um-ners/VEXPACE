@@ -1,0 +1,53 @@
+{
+ "windows": {
+  "0-10 ns": {
+   "anode_vexpace": -1.0382429456687126,
+   "anode_warpx": -1.0488553749999998,
+   "cathode_vexpace": -0.06977549503779655,
+   "cathode_warpx": -0.07148637499999999,
+   "Ne_vexpace": 1096311.0891089109,
+   "Ne_warpx": 1106725.8,
+   "Ni_vexpace": 977853.6930693069,
+   "Ni_warpx": 991987.66
+  },
+  "10-20 ns": {
+   "anode_vexpace": -1.4260728960769802,
+   "anode_warpx": -1.4269988861386138,
+   "cathode_vexpace": -0.0009443069306080983,
+   "cathode_warpx": -0.0015439356435643563,
+   "Ne_vexpace": 1457349.5247524753,
+   "Ne_warpx": 1459165.2475247525,
+   "Ni_vexpace": 4065890.7326732674,
+   "Ni_warpx": 4081575.9405940594
+  },
+  "20-30 ns": {
+   "anode_vexpace": -1.5080063126296985,
+   "anode_warpx": -1.5093028465346532,
+   "cathode_vexpace": -0.0010231435644183875,
+   "cathode_warpx": -0.0015664603960396039,
+   "Ne_vexpace": 1671213.5148514851,
+   "Ne_warpx": 1674636.6732673268,
+   "Ni_vexpace": 8029096.752475248,
+   "Ni_warpx": 8063413.435643564
+  },
+  "30-40 ns": {
+   "anode_vexpace": -1.5582816253953684,
+   "anode_warpx": -1.5598133749999998,
+   "cathode_vexpace": -0.0014252499999322795,
+   "cathode_warpx": -0.0019233750000000002,
+   "Ne_vexpace": 2208137.21,
+   "Ne_warpx": 2217426.98,
+   "Ni_vexpace": 12914098.38,
+   "Ni_warpx": 12970404.21
+  }
+ },
+ "t_end_ns": 40.0,
+ "vexpace_mcc_macro_events": {
+  "elastic": 77047515,
+  "excitation": 7333416,
+  "ionization": 16981737,
+  "ion_isotropic": 568245,
+  "ion_backscatter": 1095925
+ },
+ "note": "currents: net conventional current collected / emitted current; negative = electrons in"
+}

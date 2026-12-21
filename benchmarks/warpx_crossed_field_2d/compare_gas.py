@@ -56,8 +56,9 @@ def smooth(x, n=10):
 
 
 fig, ax = plt.subplots(3, 1, figsize=(9, 8), sharex=True)
-k = tv <= t_end
-kw = tw <= t_end
+edge = 5 * cfg["n_hist"] * dt             # half the running-mean window: drop the smoothed end point
+k = tv <= t_end - edge
+kw = tw <= t_end - edge
 ax[0].plot(tv[k] * 1e9, smooth(vc)[k] * 1e3, lw=1, label="VEXPACE")
 ax[0].plot(tw[kw] * 1e9, smooth(wc)[kw] * 1e3, lw=1, label="WarpX")
 ax[0].set_ylabel("I_cathode (mA/m)")

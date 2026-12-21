@@ -149,6 +149,20 @@ VEXPACE vs WarpX:
 The hub's current oscillations follow each other cycle by cycle up to about 45 ns; both codes then
 develop the same m = 1 spoke along the E × B direction.
 
+With argon at 100 mTorr (electron elastic, excitation, ionization; Ar⁺ isotropic and backscatter; the same
+cross-section tables in both codes), run to 40 ns:
+
+<p align="center"><img src="benchmarks/warpx_crossed_field_2d/results_gas/cmp_gas_currents.png" alt="Crossed-field diode with 100 mTorr argon: VEXPACE vs WarpX" width="640"></p>
+
+| Window | Anode current / emitted, VEXPACE | WarpX | Electrons, VEXPACE | WarpX | Ar⁺ ions, VEXPACE | WarpX |
+|---|---|---|---|---|---|---|
+| 0–10 ns | 1.038 | 1.049 | 1.10 M | 1.11 M | 0.98 M | 0.99 M |
+| 10–20 ns | 1.426 | 1.427 | 1.46 M | 1.46 M | 4.07 M | 4.08 M |
+| 20–30 ns | 1.508 | 1.509 | 1.67 M | 1.67 M | 8.03 M | 8.06 M |
+| 30–40 ns | 1.558 | 1.560 | 2.21 M | 2.22 M | 12.9 M | 13.0 M |
+
+Phase space and details: [benchmark](benchmarks/warpx_crossed_field_2d/README.md#results-argon-100-mtorr).
+
 **References**
 
 1. M. M. Turner, A. Derzsi, Z. Donkó, D. Eremin, S. J. Kelly, T. Lafleur and T. Mussenbrock,
