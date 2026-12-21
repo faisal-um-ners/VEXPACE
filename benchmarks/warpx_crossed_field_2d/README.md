@@ -36,6 +36,10 @@ at the start of each step.
 
 ## Results: vacuum
 
+VEXPACE live monitor at 10 ns (E_y, z–v_z phase space, particles, electrode currents):
+
+![VEXPACE live monitor at 10 ns](../../docs/images/gui_crossed_field_live.png)
+
 Currents are normalized by the emitted current (80.1 mA/m). "Cathode return" is the fraction of emitted
 current that comes back to the cathode; no electron reaches the anode in either code (B > B_H).
 
