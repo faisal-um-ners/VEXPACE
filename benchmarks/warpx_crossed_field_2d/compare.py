@@ -7,6 +7,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+plt.rcParams.update({"font.size": 14, "axes.titlesize": 15, "axes.labelsize": 15,
+                     "xtick.labelsize": 13, "ytick.labelsize": 13, "legend.fontsize": 13})
+
 VX = sys.argv[1] if len(sys.argv) > 1 else "vexpace_out"
 WXF = sys.argv[2] if len(sys.argv) > 2 else "warpx_zy.npz"
 OUT = sys.argv[3] if len(sys.argv) > 3 else "results"
@@ -69,9 +72,9 @@ ax[0].plot(tv * 1e9, smooth(vc) * 1e3, lw=1, label="VEXPACE"); ax[0].plot(tw * 1
 ax[0].axhline(Iemit * 1e3, color="0.5", ls="--", lw=0.8, label="emitted"); ax[0].set_ylabel("|I_cathode| return (mA/m)")
 ax[1].plot(tv * 1e9, smooth(va) * 1e3, lw=1); ax[1].plot(tw * 1e9, smooth(wa) * 1e3, lw=1); ax[1].set_ylabel("|I_anode| (mA/m)")
 ax[2].plot(tv * 1e9, vn / 1e3, lw=1); ax[2].plot(tw * 1e9, wn / 1e3, lw=1); ax[2].set_ylabel("macro-electrons (k)")
-ax[2].set_xlabel("t (ns)"); ax[0].legend(fontsize=8, loc="upper right")
+ax[2].set_xlabel("t (ns)"); ax[0].legend(loc="upper right")
 for a in ax: a.grid(alpha=0.3)
-ax[0].set_title("2D crossed-field diode, 200x100, 16 ppc, B = 1.2 B_H: currents (10-row running mean)", fontsize=9)
+ax[0].set_title("2D crossed-field diode, 200x100, 16 ppc, B = 1.2 B_H: currents (10-row running mean)")
 fig.tight_layout(); fig.savefig(f"{OUT}/cmp_currents.png", dpi=130)
 
 # phase space
@@ -81,7 +84,7 @@ for j, t in enumerate(show):
     z, y, uz = vx_part(t)
     ax[0, j].scatter(z * 1e3, uz / 1e6, s=0.2, lw=0, color="C0", rasterized=True)
     ax[1, j].scatter(wx[f"z_{t}"] * 1e3, wx[f"uz_{t}"] / 1e6, s=0.2, lw=0, color="C1", rasterized=True)
-    ax[0, j].set_title(f"{t} ns", fontsize=9)
+    ax[0, j].set_title(f"{t} ns")
     ax[1, j].set_xlabel("z (mm)")
 ax[0, 0].set_ylabel("VEXPACE\nvz (Mm/s)"); ax[1, 0].set_ylabel("WarpX\nvz (Mm/s)")
 for a in ax.flat: a.set_xlim(0, 1); a.set_ylim(-5, 5); a.grid(alpha=0.3)
@@ -95,7 +98,32 @@ for j, t in enumerate(show):
     v = max(np.abs(ey).max(), np.abs(ex).max()) / 1e3
     ax[0, j].imshow(ey.T / 1e3, origin="lower", extent=[0, 1, 0, 0.5], cmap="RdBu_r", vmin=-v, vmax=v, aspect="auto")
     ax[1, j].imshow(ex / 1e3, origin="lower", extent=[0, 1, 0, 0.5], cmap="RdBu_r", vmin=-v, vmax=v, aspect="auto")
-    ax[0, j].set_title(f"Ey  {t} ns  (±{v:.2g} kV/m)", fontsize=9); ax[1, j].set_xlabel("z (mm)")
+    ax[0, j].set_title(f"Ey  {t} ns  (±{v:.2g} kV/m)"); ax[1, j].set_xlabel("z (mm)")
 ax[0, 0].set_ylabel("VEXPACE\ny (mm)"); ax[1, 0].set_ylabel("WarpX\nx (mm)")
 fig.tight_layout(); fig.savefig(f"{OUT}/cmp_Ey.png", dpi=130)
+
+# overview for the README: currents (left, 1/3) and phase space (right, 2/3)
+fig = plt.figure(figsize=(22, 8.5))
+left, right = fig.subfigures(1, 2, width_ratios=[1, 2], wspace=0.02)
+ax = left.subplots(3, 1, sharex=True)
+ax[0].plot(tv * 1e9, smooth(vc) * 1e3, lw=1.3, label="VEXPACE"); ax[0].plot(tw * 1e9, smooth(wc) * 1e3, lw=1.3, label="WarpX")
+ax[0].axhline(Iemit * 1e3, color="0.5", ls="--", lw=1, label="emitted"); ax[0].set_ylabel("|I_cathode|\n(mA/m)")
+ax[1].plot(tv * 1e9, smooth(va) * 1e3, lw=1.3); ax[1].plot(tw * 1e9, smooth(wa) * 1e3, lw=1.3); ax[1].set_ylabel("|I_anode|\n(mA/m)"); ax[1].set_ylim(-1, 1)
+ax[2].plot(tv * 1e9, vn / 1e6, lw=1.3); ax[2].plot(tw * 1e9, wn / 1e6, lw=1.3); ax[2].set_ylabel("macro-e⁻ (M)")
+ax[2].set_xlabel("t (ns)"); ax[0].legend(loc="lower right", fontsize=12)
+for a in ax: a.grid(alpha=0.3)
+left.subplots_adjust(left=0.2, right=0.97)
+left.suptitle("Currents and particles, vacuum")
+show = [t for t in (2, 5, 10, 20, 50, 100) if t in snaps]
+ax = right.subplots(2, len(show), sharex=True, sharey=True)
+for j, t in enumerate(show):
+    z, y, uz = vx_part(t)
+    ax[0, j].scatter(z * 1e3, uz / 1e6, s=0.3, lw=0, color="C0", rasterized=True)
+    ax[1, j].scatter(wx[f"z_{t}"] * 1e3, wx[f"uz_{t}"] / 1e6, s=0.3, lw=0, color="C1", rasterized=True)
+    ax[0, j].set_title(f"{t} ns"); ax[1, j].set_xlabel("z (mm)")
+ax[0, 0].set_ylabel("VEXPACE\nvz (Mm/s)"); ax[1, 0].set_ylabel("WarpX\nvz (Mm/s)")
+for a in ax.flat: a.set_xlim(0, 1); a.set_ylim(-5, 5); a.set_xticks([0, 0.5, 1], ["0", "0.5", "1"]); a.grid(alpha=0.3)
+right.subplots_adjust(left=0.07, right=0.99, wspace=0.12)
+right.suptitle("Electron phase space z–vz")
+fig.savefig(f"{OUT}/cmp_overview.png", dpi=110, bbox_inches="tight")
 print(json.dumps(dict(snapshots=rows, windows=summ), indent=1))
