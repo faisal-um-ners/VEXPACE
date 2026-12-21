@@ -1,5 +1,16 @@
 # Unreleased
 
+- Secondary electron emission from domain walls and objects (conductor, surface impedance, dielectric,
+  absorber): elastic reflection, inelastic backscattering and true secondaries with the Vaughan yield and
+  EDIPIC's elastic peak (or constant coefficients), and ion-induced emission with a constant gamma, set per
+  surface. All geometries and meshes; electrostatic, PIC-MCC and electromagnetic (legacy coupling) solvers.
+  New history columns `Isee_<surface>`; wall currents are net of emitted electrons. Runs without it are
+  unchanged bit for bit. See `docs/SEE.md`.
+- Four SEE benchmarks (35-38 in the validation report): yields vs EDIPIC, ion-induced current balance,
+  two-surface multipactor vs Hatch-Williams / Vaughan theory, and a secondary-emitting sheath vs EDIPIC.
+  EDIPIC reference data and the scripts that produce them: `benchmarks/edipic_compare/`.
+- New example `examples/multipactor_parallel_plates_1d.pic.json`.
+
 - New field solver `electrostatic_mcc` (Study / Solver): the electrostatic PIC solver plus Monte Carlo
   collisions with a neutral background gas in 1D-Z, 2D-ZY and 2D-RZ. Electron elastic, excitation (every
   channel) and ionization; ion isotropic and charge-exchange scattering; null-collision selection with

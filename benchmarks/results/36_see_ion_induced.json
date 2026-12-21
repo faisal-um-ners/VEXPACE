@@ -1,0 +1,44 @@
+{
+  "name": "36_see_ion_induced",
+  "title": "Ion-induced secondary emission (constant gamma, energy threshold)",
+  "rows": [
+    {
+      "case": "500 eV ions: emitted electrons per ion",
+      "value": 0.34765000000000007,
+      "reference": 0.35,
+      "unit": "",
+      "error": -0.006714285714285451,
+      "tol": 0.03,
+      "passed": true
+    },
+    {
+      "case": "500 eV ions: wall current / (I_ion (1 + gamma))",
+      "value": 0.9982592592592604,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0017407407407395992,
+      "tol": 0.03,
+      "passed": true
+    },
+    {
+      "case": "500 eV ions: SEE current / (gamma I_ion)",
+      "value": 0.993285714285714,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.006714285714286006,
+      "tol": 0.03,
+      "passed": true
+    },
+    {
+      "case": "50 eV ions (below 100 eV threshold): emitted per ion",
+      "value": 0.0,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0,
+      "tol": 1e-12,
+      "passed": true
+    }
+  ],
+  "notes": "A beam of 800 macro-ions (H+) strikes a grounded wall whose ion-induced yield is gamma = 0.35 above 100 eV. The electrode current must be the ion current plus the current of the electrons that leave the wall, I_ion (1 + gamma); below the threshold no electron is emitted.",
+  "passed": true
+}

@@ -295,6 +295,13 @@ class Simulation:
             from ..mcc import MonteCarloCollisions
             self.mcc = MonteCarloCollisions(self)
             self.timers["mcc"] = 0.0
+        # secondary electron emission from walls and objects (opt-in per surface)
+        from ..particles.see import SecondaryEmission
+        see = SecondaryEmission(self)
+        self.see = see if see.active else None
+        self._see_stick = []
+        if self.see is not None:
+            self.log("Secondary electron emission on: " + ", ".join(self.see.names))
 
     # ==========================================================================
     def log(self, msg):
@@ -735,30 +742,57 @@ class Simulation:
                         self._stick_charge(sp, sel)
 
     def _stick_charge(self, sp, idx):
+        self._stick_at(sp.z[idx], sp.y[idx], sp.w[idx], sp.q)
+
+    def _stick_at(self, z, y, w, charge):
+        """Leave charge ``charge * w`` at (z, y) on a dielectric surface (electrostatic runs).
+        Collective under MPI: every rank calls it (with empty arrays if it has nothing)."""
         if self.local_es is not None:
-            q = self.local_es.mesh.deposit(sp.z[idx], sp.y[idx], sp.q*sp.w[idx])
+            if len(z):
+                q = self.local_es.mesh.deposit(z, y, charge*w)
+            else:
+                q = np.zeros(len(self.local_es.mesh.points))
             if self.size > 1:
                 q = self.comm.allreduce(q)
             self.local_es.stuck += q
             return
         g = self.grid
-        z = np.ascontiguousarray(sp.z[idx])
-        w = np.ascontiguousarray(sp.w[idx])
+        z = np.ascontiguousarray(z)
+        w = np.ascontiguousarray(w)
         if g.dim == 1:
             if not g.uniform:
-                q = K.deposit_1d.serial(np.ascontiguousarray(g.lz(z)), w, len(z), sp.q, 0.0, 1.0, g.nz, 1)
+                q = K.deposit_1d.serial(np.ascontiguousarray(g.lz(z)), w, len(z), charge, 0.0, 1.0, g.nz, 1)
             else:
-                q = K.deposit_1d.serial(z, w, len(z), sp.q, g.z_min, g.dz, g.nz, 1)
+                q = K.deposit_1d.serial(z, w, len(z), charge, g.z_min, g.dz, g.nz, 1)
         else:
-            y = np.ascontiguousarray(sp.y[idx])
+            y = np.ascontiguousarray(y)
             if not g.uniform:
                 q = K.deposit_2d.serial(np.ascontiguousarray(g.lz(z)), np.ascontiguousarray(g.ly(y)), w,
-                                        len(z), sp.q, 0.0, 0.0, 1.0, 1.0, g.nz, g.ny, 1)
+                                        len(z), charge, 0.0, 0.0, 1.0, 1.0, g.nz, g.ny, 1)
             else:
-                q = K.deposit_2d.serial(z, y, w, len(z), sp.q, g.z_min, g.y_min, g.dz, g.dy, g.nz, g.ny, 1)
+                q = K.deposit_2d.serial(z, y, w, len(z), charge, g.z_min, g.y_min, g.dz, g.dy, g.nz, g.ny, 1)
         if self.size > 1:
             q = self.comm.allreduce(q)
         self.static_rhs += q
+
+    def _see_births(self, sp, flag, zo, yo):
+        """Secondaries of the particles of ``sp`` absorbed this step, with electrode accounting."""
+        new = []
+        for tgt, out, f in self.see.process(sp, flag, zo, yo):
+            qw = tgt.q * out["w"]
+            if f < 10:
+                self.coll_side[f] -= qw.sum()
+            else:
+                k = f - 10
+                slot = self.obj_cur_slot[k]
+                if slot >= 0:
+                    self.coll_obj[slot] -= qw.sum()
+                if not self.em and self.obj_mat[k] == "dielectric" and self.obj_collect[k]:
+                    self._see_stick.append((out["z_birth"], out["y_birth"], -tgt.q * out["w"]))
+            if self.energy_diag is not None:
+                self.energy_diag.inserted(tgt, out)
+            new.append((tgt, out, f))
+        return new
 
     def _emit(self, t_emit):
         new = []
@@ -815,6 +849,15 @@ class Simulation:
         else:
             sp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
 
+    def _add_births(self, sp, out):
+        """Add secondaries (ES); those whose free-flight sub-step leaves the vacuum are absorbed."""
+        births = Species(sp.spec, self.ev, sp.index, capacity=len(out["z"]))
+        births.add(*(out[key] for key in ("z", "y", "u0", "u1", "u2", "w")))
+        flag = self._boundaries(births, wrap=True)
+        self._account(births, flag)
+        births.keep(flag == 0)
+        sp.add(births.z, births.y, births.u0, births.u1, births.u2, births.w)
+
     def step(self):
         g = self.grid
         dt = self.dt
@@ -823,15 +866,28 @@ class Simulation:
         if self.energy_diag is not None:
             self.energy_diag.begin_step()
         if not self.em:
+            old = {}
             for sp in self.species:
                 if sp.n:
+                    if self.see is not None:
+                        old[sp.name] = (sp.z.copy(), sp.y.copy())
                     self._push(sp)
             self.timers["push"] += time.perf_counter() - tm
+            births = []
             for sp in self.species:
                 if sp.n:
                     flag = self._boundaries(sp, wrap=True)
                     self._account(sp, flag)
+                    if self.see is not None:
+                        births += self._see_births(sp, flag, *old[sp.name])
                     sp.keep(flag == 0)
+            for tgt, out, _ in births:
+                self._add_births(tgt, out)
+            if self.see is not None and self.see.dielectric:
+                # charge carried off charged dielectric surfaces by the secondaries (one collective call)
+                st, self._see_stick = self._see_stick, []
+                cat = lambda i: np.concatenate([a[i] for a in st]) if st else np.zeros(0)  # noqa: E731
+                self._stick_at(cat(0), cat(1), cat(2), 1.0)
             if self.mcc is not None:
                 tc = time.perf_counter()
                 self.mcc.collide()
@@ -925,10 +981,13 @@ class Simulation:
             dep(zo, yo, z, y, u0, u1, u2, w, sp.n, sp.q)
         self.timers["deposit"] += time.perf_counter() - td
         # bookkeeping: remove absorbed, wrap periodic
+        see_births = []
         for sp in self.species:
             if sp.name in flags:
                 flag = flags[sp.name]
                 self._account(sp, flag)
+                if self.see is not None:
+                    see_births += self._see_births(sp, flag, *old[sp.name])
                 sp.keep(flag == 0)
                 if self.pz:
                     self._kern(K.wrap_periodic, sp.n)[0](sp._z, sp.n, g.z_min, g.z_max)
@@ -937,6 +996,18 @@ class Simulation:
         # emission (deposit their current from the birth point)
         te = time.perf_counter()
         for sp, out in self._emit(t):
+            n = len(out["w"])
+            yb = out["y_birth"] if g.dim == 2 else out["z_birth"] * 0
+            yy = out["y"] if g.dim == 2 else out["z"] * 0
+            dep(out["z_birth"], yb, out["z"], yy, out["u0"], out["u1"], out["u2"], out["w"], n, sp.q)
+            sp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
+        for sp, out, _ in see_births:
+            # secondaries whose free-flight sub-step would leave the vacuum start at the surface
+            tmp = Species(sp.spec, self.ev, sp.index, capacity=len(out["z"]))
+            tmp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
+            bad = self._boundaries(tmp, wrap=False) != 0
+            out["z"] = np.where(bad, out["z_start"], out["z"])
+            out["y"] = np.where(bad, out["y_start"], out["y"])
             n = len(out["w"])
             yb = out["y_birth"] if g.dim == 2 else out["z_birth"] * 0
             yy = out["y"] if g.dim == 2 else out["z"] * 0
@@ -1011,6 +1082,8 @@ class Simulation:
                  for s in self._current_sides()]
         cols += [f"I_{self.obj_names[i]}".replace(" ", "_") for i in self.obj_cur]
         cols += [f"Iemit_{e.name}".replace(" ", "_") for e in self.emitters]
+        if self.see is not None:
+            cols += self.see.history_columns()
         cols += [f"V_{self.mats.conductors[i]['name']}".replace(" ", "_") for i in self.voltage_history]
         cols += [f"probe_{p[0]}" for p in self.probes]
         for p in self.line_probes:
@@ -1040,7 +1113,7 @@ class Simulation:
                 u = "s"
             elif c_.startswith("KE_") or c_ == "W_field":
                 u = "J" + per
-            elif c_.startswith(("I_", "Iemit_")):
+            elif c_.startswith(("I_", "Iemit_", "Isee_")):
                 u = "A" + per
             elif c_.startswith("V_"):
                 u = "V"
@@ -1202,6 +1275,8 @@ class Simulation:
         if self.obj_cur:
             row += list(co / dtint)
         row += list(ea[:len(self.emitters)] / dtint)
+        if self.see is not None:
+            row += self.see.history_values(dtint)
         row += [self.vfuncs[i](self.t) for i in self.voltage_history]
         row += [self._probe(q, z, y) for (_, q, z, y) in self.probes]
         for lp in self.line_probes:

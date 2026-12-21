@@ -1,0 +1,191 @@
+"""Secondary electron emission: yields, geometry of births, charge and current bookkeeping."""
+import math
+import os
+import sys
+
+import numpy as np
+import pytest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, ROOT)
+
+from picstudio import constants as C  # noqa: E402
+from picstudio.core.simulation import Simulation  # noqa: E402
+from picstudio.expr import Evaluator  # noqa: E402
+from picstudio.model import model as M  # noqa: E402
+from picstudio.particles.see import SurfaceSEE, elastic_peak, vaughan  # noqa: E402
+
+
+def _sim(m):
+    m["diagnostics"].update(history_every="1000000", field_every="100000000", particle_every="100000000",
+                            live_every="100000000")
+    return Simulation(m, write_output=False, out_dir=os.devnull, log=lambda x: None)
+
+
+def test_vaughan_and_channels():
+    # peak value at E_max, threshold, angular increase (Vaughan 1989)
+    assert abs(vaughan(300.0, 0.0, 2.0, 300.0, 12.5, 1.0) - 2.0) < 1e-12
+    assert vaughan(12.0, 0.0, 2.0, 300.0, 12.5, 1.0) == 0
+    assert vaughan(300.0, 1.0, 2.0, 300.0, 12.5, 1.0) > 2.0
+    assert abs(elastic_peak(10.0, 2.0, 10.0, 0.55, 14.0) - 0.55) < 1e-12
+    s = SurfaceSEE({}, Evaluator(), "w")
+    E = np.array([5.0, 50.0, 300.0, 2000.0])
+    re, ri, dt = s.coefficients(E, 0 * E)
+    total = vaughan(E, 0 * E, 2.0, 300.0, 12.5, 1.0)
+    assert np.allclose(ri, 0.07 * total)
+    assert np.allclose(dt, 0.90 * total)
+    c = SurfaceSEE({"see_electron": "constant", "see_const_true": "0.4", "see_const_E_min": "10"},
+                   Evaluator(), "w")
+    assert np.allclose(c.coefficients(np.array([5.0, 20.0]), np.zeros(2))[2], [0.0, 0.4])
+
+
+def _beam(geometry="1D-Z", see=None, n=4000, E=100.0, side="z_max", solver="electrostatic", objects=()):
+    L = 1e-2
+    m = M.new_model(geometry, solver)
+    m["domain"].update(z_min="0", z_max=str(L), nz="20")
+    if geometry != "1D-Z":
+        m["domain"].update(y_min="0", y_max=str(L), ny="20")
+        for s in ("y_min", "y_max"):
+            m["boundaries"][s].update(field="periodic", particles="periodic")
+    m["boundaries"][side].update(dict(see_enabled=True, **(see or {})))
+    m["objects"] = list(objects)
+    m["species"] = [{"name": "e", "preset": "electron"}]
+    v = math.sqrt(2 * E * C.e / C.me)
+    m["loaders"] = [{"name": "b", "species": "e", "z0": str(0.85 * L), "z1": str(0.95 * L), "y0": "0",
+                     "y1": str(L), "density": "1", "ppc": str(n // (1 if geometry == "1D-Z" else 40)),
+                     "temperature": "0", "drift": [repr(v), "0", "0"]}]
+    m["simulation"].update(dt=repr(0.1 * L / v), relativistic=False)
+    return m
+
+
+def test_constant_yield_counts_and_wall_current():
+    sim = _sim(_beam(see=dict(see_electron="constant", see_const_true="1.6", see_emission_law="normal",
+                              see_true_T="1")))
+    for _ in range(3):
+        sim.step()
+    c = sim.see.counts[0]
+    assert c[0] > 0
+    assert abs(c[3] / c[0] - 1.6) < 0.05
+    # emitted electrons leave the wall (moving -z), born inside the domain
+    sp = sim.species[0]
+    back = sp.u0 < 0
+    assert back.sum() > 0 and np.all(sp.z[back] < 1e-2)
+    v1 = math.sqrt(2 * C.e / C.me)
+    assert np.allclose(sp.u0[back], -v1)
+    # net charge collected by the wall = incident - emitted
+    expected = sim.species[0].q * (c[0] - c[3])
+    assert abs(sim.coll_side[2] - expected) < 1e-9 * abs(expected)
+
+
+def test_object_face_normal_and_births_outside():
+    obj = {"name": "plate", "shape": "rectangle", "z0": "0.0095", "z1": "0.0100", "y0": "0.002", "y1": "0.008",
+           "material": "conductor", "voltage": "0", "see_enabled": True, "see_electron": "constant",
+           "see_const_true": "1", "see_emission_law": "normal", "see_true_T": "1"}
+    m = _beam("2D-ZY", see=dict(see_electron="off"), objects=[obj])
+    m["loaders"][0].update(y0="0.003", y1="0.007")
+    sim = _sim(m)
+    for _ in range(3):
+        sim.step()
+    f = 10
+    c = sim.see.counts[sim.see.slot[f]]
+    assert c[0] > 0 and abs(c[3] / c[0] - 1) < 1e-12
+    sp = sim.species[0]
+    back = sp.u0 < 0
+    assert back.sum() == int(round(c[3] / sp.w[0]))
+    # every secondary leaves the -z face along -z, outside the conductor
+    assert np.allclose(sp.u1[back], 0) and np.all(sp.z[back] < 0.0095 + 1e-12)
+
+
+def test_ion_gamma_and_species_choice():
+    m = _beam(see=dict(see_electron="off", see_ion_gamma="2.5", see_species="sec"))
+    m["species"] = [{"name": "i", "preset": "H+"}, {"name": "sec", "preset": "electron"}]
+    v = math.sqrt(2 * 500 * C.e / C.SPECIES_PRESETS["H+"][1])
+    m["loaders"][0].update(species="i", drift=[repr(v), "0", "0"])
+    m["simulation"]["dt"] = repr(0.1 * 1e-2 / v)
+    sim = _sim(m)
+    for _ in range(3):
+        sim.step()
+    c = sim.see.counts[0]
+    assert abs(c[5] / c[4] - 2.5) < 0.05
+    assert sim.sp_by_name["sec"].n > 0
+
+
+def test_dielectric_keeps_net_charge_only():
+    """gamma = 1 from a charged dielectric: each incident electron's charge leaves with its secondary."""
+    diel = {"name": "d", "shape": "rectangle", "z0": "0.0095", "z1": "0.0100", "y0": "0", "y1": "0.01",
+            "material": "dielectric", "eps_r": "4", "collect_charge": True}
+    q = []
+    for gamma in ("0", "1"):
+        d = dict(diel, see_enabled=gamma != "0", see_electron="constant", see_const_true=gamma,
+                 see_emission_law="normal", see_true_T="1")
+        m = _beam("2D-ZY", see=dict(see_electron="off"), objects=[d])
+        sim = _sim(m)
+        for _ in range(3):
+            sim.step()
+        q.append(sim.static_rhs.sum())
+    assert q[0] < 0
+    assert abs(q[1]) < 1e-9 * abs(q[0])
+
+
+def test_em_charge_conservation_with_see():
+    """Secondaries deposit their current from the wall, so Gauss's law stays satisfied in EM runs."""
+    m = M.new_model("2D-ZY", "electromagnetic")
+    m["domain"].update(z_min="0", z_max="0.01", nz="16", y_min="0", y_max="0.01", ny="16")
+    m["boundaries"]["z_max"].update(see_enabled=True, see_electron="constant", see_const_true="1.5",
+                                    see_true_T="5")
+    m["species"] = [{"name": "e", "preset": "electron"}]
+    m["loaders"] = [{"name": "p", "species": "e", "z0": "0.006", "z1": "0.0099", "y0": "0.002", "y1": "0.008",
+                     "density": "1e14", "ppc": "4", "temperature": "50", "drift": ["2e7", "0", "0"]}]
+    m["simulation"]["n_steps"] = "30"
+    sim = _sim(m)
+    g, y = sim.grid, sim.yee
+
+    def resid():
+        Qn, _ = sim._deposit_charge()
+        rho = Qn / g.node_volume
+        div = ((y.E0[1:, 1:-1] - y.E0[:-1, 1:-1]) / g.dz + (y.E1[1:-1, 1:] - y.E1[1:-1, :-1]) / g.dy)
+        return rho[1:-1, 1:-1] / C.eps0 - div, div
+    r0, _ = resid()
+    for _ in range(30):
+        sim.step()
+    assert sim.see.counts[0][3] > 0
+    r1, d = resid()
+    assert np.abs(r1 - r0).max() < 1e-9 * np.abs(d).max()
+
+
+def test_local_mesh_object_see():
+    m = M.new_model("2D-ZY")
+    m["domain"].update(z_min="0", z_max="1", nz="8", y_min="0", y_max="1", ny="8")
+    m["mesh_refinements"] = [dict(axis="local 2D", region_shape="rectangle", z0="0", z1="1", y0="0.3", y1="0.7",
+                                  size="0.05", growth="1.2", buffer="0.02")]
+    for side in ("y_min", "y_max"):
+        m["boundaries"][side].update(field="neumann", particles="reflect")
+    m["objects"] = [{"name": "t", "shape": "rectangle", "z0": "0.75", "z1": "0.875", "y0": "0.375", "y1": "0.625",
+                     "material": "conductor", "voltage": "0", "see_enabled": True, "see_electron": "constant",
+                     "see_const_true": "1", "see_emission_law": "normal", "see_true_T": "1"}]
+    m["species"] = [{"name": "e", "preset": "electron"}]
+    v = math.sqrt(2 * 100 * C.e / C.me)
+    m["loaders"] = [{"name": "b", "species": "e", "z0": "0.6", "z1": "0.7", "y0": "0.45", "y1": "0.55",
+                     "density": "1", "ppc": "8", "temperature": "0", "drift": [repr(v), "0", "0"]}]
+    m["simulation"].update(dt=repr(0.04 / v), relativistic=False)
+    m["parallel"].update(mode="serial", threads=1)
+    sim = _sim(m)
+    for _ in range(6):
+        sim.step()
+    c = sim.see.counts[0]
+    assert c[0] > 0 and abs(c[3] - c[0]) < 1e-12 * c[0]
+    sp = sim.species[0]
+    back = sp.u0 < 0
+    assert back.any()
+    assert np.all(sp.z[back] < 0.75) and np.allclose(sp.u1[back], 0, atol=1e-6 * v)
+
+
+def test_model_validation_rejects_bad_settings():
+    m = _beam(see=dict(see_species="missing"))
+    with pytest.raises(ValueError, match="does not exist"):
+        _sim(m)
+    m = _beam(see=dict(see_electron="constant", see_const_elastic="0.8", see_const_inelastic="0.5"))
+    sim = _sim(m)
+    with pytest.raises(ValueError, match="exceed 1"):
+        for _ in range(3):
+            sim.step()

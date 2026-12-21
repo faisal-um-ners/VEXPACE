@@ -375,7 +375,12 @@ class BoundaryPanel(QWidget):
             lay.addWidget(g)
             self.forms.append(f)
         ex = QLabel(explain_html(S.BOUNDARY, {"field": "conductor"})
-                    + "<p><b>Absorbing layer cells</b> (absorbing sides only): " + S.BOUNDARY[-1].help + "</p>")
+                    + "<p><b>Absorbing layer cells</b> (absorbing sides only): "
+                    + next(f for f in S.BOUNDARY if f.name == "absorber_cells").help + "</p>"
+                    + "<p><b>Secondary electron emission</b> (absorbing sides and objects): electrons and ions "
+                      "striking the surface release secondaries - elastic reflection, inelastic backscattering and "
+                      "true secondaries with the Vaughan yield, as in EDIPIC, and ion-induced emission with a "
+                      "constant yield gamma. The settings appear when it is switched on; see docs/SEE.md.</p>")
         ex.setWordWrap(True)
         ex.setTextFormat(Qt.RichText)
         ex.setStyleSheet("font-size: 11px; padding-top: 6px;")

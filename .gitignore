@@ -19,3 +19,6 @@ benchmarks/work/
 Thumbs.db
 .idea/
 .vscode/
+
+# EDIPIC runs for the SEE benchmarks (EDIPIC is not part of VEXPACE)
+benchmarks/edipic_compare/work/
