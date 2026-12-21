@@ -137,7 +137,7 @@ while in vacuum I_anode stays at 0:
 
 VEXPACE vs WarpX:
 
-<p align="center"><img src="benchmarks/warpx_crossed_field_2d/results/cmp_currents.png" alt="Crossed-field diode currents: VEXPACE vs WarpX" width="640"></p>
+<p align="center"><img src="benchmarks/warpx_crossed_field_2d/results/cmp_overview.png" alt="Crossed-field diode in vacuum: currents and phase space, VEXPACE vs WarpX" width="100%"></p>
 
 | Window | Cathode return current / emitted, VEXPACE | WarpX | Macro-electrons, VEXPACE | WarpX |
 |---|---|---|---|---|
@@ -152,7 +152,7 @@ develop the same m = 1 spoke along the E × B direction.
 With argon at 100 mTorr (electron elastic, excitation, ionization; Ar⁺ isotropic and backscatter; the same
 cross-section tables in both codes), run to 40 ns:
 
-<p align="center"><img src="benchmarks/warpx_crossed_field_2d/results_gas/cmp_gas_currents.png" alt="Crossed-field diode with 100 mTorr argon: VEXPACE vs WarpX" width="640"></p>
+<p align="center"><img src="benchmarks/warpx_crossed_field_2d/results_gas/cmp_gas_overview.png" alt="Crossed-field diode with 100 mTorr argon: currents and phase space, VEXPACE vs WarpX" width="100%"></p>
 
 | Window | Anode current / emitted, VEXPACE | WarpX | Electrons, VEXPACE | WarpX | Ar⁺ ions, VEXPACE | WarpX |
 |---|---|---|---|---|---|---|

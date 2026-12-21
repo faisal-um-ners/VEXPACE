@@ -63,9 +63,7 @@ that the flow is turbulent and the two runs agree statistically (the instability
 noise, and the codes use different random-number generators, so individual cycles cannot coincide).
 The phase-space ring, its breakup at 10-20 ns and the final filled hub are the same in both codes.
 
-![currents](results/cmp_currents.png)
-
-![phase space](results/cmp_phase.png)
+![currents and phase space](results/cmp_overview.png)
 
 ![E along the periodic direction](results/cmp_Ey.png)
 
@@ -95,8 +93,6 @@ macro-particle counts, averaged over each window:
 The cathode current falls to nearly zero after 7 ns in both codes (|I_cathode| / I_emit < 0.002), and the
 transient before it (the first cyclotron returns, 0–7 ns) is the same curve in both.
 
-![currents, gas](results_gas/cmp_gas_currents.png)
-
-![phase space, gas](results_gas/cmp_gas_phase.png)
+![currents and phase space, gas](results_gas/cmp_gas_overview.png)
 
 Wall time to 40 ns on an Apple-silicon Mac: VEXPACE about 1.4 h (5 threads), WarpX about 1.9 h (8 threads).
