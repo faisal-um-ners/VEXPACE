@@ -88,6 +88,36 @@ def crossed_field_gas_diode_mcc_1d():
     out(m, "crossed_field_gas_diode_mcc_1d.pic.json")
 
 
+def crossed_field_gas_diode_mcc_zy():
+    m = new_model("2D-ZY", "electrostatic_mcc",
+                  "Gas-filled crossed-field diode above the Hull field, PIC-MCC (2D ZY)")
+    m["description"] = ("2D-ZY version of crossed_field_gas_diode_mcc_1d: cathode z = 0, anode z = d, "
+                        "periodic along y (width Ly), B = Bratio B_H along x (out of the plane, parallel to "
+                        "the electrodes), argon at pressure p. The E x B drift is along y, so electrons drift "
+                        "across the periodic direction and the y-dependent (diocotron-type) structure of the "
+                        "trapped electron layer can develop. Without gas no electron reaches the anode; "
+                        "collisions break the insulation. Sweep p or Bratio.")
+    m["parameters"] = {"V0": "100", "d": "1e-3", "Ly": "0.5e-3", "Bratio": "1.2", "BH": "sqrt(2*me*e*V0)/(e*d)",
+                       "J0": "1e21*e"}
+    m["domain"].update(z_min="0", z_max="d", nz="100", y_min="0", y_max="Ly", ny="50")
+    gap(m, "0", "d", "0", "Ly")
+    bset(m, "z_min", field="conductor", voltage="0", name="cathode")
+    bset(m, "z_max", field="conductor", voltage="V0", name="anode")
+    for s_ in ("y_min", "y_max"):
+        bset(m, s_, field="periodic", particles="periodic")
+    species(m)
+    m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0", "y0": "0",
+                      "z1": "0", "y1": "Ly", "current_density": "J0", "energy": "0", "temperature": "0.1",
+                      "velocity_distribution": "maxwellian", "particles_per_cell": "4"}]
+    # 2D-ZY vector order is (z, y, x): B along x, out of the plane
+    m["external_fields"] = [{"name": "B", "type": "uniform", "B": ["0", "0", "Bratio*BH"]}]
+    gas(m, p="100")
+    m["simulation"].update(t_end="100e-9", dt="2e-12", relativistic=False)
+    m["diagnostics"].update(history_every="50", field_every="2500", particle_every="2500")
+    m["sweep"].update(parameter="Bratio", values="[1.1, 1.2, 1.5, 2.0]", workers=2)
+    out(m, "crossed_field_gas_diode_mcc_zy.pic.json")
+
+
 def gas_diode_mcc_zy():
     m = new_model("2D-ZY", "electrostatic_mcc", "Argon-filled diode with a strip emitter, PIC-MCC (2D ZY)")
     m["description"] = DESC + " The emitter is a strip of width W; the side walls are open (Neumann, absorbing)."
@@ -154,6 +184,6 @@ def ccp_helium_turner_1d():
 
 
 if __name__ == "__main__":
-    for f in (gas_diode_mcc_1d, crossed_field_gas_diode_mcc_1d, gas_diode_mcc_zy, gas_diode_mcc_rz,
+    for f in (gas_diode_mcc_1d, crossed_field_gas_diode_mcc_1d, crossed_field_gas_diode_mcc_zy, gas_diode_mcc_zy, gas_diode_mcc_rz,
               ccp_helium_turner_1d):
         f()
