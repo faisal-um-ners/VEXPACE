@@ -128,6 +128,13 @@ z–v_z phase space of the electron hub, particle positions and the electrode cu
 
 <p align="center"><img src="docs/images/gui_crossed_field_live.png" alt="2D crossed-field diode in the VEXPACE live monitor at 10 ns" width="900"></p>
 
+The same diode with argon at 100 mTorr (`electrostatic_mcc`), also at 10 ns. Collisions break the
+magnetic insulation: electrons now reach the anode (I_anode ≈ −110 mA/m, more than the 80 mA/m emitted
+because ionization adds electrons), the cathode return current falls to zero and Ar⁺ ions fill the gap,
+while in vacuum I_anode stays at 0:
+
+<p align="center"><img src="docs/images/gui_crossed_field_live_100mtorr.png" alt="2D crossed-field diode with 100 mTorr argon in the VEXPACE live monitor at 10 ns" width="900"></p>
+
 VEXPACE vs WarpX:
 
 <p align="center"><img src="benchmarks/warpx_crossed_field_2d/results/cmp_currents.png" alt="Crossed-field diode currents: VEXPACE vs WarpX" width="640"></p>
