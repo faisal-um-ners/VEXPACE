@@ -8,6 +8,16 @@ functions, the FEM basis and the Yee-grid nodes all coincide.
 from __future__ import annotations
 
 import numpy as np
+from numba import njit, prange
+
+
+@njit(cache=True, nogil=True, parallel=True)
+def _uniform_logical(x, x0, dx):
+    """(x - x0) / dx element by element (same IEEE operations as the numpy expression)."""
+    out = np.empty(x.size)
+    for i in prange(x.size):
+        out[i] = (x[i] - x0) / dx
+    return out
 
 from ..geometry.shapes import Shape
 
@@ -86,6 +96,8 @@ class Grid:
     def _to_l(x, nodes, h, idx, uniform, x0, dx):
         x = np.asarray(x, float)
         if uniform:
+            if x.ndim == 1 and x.size > 4096:
+                return _uniform_logical(np.ascontiguousarray(x), float(x0), float(dx))
             return (x - x0) / dx
         out = np.interp(x, nodes, idx)
         lo, hi = x < nodes[0], x > nodes[-1]

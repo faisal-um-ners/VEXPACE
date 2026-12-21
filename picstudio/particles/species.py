@@ -2,10 +2,29 @@
 from __future__ import annotations
 
 import numpy as np
+from numba import njit
 
 from .. import constants as C
 
 _FIELDS = ("z", "y", "u0", "u1", "u2", "w")
+
+
+@njit(cache=True, nogil=True)
+def _compact(mask, n, a0, a1, a2, a3, a4, a5):
+    """Stable in-place compaction of the first n entries of six arrays: keep where mask is True.
+    Returns the number kept. Same order as numpy fancy indexing, without temporaries."""
+    k = 0
+    for i in range(n):
+        if mask[i]:
+            if k != i:
+                a0[k] = a0[i]
+                a1[k] = a1[i]
+                a2[k] = a2[i]
+                a3[k] = a3[i]
+                a4[k] = a4[i]
+                a5[k] = a5[i]
+            k += 1
+    return k
 
 
 class Species:
@@ -75,17 +94,14 @@ class Species:
     def keep(self, mask):
         """Keep particles where mask (length n) is True (stable compaction)."""
         n = self.n
-        if mask.all():
-            return
-        idx = np.nonzero(mask)[0]
-        k = len(idx)
-        for f in _FIELDS:
-            a = getattr(self, "_" + f)
-            a[:k] = a[:n][idx]
+        mask = np.ascontiguousarray(mask[:n], dtype=np.bool_)
         if self._diagnostic_arrays is not None:
+            if mask.all():
+                return
+            idx = np.nonzero(mask)[0]
             for a in self._diagnostic_arrays.values():
-                a[:k] = a[:n][idx]
-        self.n = k
+                a[:len(idx)] = a[:n][idx]
+        self.n = _compact(mask, n, self._z, self._y, self._u0, self._u1, self._u2, self._w)
 
     def enable_energy_tracking(self, rank=0, direct_rf=False):
         """Optional identities/work arrays; never consumes the simulation RNG."""

@@ -574,11 +574,11 @@ def esirkepov_2d(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY
 # ============================================================================
 #  Particle boundary conditions
 # ============================================================================
-@njit(cache=True, nogil=True)
+@njit(cache=True, nogil=True, parallel=True)
 def boundary_1d(z, u0, n, zmin, zmax, bc_lo, bc_hi, wrap, flag):
     """bc: 0 absorb, 1 reflect, 2 periodic.  flag: 0 keep, 1 z_min, 2 z_max."""
     L = zmax - zmin
-    for p in range(n):
+    for p in prange(n):
         f = 0
         zz = z[p]
         if zz < zmin:
@@ -604,14 +604,14 @@ def boundary_1d(z, u0, n, zmin, zmax, bc_lo, bc_hi, wrap, flag):
         flag[p] = f
 
 
-@njit(cache=True, nogil=True)
+@njit(cache=True, nogil=True, parallel=True)
 def boundary_2d(z, y, u0, u1, n, zmin, zmax, ymin, ymax, bc, wrap, cell_obj, dz, dy, nz, ny,
                 has_obj, flag):
     """bc[4] for (z_min, z_max, y_min, y_max): 0 absorb, 1 reflect, 2 periodic, 3 axis.
     flag: 0 keep, 1..4 boundary side, 10+k absorbed by object k."""
     Lz = zmax - zmin
     Ly = ymax - ymin
-    for p in range(n):
+    for p in prange(n):
         f = 0
         zz = z[p]
         if zz < zmin:
