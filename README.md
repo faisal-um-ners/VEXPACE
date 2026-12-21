@@ -123,6 +123,13 @@ particles to the code before PIC-MCC was added.
 VEXPACE 2D-ZY and in WarpX 2D with the same setup; a 100 mTorr argon (MCC) case is in the same benchmark
 ([benchmark](benchmarks/warpx_crossed_field_2d/README.md)):
 
+The live monitor of the VEXPACE run at 10 ns: E_y along the periodic direction (the spoke forming),
+z–v_z phase space of the electron hub, particle positions and the electrode currents:
+
+<p align="center"><img src="docs/images/gui_crossed_field_live.png" alt="2D crossed-field diode in the VEXPACE live monitor at 10 ns" width="900"></p>
+
+VEXPACE vs WarpX:
+
 <p align="center"><img src="benchmarks/warpx_crossed_field_2d/results/cmp_currents.png" alt="Crossed-field diode currents: VEXPACE vs WarpX" width="640"></p>
 
 | Window | Cathode return current / emitted, VEXPACE | WarpX | Macro-electrons, VEXPACE | WarpX |

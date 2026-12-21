@@ -1,7 +1,7 @@
 {
  "version": 1,
- "name": "Gas-filled crossed-field diode above the Hull field, PIC-MCC (2D ZY)",
- "description": "2D-ZY version of crossed_field_gas_diode_mcc_1d: cathode z = 0, anode z = d, periodic along y (width Ly), B = Bratio B_H along x (out of the plane, parallel to the electrodes), argon at pressure p. The E x B drift is along y, so electrons drift across the periodic direction and the y-dependent (diocotron-type) structure of the trapped electron layer can develop. Without gas no electron reaches the anode; collisions break the insulation. Sweep p or Bratio.",
+ "name": "Crossed-field diode, vacuum (2D ZY)",
+ "description": "Magnetically insulated planar diode, 2D-ZY: cathode z = 0, anode z = d = 1 mm at 100 V, periodic along y (Ly = 0.5 mm), B = 1.2 B_H along x (out of the plane). 0.1 eV Maxwellian-flux emission, J = 1e21 e A/m^2. No electron reaches the anode; the laminar hub breaks up into an m = 1 spoke along the E x B drift. Benchmark against WarpX: benchmarks/warpx_crossed_field_2d.",
  "parameters": {
   "V0": "100",
   "d": "1e-3",
@@ -126,10 +126,6 @@
    "name": "electrons",
    "preset": "electron",
    "motion": "full"
-  },
-  {
-   "name": "Ar+",
-   "preset": "Ar+"
   }
  ],
  "loaders": [],
