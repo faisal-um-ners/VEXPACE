@@ -80,4 +80,23 @@ reach 17 M macro-particles by 40 ns.
 VEXPACE live monitor at 10 ns with 100 mTorr argon: electrons reach the anode (I_anode about −110 mA/m,
 ionization adds to the 80 mA/m emitted), while in vacuum I_anode stays at 0.
 
-![VEXPACE live monitor at 10 ns, Ar 100 mTorr](../../docs/images/gui_crossed_field_live_100mtorr.png) Results are added when the WarpX run is complete.
+![VEXPACE live monitor at 10 ns, Ar 100 mTorr](../../docs/images/gui_crossed_field_live_100mtorr.png)
+
+Anode current (net, normalized by the emitted current; above 1 because ionization adds electrons) and
+macro-particle counts, averaged over each window:
+
+| Window | Anode current / emitted, VEXPACE | WarpX | Electrons, VEXPACE | WarpX | Ar⁺ ions, VEXPACE | WarpX |
+|---|---|---|---|---|---|---|
+| 0–10 ns | 1.038 | 1.049 | 1.10 M | 1.11 M | 0.98 M | 0.99 M |
+| 10–20 ns | 1.426 | 1.427 | 1.46 M | 1.46 M | 4.07 M | 4.08 M |
+| 20–30 ns | 1.508 | 1.509 | 1.67 M | 1.67 M | 8.03 M | 8.06 M |
+| 30–40 ns | 1.558 | 1.560 | 2.21 M | 2.22 M | 12.9 M | 13.0 M |
+
+The cathode current falls to nearly zero after 7 ns in both codes (|I_cathode| / I_emit < 0.002), and the
+transient before it (the first cyclotron returns, 0–7 ns) is the same curve in both.
+
+![currents, gas](results_gas/cmp_gas_currents.png)
+
+![phase space, gas](results_gas/cmp_gas_phase.png)
+
+Wall time to 40 ns on an Apple-silicon Mac: VEXPACE about 1.4 h (5 threads), WarpX about 1.9 h (8 threads).
