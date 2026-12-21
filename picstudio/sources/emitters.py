@@ -480,7 +480,14 @@ class Emitter:
         disp_n = np.maximum(un * tau + 0.5 * a * tau ** 2, 0.0) + self.eps
         birth = base + self.eps * nv
         pos = base + disp_n[:, None] * nv + (ut * tau)[:, None] * tv
-        u_half = un + a * (tau - 0.5 * dt)
+        # Normal velocity at the half step: chosen so that the leapfrog invariant u(-dt/2) u(+dt/2) equals
+        # v(tau)^2.  With the plain extrapolation v(tau) - a dt/2 the discrete orbit carries
+        # (1/8) m (a dt)^2 less normal energy than the emitted particle, so a slow particle that comes back
+        # (crossed fields, retarding gaps) turns around just above the surface instead of reaching it and
+        # stays trapped.
+        v_now = un + a * tau
+        h = 0.5 * a * dt
+        u_half = -h + np.where(v_now < 0.0, -1.0, 1.0) * np.sqrt(v_now ** 2 + h ** 2)
         u0 = u_half * nv[:, 0] + ut * tv[:, 0]
         u1 = u_half * nv[:, 1] + ut * tv[:, 1]
         if g.rz:
