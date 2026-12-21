@@ -110,7 +110,10 @@ def convert(src, out, gas, M_amu, emax=1000.0):
     return info
 
 
-def convert_ions(src, out):
+def convert_ions(src, out, energy="cm"):
+    """energy: 'cm' if the file is tabulated in centre-of-mass energy, 'lab' for the ion's laboratory
+    energy with the gas at rest (most LXCat ion data); lab energies are converted with E_cm = E_lab / 2,
+    which holds for an ion of the gas's own mass (Ar+ on Ar, N2+ on N2, ...)."""
     bl = parse(src)
     res = {}
     for b in bl:
@@ -122,24 +125,28 @@ def convert_ions(src, out):
     notes = {}
     for key, fn in (("iso", "ion_scattering.dat"), ("bs", "ion_back_scatter.dat")):
         d = res[key][0]["data"]
-        _write(os.path.join(out, fn), d[:, 0], d[:, 1])
+        _write(os.path.join(out, fn), d[:, 0] * (0.5 if energy == "lab" else 1.0), d[:, 1])
         notes[fn] = res[key][0]["process"] or res[key][0]["species"]
     return notes
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("src")
-    ap.add_argument("out")
-    ap.add_argument("gas")
-    ap.add_argument("M_amu", type=float)
-    ap.add_argument("--ions")
-    ap.add_argument("--source", default="")
+    ap = argparse.ArgumentParser(description="Convert an LXCat download into a VEXPACE gas folder.")
+    ap.add_argument("src", help="LXCat electron cross-section file (.txt)")
+    ap.add_argument("out", help="gas folder to write, e.g. ~/.vexpace/gases/Xe")
+    ap.add_argument("gas", help="gas name written to gas.json")
+    ap.add_argument("M_amu", type=float, help="neutral mass in amu")
+    ap.add_argument("--ions", help="LXCat ion-neutral file (isotropic + backscatter / charge-transfer blocks)")
+    ap.add_argument("--ion-energy", choices=("cm", "lab"), default="cm",
+                    help="energy axis of the ion file: centre-of-mass (default) or ion laboratory energy")
+    ap.add_argument("--source", default="", help="text stored in gas.json, e.g. the database and date")
     a = ap.parse_args()
+    a.out = os.path.expanduser(a.out)
+    os.makedirs(a.out, exist_ok=True)
     info = convert(a.src, a.out, a.gas, a.M_amu)
     info["source"] = a.source
     if a.ions:
-        info["ion_files"] = convert_ions(a.ions, a.out)
+        info["ion_files"] = convert_ions(a.ions, a.out, a.ion_energy)
     json.dump(info, open(os.path.join(a.out, "gas.json"), "w"), indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != "excitations"}, indent=1))
     print(len(info["excitations"]), "excitation channels:",

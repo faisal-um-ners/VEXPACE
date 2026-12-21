@@ -47,6 +47,34 @@ def test_gas_tables():
         assert d.sigma("elastic", 10.0) > 1e-21
 
 
+def test_gas_library_discovery():
+    import shutil
+    import tempfile
+    from picstudio.mcc import available_gases, check_gas_folder
+    from picstudio.mcc import gas as G
+    assert list(available_gases())[:4] == list(BUILTIN_GASES)
+    lib = tempfile.mkdtemp()
+    old = os.environ.get(G.GAS_PATH_ENV)
+    try:
+        shutil.copytree(gas_dir("Ar"), os.path.join(lib, "MyGas"))
+        shutil.copytree(gas_dir("He"), os.path.join(lib, "Ar"))      # cannot shadow a built-in gas
+        os.makedirs(os.path.join(lib, "broken"))
+        shutil.copy(os.path.join(gas_dir("Ar"), "gas.json"), os.path.join(lib, "broken"))
+        os.environ[G.GAS_PATH_ENV] = lib
+        gases = available_gases()
+        assert gases["MyGas"] == os.path.join(os.path.abspath(lib), "MyGas")
+        assert gases["Ar"] == os.path.join(G.GAS_ROOT, "Ar")
+        assert "broken" not in gases
+        assert gas_dir("MyGas") == gases["MyGas"] and check_gas_folder(gases["MyGas"]) == []
+        assert any("electron_scattering.dat" in p for p in check_gas_folder(os.path.join(lib, "broken")))
+    finally:
+        if old is None:
+            os.environ.pop(G.GAS_PATH_ENV, None)
+        else:
+            os.environ[G.GAS_PATH_ENV] = old
+        shutil.rmtree(lib)
+
+
 def test_solver_choice_and_validation():
     from picstudio.model import schema as S
     assert S.SOLVERS == ("electrostatic", "electrostatic_mcc", "electromagnetic")

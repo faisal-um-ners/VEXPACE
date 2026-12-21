@@ -16,6 +16,10 @@
 - Faster particle removal, coordinate conversion, boundary checks and MCC speed search (compiled and
   parallel loops); results are bit-for-bit unchanged.
 - New benchmark `benchmarks/warpx_crossed_field_2d/`: 2D crossed-field diode, VEXPACE vs WarpX.
+- MCC gases are found automatically: every gas folder in `picstudio/mcc/gases/`, `$VEXPACE_GAS_PATH` and
+  `~/.vexpace/gases/` appears in the background-gas list. `python -m picstudio.mcc` lists them and
+  `--check FOLDER` checks a new one. The LXCat converter takes `--ion-energy lab`. How to add a gas:
+  `picstudio/mcc/gases/README.md`.
 
 # VEXPACE 1.3.0
 

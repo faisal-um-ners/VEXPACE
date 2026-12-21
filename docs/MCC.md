@@ -44,7 +44,7 @@ the crossed-field gas-diode study; the Ar tables are WarpX's.
 
 | Setting | Meaning |
 |---|---|
-| MCC: background gas | Ar, He, Ne, N2 (built in, see `picstudio/mcc/gases/README.md`) or custom |
+| MCC: background gas | every installed gas: built-in Ar, He, Ne, N2 and the folders in `~/.vexpace/gases/` or `$VEXPACE_GAS_PATH` (see `picstudio/mcc/gases/README.md`, "Adding a gas"); or custom |
 | MCC: custom gas folder | folder with `gas.json` and the tables (relative to the project file) |
 | MCC: gas pressure, unit | p in mTorr, Torr, Pa or mbar |
 | MCC: gas temperature | T in K (neutral density and the ions' thermal partners) |
