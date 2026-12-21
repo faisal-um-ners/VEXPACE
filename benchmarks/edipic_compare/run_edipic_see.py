@@ -34,13 +34,14 @@ YIELD = dict(E0=12.5, Emax=300.0, dmax=2.0, ks=1.0, el_E0=2.0, el_Em=10.0, el_r=
 # sheath problem
 SHEATH = dict(n=1e16, Te=20.0, Ti=2.0, L=0.02, amu=1.0, ppc=200, t_ns=300.0, T_see=1.0,
               gammas=(0.0, 0.5, 0.75, 0.9), probes_mm=(1.0, 5.0, 10.0, 15.0, 18.0, 19.0),
-              snaps_ns=(100.0, 200.0, 300.0), avg_steps=500)
+              snaps_ns=(100.0, 200.0, 300.0), avg_steps=500,
+              seeds=(123456, 234567, 345678, 456789, 567891, 678912, 789123, 891234))   # EDIPIC's example seed first
 
 
-def _common(t_ns, extra_initial=()):
+def _common(t_ns, extra_initial=(), seed=123456):
     s = SHEATH
     return {
-        "ssc_initial.dat": [("Left wall potential is fixed", 1), ("Plasma layer width", s["L"]),
+        "ssc_initial.dat": [("Left wall potential is fixed", 1), ("Seed for random numbers generator", seed), ("Plasma layer width", s["L"]),
                             ("Ion mass (a.m.u.", s["amu"]), ("Ion temperature (eV)", s["Ti"]),
                             ("Plasma density (m^-3)", s["n"]), ("Electron temperature (eV)", s["Te"]),
                             ("Number of macroparticles per cell", s["ppc"]),
@@ -112,33 +113,53 @@ def yields(src, exe):
     print("EDIPIC yield table:", d.shape)
 
 
-def sheath(src, exe):
+def _sheath_case(src, exe, g, seed):
     s = SHEATH
-    out = {"params": s, "cases": {}}
-    for g in s["gammas"]:
-        run_dir = os.path.join(WORK, f"sheath_g{g:.2f}")
-        st = _common(s["t_ns"])
+    run_dir = os.path.join(WORK, f"sheath_g{g:.2f}" + ("" if seed == s["seeds"][0] else f"_s{seed}"))
+    log = os.path.join(run_dir, "out.txt")
+    if os.environ.get("EDIPIC_REUSE") and os.path.exists(log) and "Job finished" in open(log).read():
+        info = E.parse_log(log)            # finished earlier with the same settings
+    else:
+        st = _common(s["t_ns"], seed=seed)
         st["ssc_secondary.dat"] = _see_settings(g, true_model=1 if g > 0 else 0)
         st["ssc_diagnostics.dat"] = _diagnostics(s["avg_steps"], s["probes_mm"], s["snaps_ns"])
         E.prepare(run_dir, src, exe, st)
         _write_probes_and_snaps(os.path.join(run_dir, "ssc_diagnostics.dat"), s["probes_mm"], s["snaps_ns"])
         info = E.run(run_dir, nproc=int(os.environ.get("EDIPIC_NP", "2")))
-        F = np.loadtxt(os.path.join(run_dir, "dim_F_vst.dat"))
-        W = np.loadtxt(os.path.join(run_dir, "dim_n_rightwall_vst.dat"))
-        Y = np.loadtxt(os.path.join(run_dir, "dim_gamma_right_vst.dat"))
-        EE = np.loadtxt(os.path.join(run_dir, "dim_avgenergy_rightemit_vst.dat"))
-        snaps = sorted(f for f in os.listdir(run_dir) if f.endswith("_all_vsx.dat"))
-        prof = [E.read_snapshot(os.path.join(run_dir, f))[:, :5].tolist() for f in snaps]
-        out["cases"][f"{g:.2f}"] = {
-            "info": info,
-            "t_ns": F[:, 0].tolist(), "phi_probes": F[:, 1:].tolist(),
-            "wall_t_ns": W[:, 0].tolist(), "rate_e": W[:, 1].tolist(), "rate_i": W[:, 2].tolist(),
-            "rate_emit": W[:, 3].tolist(),
-            "yield_t_ns": Y[:, 0].tolist(), "yield_e": Y[:, 1].tolist(),
-            "emit_energy_eV": EE[:, 1].tolist(),
-            "profiles": prof, "profile_files": snaps,
-        }
-        print(f"gamma = {g}: {info}")
+    F = np.loadtxt(os.path.join(run_dir, "dim_F_vst.dat"))
+    W = np.loadtxt(os.path.join(run_dir, "dim_n_rightwall_vst.dat"))
+    Y = np.loadtxt(os.path.join(run_dir, "dim_gamma_right_vst.dat"))
+    EE = np.loadtxt(os.path.join(run_dir, "dim_avgenergy_rightemit_vst.dat"))
+    snaps = sorted(f for f in os.listdir(run_dir) if f.endswith("_all_vsx.dat"))
+    prof = [E.read_snapshot(os.path.join(run_dir, f))[:, :5].tolist() for f in snaps]
+    print(f"gamma = {g}, seed = {seed}: {info}", flush=True)
+    return {
+        "info": info,
+        "t_ns": F[:, 0].tolist(), "phi_probes": F[:, 1:].tolist(),
+        "wall_t_ns": W[:, 0].tolist(), "rate_e": W[:, 1].tolist(), "rate_i": W[:, 2].tolist(),
+        "rate_emit": W[:, 3].tolist(),
+        "yield_t_ns": Y[:, 0].tolist(), "yield_e": Y[:, 1].tolist(),
+        "emit_energy_eV": EE[:, 1].tolist(),
+        "profiles": prof, "profile_files": snaps,
+    }
+
+
+def sheath(src, exe):
+    """One run per (gamma, seed); the first seed's run is kept whole (plots), the others add their
+    probe and wall-flux time series under "seeds" so that bench_see compares ensemble averages."""
+    from concurrent.futures import ThreadPoolExecutor
+    s = SHEATH
+    jobs = [(g, seed) for g in s["gammas"] for seed in s["seeds"]]
+    par = int(os.environ.get("EDIPIC_JOBS", "1"))
+    with ThreadPoolExecutor(par) as ex:
+        res = dict(zip(jobs, ex.map(lambda j: _sheath_case(src, exe, *j), jobs)))
+    out = {"params": s, "cases": {}}
+    for g in s["gammas"]:
+        case = res[(g, s["seeds"][0])]
+        case["seeds"] = {str(seed): {k: res[(g, seed)][k] for k in
+                                     ("t_ns", "phi_probes", "wall_t_ns", "rate_e", "rate_i", "rate_emit")}
+                         for seed in s["seeds"]}
+        out["cases"][f"{g:.2f}"] = case
     os.makedirs(REF, exist_ok=True)
     with open(os.path.join(REF, "edipic_see_sheath.json"), "w") as fh:
         json.dump(out, fh)

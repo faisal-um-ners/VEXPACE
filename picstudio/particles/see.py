@@ -20,6 +20,16 @@ Electron-induced emission has three channels, as in the bounded-plasma code EDIP
     r_i              = f_i delta_V
     delta            = (1 - f_e,high - f_i) delta_V
 
+``vaughan_1993`` is the revised formula (Vaughan, IEEE TED 40, 830, 1993) as used in coaxial
+multipactor studies (e.g. Iqbal, Mashrafi & Zhang, Phys. Plasmas 33, 123508, 2026); true
+secondaries only, with E_0 the threshold energy::
+
+    E_max(theta)     = E_max (1 + k_s theta^2 / (2 pi)),  delta_max(theta) as above
+    w                = (E - E_0) / (E_max(theta) - E_0)
+    delta            = delta_max(theta) (w exp(1 - w))^0.56     for 0 < w < 1
+                       delta_max(theta) (w exp(1 - w))^0.25     for 1 <= w < 3.6
+                       1.125 delta_max(theta) w^-0.35           for w >= 3.6
+
 The low-energy elastic peak rises linearly from the threshold E_e0, peaks with r_max at
 E_e,max and decays over the half-width dE_e.  ``constant`` gives each channel a constant
 coefficient between E_min and E_max.
@@ -30,12 +40,19 @@ Sampling (per incident macro-particle, which keeps its weight): a random number 
 elastic or inelastic return; otherwise true secondaries are emitted with probability delta
 (total yield <= 1) or, when the total yield exceeds 1, the remaining fraction emits
 delta / (1 - r_e - r_i) electrons on average (integer part plus a random fraction).
-The mean yields equal the coefficients exactly in either case.
+The mean yields equal the coefficients exactly in either case.  With ``weighted`` sampling
+each incident macro-particle instead returns exactly one macro-particle, of a channel picked
+with probability proportional to its coefficient and with its weight multiplied by the total
+yield (the weighted-sheet method of multipactor Monte Carlo models; the particle number stays
+constant while the physical number grows or decays).
 
 Emission law of returned and secondary electrons:
 * ``lambertian``: cosine law per solid angle (sin theta = sqrt(R)); true secondaries
   have the flux-Maxwellian spectrum E exp(-E/T) (a half-Maxwellian emitted at temperature T);
 * ``edipic``: EDIPIC 1D's choice, sin theta = R and spectrum sqrt(E) exp(-E/T);
+* ``planar_cosine``: the emission angle from the normal has density cos(theta) in the plane of
+  the normal and the out-of-plane direction (in RZ: the azimuthal direction), i.e. sin theta
+  uniform in [-1, 1], with the spectrum E exp(-E/T) (Iqbal et al. 2026, eqs. 6-7);
 * ``normal``: along the surface normal with the single energy T (the cold-emission model of
   multipactor theory: Hatch & Williams 1954, Vaughan 1988, Kishek et al. 1998).
 """
@@ -67,6 +84,19 @@ def vaughan(E, theta, delta_max, E_max, E_0, ks):
     return np.where(E > E_0, out, 0.0)
 
 
+def vaughan_1993(E, theta, delta_max, E_max, E_0, ks):
+    """Revised Vaughan (1993) yield with threshold E_0 and the high-energy tail (arrays)."""
+    E = np.asarray(E, float)
+    theta = np.asarray(theta, float)
+    Em = E_max * (1.0 + ks * theta ** 2 / (2.0 * math.pi))
+    dm = delta_max * (1.0 + ks * theta ** 2 / (2.0 * math.pi))
+    w = np.maximum((E - E_0) / np.maximum(Em - E_0, 1e-30), 1e-300)
+    k = np.where(w < 1.0, 0.56, 0.25)
+    mid = dm * np.power(w * np.exp(1.0 - w), k)
+    out = np.where(w < 3.6, mid, 1.125 * dm * np.power(w, -0.35))
+    return np.where(E > E_0, out, 0.0)
+
+
 def elastic_peak(E, E_e0, E_em, r_max, dE):
     """Low-energy elastic reflection peak (zero below E_e0, maximum r_max at E_em)."""
     E = np.asarray(E, float)
@@ -82,13 +112,16 @@ class SurfaceSEE:
         self.name = name
         num = lambda k, d: float(ev.num(cfg.get(k, d)))  # noqa: E731
         self.electron = str(cfg.get("see_electron", "vaughan"))
-        if self.electron not in ("off", "constant", "vaughan"):
+        if self.electron not in ("off", "constant", "vaughan", "vaughan_1993"):
             raise ValueError(f"{name}: unknown electron-induced SEE model {self.electron!r}")
         self.species = str(cfg.get("see_species", "") or "").strip()
         self.law = str(cfg.get("see_emission_law", "lambertian"))
-        if self.law not in ("lambertian", "edipic", "normal"):
+        if self.law not in ("lambertian", "edipic", "normal", "planar_cosine"):
             raise ValueError(f"{name}: unknown SEE emission law {self.law!r}")
         self.specular = str(cfg.get("see_elastic_type", "diffuse")) == "specular"
+        self.sampling = str(cfg.get("see_sampling", "split"))
+        if self.sampling not in ("split", "weighted"):
+            raise ValueError(f"{name}: unknown SEE sampling {self.sampling!r}")
         self.T = num("see_true_T", "2")
         # constant model
         self.c_true = num("see_const_true", "0.3")
@@ -116,7 +149,7 @@ class SurfaceSEE:
                 raise ValueError(f"{name}: SEE {key} must be positive")
         if self.gamma < 0:
             raise ValueError(f"{name}: ion-induced yield gamma must be >= 0")
-        if self.electron == "vaughan" and not (self.Emax > self.E0 >= 0 and self.dmax >= 0):
+        if self.electron in ("vaughan", "vaughan_1993") and not (self.Emax > self.E0 >= 0 and self.dmax >= 0):
             raise ValueError(f"{name}: Vaughan SEE needs E_max > E_0 >= 0 and delta_max >= 0")
         if self.electron == "vaughan" and not (self.el_Em > self.el_E0):
             raise ValueError(f"{name}: elastic peak energy must exceed the elastic threshold")
@@ -131,6 +164,8 @@ class SurfaceSEE:
         if self.electron == "constant":
             on = (E > self.c_Emin) & (E <= self.c_Emax)
             return (np.where(on, self.c_el, 0.0), np.where(on, self.c_in, 0.0), np.where(on, self.c_true, 0.0))
+        if self.electron == "vaughan_1993":
+            return z, z, vaughan_1993(E, theta, self.dmax, self.Emax, self.E0, self.ks)
         dv = vaughan(E, theta, self.dmax, self.Emax, self.E0, self.ks)
         re = elastic_peak(E, self.el_E0, self.el_Em, self.el_r, self.el_dE) + self.el_hi * dv
         ri = self.in_f * dv
@@ -309,14 +344,48 @@ class SecondaryEmission:
         r = rng.random(n)
         st = np.sqrt(r) if law == "lambertian" else r
         ct = np.sqrt(np.maximum(1.0 - st * st, 0.0))
+        if law == "planar_cosine":
+            return ct, np.zeros(n), st * np.where(rng.random(n) < 0.5, -1.0, 1.0)
         phi = 2.0 * np.pi * rng.random(n)
         return ct, st * np.cos(phi), st * np.sin(phi)
 
     def _thermal_energy(self, law, T_eV, n, rng):
         if law == "normal":
             return np.full(n, T_eV)
-        shape = 2.0 if law == "lambertian" else 1.5
+        shape = 2.0 if law in ("lambertian", "planar_cosine") else 1.5
         return rng.gamma(shape, T_eV, n)
+
+    def _split(self, surf, w, re, ri, dt_, umag, E_J, tgt, slot, parts, rng):
+        """Integer-number sampling: each incident macro-particle returns 0, 1 or more particles
+        of its own weight."""
+        s = self.s
+        n = len(w)
+        back = re + ri
+        R = rng.random(n)
+        el = R <= re
+        ine = (R > re) & (R <= back)
+        tot = back + dt_
+        ntrue = np.zeros(n, dtype=np.int64)
+        low = tot <= 1.0
+        ntrue[low & (R > back) & (R <= tot)] = 1
+        hi = ~low & ~el & ~ine
+        if hi.any():
+            ratio = dt_[hi] / np.maximum(1.0 - back[hi], 1e-300)
+            base = np.floor(ratio)
+            ntrue[hi] = (base + (rng.random(hi.sum()) < ratio - base)).astype(np.int64)
+        wsum = w.sum()
+        self.counts[slot, :4] += [wsum, w[el].sum(), w[ine].sum(), (w * ntrue).sum()]
+        if el.any():
+            i = np.flatnonzero(el)
+            parts.append(("elastic", i, umag[i], None))
+        if ine.any():
+            i = np.flatnonzero(ine)
+            Enew = E_J[i] * rng.random(i.size)
+            parts.append(("inelastic", i, speed_from_energy(Enew, tgt.m, s.rel), None))
+        if ntrue.any():
+            i = np.repeat(np.arange(n), ntrue)
+            Enew = self._thermal_energy(surf.law, surf.T, i.size, rng) * EV
+            parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel), None))
 
     # main entry ----------------------------------------------------------------
     def process(self, sp, flag, zo, yo):
@@ -383,47 +452,52 @@ class SecondaryEmission:
             if np.any(back > 1.0 + 1e-12):
                 raise ValueError(f"{surf.name}: elastic + inelastic SEE coefficients exceed 1 "
                                  f"(max {back.max():.3f}); reduce them.")
-            R = rng.random(len(idx))
-            el = R <= re
-            ine = (R > re) & (R <= back)
-            tot = back + dt_
-            ntrue = np.zeros(len(idx), dtype=np.int64)
-            low = tot <= 1.0
-            ntrue[low & (R > back) & (R <= tot)] = 1
-            hi = ~low & ~el & ~ine
-            if hi.any():
-                ratio = dt_[hi] / np.maximum(1.0 - back[hi], 1e-300)
-                base = np.floor(ratio)
-                ntrue[hi] = (base + (rng.random(hi.sum()) < ratio - base)).astype(np.int64)
-            wsum = w.sum()
-            self.counts[slot, :4] += [wsum, w[el].sum(), w[ine].sum(), (w * ntrue).sum()]
-            if el.any():
-                i = np.flatnonzero(el)
-                parts.append(("elastic", i, umag[i]))
-            if ine.any():
-                i = np.flatnonzero(ine)
-                Enew = E_J[i] * rng.random(i.size)
-                parts.append(("inelastic", i, speed_from_energy(Enew, tgt.m, s.rel)))
-            if ntrue.any():
-                i = np.repeat(np.arange(len(idx)), ntrue)
-                Enew = self._thermal_energy(surf.law, surf.T, i.size, rng) * EV
-                parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel)))
+            if surf.sampling == "weighted":
+                tot = re + ri + dt_
+                R = rng.random(len(idx)) * tot
+                on = tot > 0
+                el = on & (R < re)
+                ine = on & ~el & (R < re + ri)
+                tru = on & ~el & ~ine
+                wt = w * tot
+                self.counts[slot, :4] += [w.sum(), wt[el].sum(), wt[ine].sum(), wt[tru].sum()]
+                if el.any():
+                    i = np.flatnonzero(el)
+                    parts.append(("elastic", i, umag[i], tot[i]))
+                if ine.any():
+                    i = np.flatnonzero(ine)
+                    parts.append(("inelastic", i, speed_from_energy(E_J[i] * rng.random(i.size), tgt.m, s.rel),
+                                  tot[i]))
+                if tru.any():
+                    i = np.flatnonzero(tru)
+                    Enew = self._thermal_energy(surf.law, surf.T, i.size, rng) * EV
+                    parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel), tot[i]))
+            else:
+                self._split(surf, w, re, ri, dt_, umag, E_J, tgt, slot, parts, rng)
         else:
             ok = E >= surf.ion_Emin
+            if surf.sampling == "weighted" and surf.gamma > 0:
+                self.counts[slot, 4:] += [w.sum(), (w[ok] * surf.gamma).sum()]
+                if ok.any():
+                    i = np.flatnonzero(ok)
+                    Enew = self._thermal_energy(surf.law, surf.ion_T, i.size, rng) * EV
+                    parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel), np.full(i.size, surf.gamma)))
+                ok = ok & False
             nsec = np.zeros(len(idx), dtype=np.int64)
             if ok.any():
                 base = math.floor(surf.gamma)
                 frac = surf.gamma - base
                 nsec[ok] = base + (rng.random(ok.sum()) < frac)
-            self.counts[slot, 4:] += [w.sum(), (w * nsec).sum()]
+            if not (surf.sampling == "weighted" and surf.gamma > 0):
+                self.counts[slot, 4:] += [w.sum(), (w * nsec).sum()]
             if nsec.any():
                 i = np.repeat(np.arange(len(idx)), nsec)
                 Enew = self._thermal_energy(surf.law, surf.ion_T, i.size, rng) * EV
-                parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel)))
+                parts.append(("true", i, speed_from_energy(Enew, tgt.m, s.rel), None))
         if not parts:
             return None
         Z, Y, ZW, YW, U0, U1, U2, W = [], [], [], [], [], [], [], []
-        for kind, i, sp_u in parts:
+        for kind, i, sp_u, mult in parts:
             nzi, nyi = nz_[i], ny_[i]
             if kind == "elastic" and surf.specular:
                 if g.dim == 2:
@@ -452,7 +526,7 @@ class SecondaryEmission:
             U0.append(a0)
             U1.append(a1)
             U2.append(a2)
-            W.append(w[i])
+            W.append(w[i] if mult is None else w[i] * mult)
         zb, yb = np.concatenate(Z), np.concatenate(Y)
         zw, yw = np.concatenate(ZW), np.concatenate(YW)
         u0n, u1n, u2n, wn = (np.concatenate(a) for a in (U0, U1, U2, W))

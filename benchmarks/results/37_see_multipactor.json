@@ -4,29 +4,29 @@
   "rows": [
     {
       "case": "V0 = 80 V: no stable resonance, N(end)/N(0) (must decay, < 0.05)",
-      "value": 0.0,
+      "value": 0.0005440696409140363,
       "reference": 0.0,
       "unit": "",
-      "error": 0.0,
+      "error": 0.0005440696409140363,
       "tol": 0.05,
       "passed": true
     },
     {
       "case": "V0 = 120 V: growth per period ln(N) (theory 2 ln delta(E_i), E_i = 80 eV)",
-      "value": 0.5293808442461511,
+      "value": 0.5410283187012854,
       "reference": 0.5410516658217329,
       "unit": "",
-      "error": -0.021570623126825783,
-      "tol": 0.05,
+      "error": -4.315136967936173e-05,
+      "tol": 0.02,
       "passed": true
     },
     {
       "case": "V0 = 200 V: growth per period ln(N) (theory 2 ln delta(E_i), E_i = 156 eV)",
-      "value": 1.1507166703173424,
+      "value": 1.1484492043718293,
       "reference": 1.1465860800354744,
       "unit": "",
-      "error": 0.0036025121478364674,
-      "tol": 0.05,
+      "error": 0.0016249319338477175,
+      "tol": 0.02,
       "passed": true
     },
     {
@@ -39,6 +39,6 @@
       "passed": true
     }
   ],
-  "notes": "Two parallel plates (gap d = 1.5 mm, f = 1 GHz, one plate driven with V0 sin wt), both with Vaughan true-secondary emission (delta_max = 2 at 300 eV, E_0 = 12.5 eV, no backscattering) and cold emission normal to the surface at 2 eV, the model of Hatch & Williams (Phys. Rev. 89, 1953 / 112, 1958), Vaughan (IEEE Trans. Electron Devices 35, 1172, 1988) and Kishek et al. (Phys. Plasmas 5, 2120, 1998). In the single-particle theory a stable first-order resonance at impact energy E_i multiplies the electron number by delta(E_i)^2 per RF period. The PIC runs start from 256 thermal electrons with negligible space charge; the growth rate is fitted over the last half of the run, after phase focusing. Below the voltage of the stable resonance (or with delta(E_i) < 1) the population must decay.",
+  "notes": "Two parallel plates (gap d = 1.5 mm, f = 1 GHz, one plate driven with V0 sin wt), both with Vaughan true-secondary emission (delta_max = 2 at 300 eV, E_0 = 12.5 eV, no backscattering) and cold emission normal to the surface at 2 eV, the model of Hatch & Williams (Phys. Rev. 89, 1953 / 112, 1958), Vaughan (IEEE Trans. Electron Devices 35, 1172, 1988) and Kishek et al. (Phys. Plasmas 5, 2120, 1998). In the single-particle theory a stable first-order resonance at impact energy E_i multiplies the electron number by delta(E_i)^2 per RF period. The PIC runs start from 2048 thermal electrons with negligible space charge; the growth rate is fitted over the last half of the run, after phase focusing. Below the voltage of the stable resonance (or with delta(E_i) < 1) the population must decay.",
   "passed": true
 }

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import math
+import multiprocessing
 import os
 
 import numpy as np
@@ -75,7 +76,10 @@ def _emitted(sim):
     return sp.u0[sel], sp.u1[sel], sp.u2[sel]
 
 
-def yields():
+def yields(n=1000000):
+    """VEXPACE's yield functions against EDIPIC's own (formula level, 1-2000 eV), then the PIC
+    sampling of the three channels with beams of n macro-electrons (relative error, every channel
+    of at least 0.02 per incident electron)."""
     tab = np.loadtxt(os.path.join(REF, "edipic_see_coefficients.csv"), delimiter=",")
     energies = (5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 300.0, 600.0, 1000.0, 2000.0)
     see = dict(see_electron="vaughan", see_emission_law="lambertian")
@@ -83,7 +87,14 @@ def yields():
     fig, axs = plt.subplots(1, 3, figsize=(14, 4.2))
     for k, ang in enumerate((0.0, 45.0, 70.0)):
         t = tab[tab[:, 0] == ang]
-        meas = np.array([_yield_run(E, ang, see, seed=11 + j)[:3] for j, E in enumerate(energies)])
+        sim0 = _sim(_beam_model(100.0, ang, see, n=10))
+        surf = next(iter(sim0.see.surfaces.values()))
+        cf = np.array(surf.coefficients(t[:, 1], np.full(len(t), math.radians(ang)))).T
+        on = t[:, 2:5] > 1e-6
+        ferr = np.abs(cf[on] / t[:, 2:5][on] - 1).max()
+        rows.append(row(f"{ang:.0f} deg: yield functions, max relative difference from EDIPIC (1-2000 eV, "
+                        f"3 channels)", ferr, 0, 1e-4, absolute=True))
+        meas = np.array([_yield_run(E, ang, see, n=n, seed=11 + j)[:3] for j, E in enumerate(energies)])
         ref = np.array([[np.interp(E, t[:, 1], t[:, c]) for c in (2, 3, 4)] for E in energies])
         ax = axs[k]
         for c, (lab, col) in enumerate((("elastic", "C0"), ("inelastic", "C1"), ("true", "C2"))):
@@ -99,18 +110,20 @@ def yields():
         if k == 0:
             ax.set_ylabel("yield per incident electron")
             ax.legend(fontsize=7, ncol=2)
-        err = np.abs(meas - ref).max()
-        tot = np.abs(meas.sum(1) - ref.sum(1)).max()
-        rows.append(row(f"{ang:.0f} deg: max |channel yield - EDIPIC| (10 energies)", err, 0, 0.02,
-                        absolute=True))
-        rows.append(row(f"{ang:.0f} deg: max |total yield - EDIPIC|", tot, 0, 0.03, absolute=True))
+        big = ref >= 0.02
+        rel = np.abs(meas[big] / ref[big] - 1)
+        j = int(np.argmax(rel))
+        rows.append(row(f"{ang:.0f} deg: PIC channel yields, max relative error ({big.sum()} channel values "
+                        f">= 0.02)", rel[j], 0, 0.02, absolute=True))
+        tot = np.abs(meas.sum(1) / ref.sum(1) - 1)[ref.sum(1) >= 0.02].max()
+        rows.append(row(f"{ang:.0f} deg: PIC total yield, max relative error", tot, 0, 0.02, absolute=True))
         i300 = energies.index(300.0)
         rows.append(row(f"{ang:.0f} deg: total yield at 300 eV", meas[i300].sum(), ref[i300].sum(), 0.02))
     # emitted spectra of true secondaries: exact moments of each emission law
     T = 3.0
     for law, Emean, cmean in (("lambertian", 2 * T, 2.0 / 3.0), ("edipic", 1.5 * T, math.pi / 4)):
         sim = _sim(_beam_model(100.0, 0.0, dict(see_electron="constant", see_const_true="1",
-                                                see_true_T=str(T), see_emission_law=law)))
+                                                see_true_T=str(T), see_emission_law=law), n=n))
         for _ in range(3):      # every beam electron has struck the wall; secondaries move away (-z)
             sim.step()
         u0, u1, u2 = _emitted(sim)
@@ -118,15 +131,17 @@ def yields():
         cos = -u0 / np.sqrt(u0 ** 2 + u1 ** 2 + u2 ** 2)
         rows.append(row(f"{law} law: mean energy of true secondaries / T", E.mean() / T, Emean / T, 0.02))
         rows.append(row(f"{law} law: mean cos(emission angle)", cos.mean(), cmean, 0.02))
-    fig.suptitle("Electron-induced SEE: VEXPACE PIC beams (20 000 macro-electrons each) vs EDIPIC yield functions")
+    fig.suptitle(f"Electron-induced SEE: VEXPACE PIC beams ({n:,} macro-electrons each) vs EDIPIC yield functions")
     fig.tight_layout()
-    notes = ("Each marker is a VEXPACE run in which 20 000 cold macro-electrons of the given energy strike "
-             "a grounded wall; the yields are counted by the SEE module. Lines are EDIPIC's own yield "
-             "functions (Coeff_SEE_Elastic/Inelastic/True, Vaughan 1989 with EDIPIC's elastic peak), "
-             "tabulated by EDIPIC 1D with the same parameters (delta_max = 2, E_max = 300 eV, E_0 = 12.5 eV, "
-             "k_s = 1, elastic 2/10/0.55/14 eV/0.03, inelastic 0.07). Statistical error of one marker is "
-             "about 0.004. The last rows check the energy and angle moments of the emitted spectra: "
-             "Lambertian / flux-Maxwellian <E> = 2T, <cos> = 2/3; EDIPIC law <E> = 1.5T, <cos> = pi/4.")
+    notes = ("First, VEXPACE's yield functions are compared with EDIPIC's own (Coeff_SEE_Elastic/Inelastic/"
+             "True, Vaughan 1989 with EDIPIC's elastic peak), tabulated by EDIPIC 1D every 1 eV from 1 to 2000 eV "
+             "with the same parameters (delta_max = 2, E_max = 300 eV, E_0 = 12.5 eV, k_s = 1, elastic "
+             "2/10/0.55/14 eV/0.03, inelastic 0.07): they agree to rounding. Then each marker is a VEXPACE PIC "
+             f"run in which {n:,} cold macro-electrons of the given energy strike a grounded wall and the SEE "
+             "module counts the emitted electrons of each channel; the relative error is checked for every "
+             "channel value of at least 0.02 per incident electron (one-sigma sampling error 0.05-0.5 %). The "
+             "last rows check the energy and angle moments of the emitted spectra: Lambertian / flux-Maxwellian "
+             "<E> = 2T, <cos> = 2/3; EDIPIC law <E> = 1.5T, <cos> = pi/4.")
     return record("35_see_yields_edipic", "SEE yields and spectra vs EDIPIC (Vaughan model, 3 channels)",
                   rows, fig, notes)
 
@@ -134,24 +149,30 @@ def yields():
 # ---------------------------------------------------------------------------------------------
 # 36. ion-induced emission
 # ---------------------------------------------------------------------------------------------
+def ion_model(E_ion, gamma=0.35, Emin=100.0):
+    """A cold H+ beam of energy E_ion striking a grounded wall with ion-induced yield gamma."""
+    L = 1e-2
+    m = new_model("1D-Z", "electrostatic")
+    m["domain"].update(z_min="0", z_max=str(L), nz="50")
+    m["boundaries"]["z_max"].update(see_enabled=True, see_electron="off", see_ion_gamma=str(gamma),
+                                    see_ion_E_min=str(Emin), see_ion_T="2")
+    m["species"] = [{"name": "e", "preset": "electron"}, {"name": "i", "preset": "H+"}]
+    mi = C.SPECIES_PRESETS["H+"][1]
+    v = math.sqrt(2 * E_ion * C.e / mi)
+    m["loaders"] = [{"name": "b", "species": "i", "z0": str(0.5 * L), "z1": str(L), "density": "1e3",
+                     "ppc": "800", "temperature": "0", "drift": [repr(v), "0", "0"]}]
+    dt = L / 50 / v / 2
+    nsteps = 120
+    m["simulation"].update(dt=repr(dt), n_steps=str(nsteps), relativistic=False)
+    return m, nsteps
+
+
 def ion_gamma():
     rows = []
     gamma, Emin = 0.35, 100.0
     out = {}
     for E_ion in (500.0, 50.0):
-        L = 1e-2
-        m = new_model("1D-Z", "electrostatic")
-        m["domain"].update(z_min="0", z_max=str(L), nz="50")
-        m["boundaries"]["z_max"].update(see_enabled=True, see_electron="off", see_ion_gamma=str(gamma),
-                                        see_ion_E_min=str(Emin), see_ion_T="2")
-        m["species"] = [{"name": "e", "preset": "electron"}, {"name": "i", "preset": "H+"}]
-        mi = C.SPECIES_PRESETS["H+"][1]
-        v = math.sqrt(2 * E_ion * C.e / mi)
-        m["loaders"] = [{"name": "b", "species": "i", "z0": str(0.5 * L), "z1": str(L), "density": "1e3",
-                         "ppc": "800", "temperature": "0", "drift": [repr(v), "0", "0"]}]
-        dt = L / 50 / v / 2
-        nsteps = 120
-        m["simulation"].update(dt=repr(dt), n_steps=str(nsteps), relativistic=False)
+        m, nsteps = ion_model(E_ion, gamma, Emin)
         m["diagnostics"].update(QUIET)
         m["diagnostics"]["history_every"] = str(nsteps)
         sim = Simulation(m, write_output=False, out_dir=os.devnull, log=lambda x: None)
@@ -258,7 +279,8 @@ def _vaughan(E, p=MP):
     return float(vaughan(np.array([E]), np.array([0.0]), p["dmax"], p["Emax"], p["E0"], p["ks"])[0])
 
 
-def mp_run(V0, p=MP, periods=6, n0=256, seed=3):
+def mp_model(V0, p=MP, periods=6, n0=2048, seed=3):
+    """Two parallel plates, one driven at V0 sin(wt), both with Vaughan true-secondary emission."""
     m = new_model("1D-Z", "electrostatic")
     d = p["d"]
     m["domain"].update(z_min="0", z_max=str(d), nz="64")
@@ -274,6 +296,11 @@ def mp_run(V0, p=MP, periods=6, n0=256, seed=3):
     steps_per = 1000
     n = periods * steps_per
     m["simulation"].update(dt=repr(1 / p["f"] / steps_per), n_steps=str(n), relativistic=False, seed=seed)
+    return m, n
+
+
+def mp_run(V0, p=MP, periods=6, n0=2048, seed=3):
+    m, n = mp_model(V0, p, periods, n0, seed)
     sim = _sim(m)
     t, N = [0.0], [sim.species[0].w.sum()]
     for k in range(n):
@@ -289,10 +316,13 @@ def multipactor():
     rows = []
     fig, axs = plt.subplots(1, 2, figsize=(12, 4.3))
     cases = (80.0, 120.0, 200.0, 300.0)
+    # long enough for phase focusing to settle (slowest at 120 V, where |d phi'/d phi| is closest to 1),
+    # short enough to keep the particle number below about 10^6
+    periods = {80.0: 6, 120.0: 12, 200.0: 6, 300.0: 6}
     res = {}
     for V0 in cases:
         th = mp_theory(V0)
-        t, N = mp_run(V0)
+        t, N = mp_run(V0, periods=periods[V0])
         T = 1 / p["f"]
         # growth per RF period, from the numbers at whole periods over the last half of the run
         # (after phase focusing); within a period N jumps at the two impact phases
@@ -307,7 +337,7 @@ def multipactor():
             tt = np.array([nper - k, nper])
             axs[0].semilogy(tt, Np[-1 - k] / N[0] * np.exp(g_th * (tt - tt[0])), "k:", lw=1.2)
             rows.append(row(f"V0 = {V0:.0f} V: growth per period ln(N) (theory 2 ln delta(E_i), "
-                            f"E_i = {th[1]:.0f} eV)", rate, g_th, 0.05))
+                            f"E_i = {th[1]:.0f} eV)", rate, g_th, 0.02))
         else:
             surv = Np[-1] / Np[0]
             r = row(f"V0 = {V0:.0f} V: no stable resonance, N(end)/N(0) (must decay, < 0.05)", surv, 0.0, 0.05,
@@ -340,7 +370,7 @@ def multipactor():
              "emission normal to the surface at 2 eV, the model of Hatch & Williams (Phys. Rev. 89, 1953 / 112, "
              "1958), Vaughan (IEEE Trans. Electron Devices 35, 1172, 1988) and Kishek et al. (Phys. Plasmas 5, "
              "2120, 1998). In the single-particle theory a stable first-order resonance at impact energy E_i "
-             "multiplies the electron number by delta(E_i)^2 per RF period. The PIC runs start from 256 thermal "
+             "multiplies the electron number by delta(E_i)^2 per RF period. The PIC runs start from 2048 thermal "
              "electrons with negligible space charge; the growth rate is fitted over the last half of the run, "
              "after phase focusing. Below the voltage of the stable resonance (or with delta(E_i) < 1) the "
              "population must decay.")
@@ -351,7 +381,7 @@ def multipactor():
 # ---------------------------------------------------------------------------------------------
 # 38. plasma sheath with secondary emission: VEXPACE vs EDIPIC (+ Hobbs-Wesson)
 # ---------------------------------------------------------------------------------------------
-def sheath_model(gamma, ref, dt_factor=1):
+def sheath_model(gamma, ref, dt_factor=1, seed=7):
     """The EDIPIC problem: a collisionless H plasma slab between a symmetry plane (z = 0, zero field,
     specular reflection) and a grounded absorbing wall (z = L) emitting true secondaries with the
     constant yield gamma (EDIPIC emission law, T = 1 eV)."""
@@ -378,13 +408,13 @@ def sheath_model(gamma, ref, dt_factor=1):
                      "ppc": str(s["ppc"]), "temperature": str(s["Ti"])}]
     dt = info["dt_ps"] * 1e-12 * dt_factor
     m["simulation"].update(dt=repr(dt), n_steps=str(int(round(s["t_ns"] * 1e-9 / dt))), relativistic=False,
-                           seed=7)
+                           seed=seed)
     return m, L
 
 
-def sheath_run(gamma, ref, dt_factor=1):
+def sheath_run(gamma, ref, dt_factor=1, seed=7):
     s = ref["params"]
-    m, L = sheath_model(gamma, ref, dt_factor)
+    m, L = sheath_model(gamma, ref, dt_factor, seed)
     sim = _sim(m)
     g = sim.grid
     win = max(1, int(round(s["avg_steps"] / dt_factor)))          # same averaging window as EDIPIC
@@ -418,9 +448,40 @@ def sheath_run(gamma, ref, dt_factor=1):
     return out
 
 
-def sheath():
+SHEATH_SEEDS = (7, 11, 23, 31, 43, 59, 71, 97)
+
+
+def _edipic_ensemble(c, t0):
+    """Per-seed EDIPIC averages over t > t0: probe potentials, and wall rates in m^-2 s^-1."""
+    runs = c.get("seeds") or {"0": c}
+    F, G = [], []
+    for r in runs.values():
+        F.append(np.array(r["phi_probes"])[np.array(r["t_ns"]) > t0].mean(0))
+        sw = np.array(r["wall_t_ns"]) > t0
+        G.append([np.array(r[k])[sw].mean() * 1e9 for k in ("rate_e", "rate_i", "rate_emit")])
+    return np.array(F), np.array(G)
+
+
+def _sheath_job(args):
+    g, sd = args
+    ref = json.load(open(os.path.join(REF, "edipic_see_sheath.json")))
+    return sheath_run(g, ref, seed=sd)
+
+
+def sheath(seeds=SHEATH_SEEDS, workers=None):
+    """Ensemble averages over independent runs (random seeds) in both codes: one run of this decaying,
+    fluctuating slab scatters by 2-4 % in the sheath potential, more than the 2 % being checked."""
+    from concurrent.futures import ProcessPoolExecutor
     ref = json.load(open(os.path.join(REF, "edipic_see_sheath.json")))
     s = ref["params"]
+    workers = workers or min(4, os.cpu_count() or 1)
+    jobs = [(g, sd) for g in s["gammas"] for sd in seeds]
+    if workers > 1:
+        # spawn: the parent may already run Numba's OpenMP threads, which must not be forked
+        with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:
+            allruns = dict(zip(jobs, ex.map(_sheath_job, jobs)))
+    else:
+        allruns = {j: _sheath_job(j) for j in jobs}
     rows = []
     fig, axs = plt.subplots(1, 3, figsize=(15, 4.4))
     t0 = (2.0 / 3.0) * s["t_ns"]
@@ -428,40 +489,55 @@ def sheath():
     i_mid, i_18 = 0, list(pm).index(18.0)
     for j, g in enumerate(s["gammas"]):
         c = ref["cases"][f"{g:.2f}"]
-        te = np.array(c["t_ns"])
-        se = te > t0
-        o = sheath_run(g, ref)
+        Fe_s, Ge_s = _edipic_ensemble(c, t0)
+        runs = [allruns[(g, sd)] for sd in seeds]
+        o = runs[0]
         sv = o["t_ns"] > t0
-        Fe = np.array(c["phi_probes"])[se].mean(0)
-        Fv = o["phi"][sv].mean(0)
-        Ge = {k: np.array(c[k])[np.array(c["wall_t_ns"]) > t0].mean() * 1e9 for k in ("rate_e", "rate_i", "rate_emit")}
-        Gv = {k: o[k][sv].mean() for k in ("rate_e", "rate_i", "rate_emit")}
-        rows.append(row(f"gamma = {g:.2f}: midplane potential (V)", Fv[i_mid], Fe[i_mid], 0.06))
-        rows.append(row(f"gamma = {g:.2f}: potential 1.7 mm from the wall, in the sheath (V)", Fv[i_18], Fe[i_18], 0.08))
-        rows.append(row(f"gamma = {g:.2f}: ion flux to the wall (m^-2 s^-1)", Gv["rate_i"], Ge["rate_i"], 0.08))
-        rows.append(row(f"gamma = {g:.2f}: electron flux to the wall (m^-2 s^-1)", Gv["rate_e"], Ge["rate_e"], 0.08))
+        Fv_s = np.array([r["phi"][sv].mean(0) for r in runs])
+        Gv_s = np.array([[r[k][sv].mean() for k in ("rate_e", "rate_i", "rate_emit")] for r in runs])
+        Fe, Fv, Ge, Gv = Fe_s.mean(0), Fv_s.mean(0), Ge_s.mean(0), Gv_s.mean(0)
+        nv, ne = len(seeds), len(Fe_s)
+        tag = f"gamma = {g:.2f}"
+        rows.append(row(f"{tag}: midplane potential (V)", Fv[i_mid], Fe[i_mid], 0.02))
+        # near the wall the potential itself goes to zero (and to a minimum below zero above gamma_c), so its
+        # difference is measured against the whole plasma-to-wall potential drop
+        r = row(f"{tag}: potential 1.7 mm from the wall, in the sheath: VEXPACE - EDIPIC, as a fraction of the "
+                f"midplane potential (EDIPIC {Fe[i_18]:.2f} V)", (Fv[i_18] - Fe[i_18]) / Fe[i_mid], 0.0, 0.02,
+                absolute=True)
+        rows.append(r)
+        rows.append(row(f"{tag}: ion flux to the wall (m^-2 s^-1)", Gv[1], Ge[1], 0.02))
+        rows.append(row(f"{tag}: electron flux to the wall (m^-2 s^-1)", Gv[0], Ge[0], 0.02))
+        if g > 0:
+            rows.append(row(f"{tag}: emitted flux / incident electron flux", Gv[2] / Gv[0], Ge[2] / Ge[0], 0.02))
         col = f"C{j}"
-        axs[0].plot(te, np.array(c["phi_probes"])[:, i_mid], color=col, lw=1, alpha=0.6)
-        axs[0].plot(o["t_ns"], o["phi"][:, i_mid], color=col, ls="--", lw=1.4, label=f"gamma = {g:.2f}")
-        axs[1].plot(pm, Fe, "o", color=col, mfc="none")
-        axs[1].plot(o["z"] * 1e3, o["phi_avg"], color=col, lw=1.2, label=f"gamma = {g:.2f}")
-        axs[2].plot(np.array(c["wall_t_ns"]), np.array(c["rate_e"]) * 1e9, color=col, lw=1, alpha=0.6)
-        axs[2].plot(o["t_ns"], o["rate_e"], color=col, ls="--", lw=1.4)
+        te = np.array(c["t_ns"])
+        e_mid = np.mean([np.array(r["phi_probes"])[:, i_mid] for r in (c.get("seeds") or {"0": c}).values()], 0)
+        v_mid = np.mean([r["phi"][:, i_mid] for r in runs], 0)
+        axs[0].plot(te, e_mid, color=col, lw=1, alpha=0.6)
+        axs[0].plot(o["t_ns"], v_mid, color=col, ls="--", lw=1.4, label=f"gamma = {g:.2f}")
+        phi_avg = np.mean([r["phi_avg"] for r in runs], 0)
+        axs[1].errorbar(pm, Fe, yerr=Fe_s.std(0, ddof=1) / math.sqrt(ne), fmt="o", color=col, mfc="none", capsize=2)
+        axs[1].plot(o["z"] * 1e3, phi_avg, color=col, lw=1.2, label=f"gamma = {g:.2f}")
+        e_rate = np.mean([np.array(r["rate_e"]) for r in (c.get("seeds") or {"0": c}).values()], 0) * 1e9
+        axs[2].plot(np.array(c["wall_t_ns"]), e_rate, color=col, lw=1, alpha=0.6)
+        axs[2].plot(o["t_ns"], np.mean([r["rate_e"] for r in runs], 0), color=col, ls="--", lw=1.4)
         if g == 0.0:
-            axs[2].plot(np.array(c["wall_t_ns"]), np.array(c["rate_i"]) * 1e9, color="k", lw=1, alpha=0.6)
-            axs[2].plot(o["t_ns"], o["rate_i"], color="k", ls="--", lw=1.4, label="ions (gamma = 0)")
+            i_rate = np.mean([np.array(r["rate_i"]) for r in (c.get("seeds") or {"0": c}).values()], 0) * 1e9
+            axs[2].plot(np.array(c["wall_t_ns"]), i_rate, color="k", lw=1, alpha=0.6)
+            axs[2].plot(o["t_ns"], np.mean([r["rate_i"] for r in runs], 0), color="k", ls="--", lw=1.4,
+                        label="ions (gamma = 0)")
         # Hobbs & Wesson (1967): emission saturates (space-charge-limited, virtual cathode in front of the
         # wall) above gamma_c = 1 - 8.3 sqrt(me/mi) (0.81 for hydrogen)
         near = o["z"] > o["z"][-1] - 1.0e-3
         if g in (0.75, 0.9):
-            phimin = o["phi_avg"][near].min()
+            phimin = phi_avg[near].min()
             gc = 1 - 8.3 * math.sqrt(C.me / (s["amu"] * 1.660565e-27))
             if g > gc:
-                r = row(f"gamma = {g:.2f} > gamma_c = {gc:.2f}: min potential within 1 mm of wall < 0 (virtual cathode)",
+                r = row(f"{tag} > gamma_c = {gc:.2f}: min potential within 1 mm of wall < 0 (virtual cathode)",
                         phimin, 0.0, 0.0, absolute=True)
                 r["passed"] = bool(phimin < 0)
             else:
-                r = row(f"gamma = {g:.2f} < gamma_c = {gc:.2f}: no potential minimum below the wall (min >= 0)",
+                r = row(f"{tag} < gamma_c = {gc:.2f}: no potential minimum below the wall (min >= 0)",
                         phimin, 0.0, 0.0, absolute=True)
                 r["passed"] = bool(phimin >= -1e-3 * Fv[i_mid])
             rows.append(r)
@@ -471,7 +547,7 @@ def sheath():
     axs[0].legend(fontsize=8)
     axs[1].set_xlabel("z (mm)  (wall at the right)")
     axs[1].set_ylabel("potential (V), t = 200-300 ns")
-    axs[1].set_title("lines: VEXPACE profile, circles: EDIPIC probes")
+    axs[1].set_title("lines: VEXPACE profile, circles: EDIPIC probes (± s.e.m.)")
     axs[2].set_xlabel("t (ns)")
     axs[2].set_ylabel("flux to the wall (m^-2 s^-1)")
     axs[2].set_title("electron flux (colours), ion flux (black)")
@@ -485,11 +561,13 @@ def sheath():
              "per cell) between a symmetry plane (zero field, specular reflection) and a grounded absorbing wall "
              "that emits true secondaries with a constant yield gamma (T = 1 eV, EDIPIC emission law). The slab "
              "decays as ions reach the wall; values are averaged over 200-300 ns (EDIPIC: its 1.8 ns diagnostic "
-             "windows). Above the critical yield of Hobbs & Wesson (Plasma Phys. 9, 85, 1967), gamma_c = "
+             f"windows) and then over {len(seeds)} independent runs (random seeds) in each code, because a single "
+             "run scatters by 2-4 % in the sheath potential and 1-2 % in the wall fluxes. Curves show the "
+             "ensemble means. Above the critical yield of Hobbs & Wesson (Plasma Phys. 9, 85, 1967), gamma_c = "
              "1 - 8.3 sqrt(me/mi) = 0.81 for hydrogen, emission becomes space-charge limited and a potential minimum "
              "(virtual cathode) forms in front of the wall; below it the potential falls monotonically to the wall. "
-             "Checked: midplane potential, the potential inside the sheath and the wall fluxes. In the presheath "
-             "(probes at 10 and 15 mm, circles in the middle panel) the decaying slab carries ion-acoustic "
-             "fluctuations and the two single runs differ by up to about 12 % there at gamma >= 0.75.")
+             "Checked: midplane potential, the potential inside the sheath (its difference as a fraction of the "
+             "plasma-to-wall potential drop, since the value itself is close to zero there), the wall fluxes and "
+             "the effective emission ratio.")
     return record("38_see_sheath_edipic", "Plasma sheath with secondary emission: VEXPACE vs EDIPIC (+ Hobbs-Wesson)",
                   rows, fig, notes)

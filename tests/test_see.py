@@ -189,3 +189,33 @@ def test_model_validation_rejects_bad_settings():
     with pytest.raises(ValueError, match="exceed 1"):
         for _ in range(3):
             sim.step()
+
+
+def test_vaughan_1993_weighted_and_planar_cosine():
+    from picstudio.particles.see import vaughan_1993
+    # peak at E_max, threshold, (nearly) continuous high-energy tail at w = 3.6
+    assert abs(vaughan_1993(250.0, 0.0, 2.5, 250.0, 19.34, 1.0) - 2.5) < 1e-12
+    assert vaughan_1993(19.0, 0.0, 2.5, 250.0, 19.34, 1.0) == 0
+    Ew = 19.34 + 3.6 * (250.0 - 19.34)
+    lo, hi = vaughan_1993(np.array([Ew - 1e-6, Ew + 1e-6]), np.zeros(2), 2.5, 250.0, 19.34, 1.0)
+    assert abs(lo / hi - 1) < 2e-3
+    # weighted sampling: one particle out per particle in, weight x yield; planar cosine law: tangential
+    # velocity only out of plane, <E> = 2T
+    see = dict(see_electron="vaughan_1993", see_delta_max="2.5", see_E_max="250", see_E_0="19.34",
+               see_sampling="weighted", see_emission_law="planar_cosine", see_true_T="3")
+    sim = _sim(_beam(see=see, n=20000, E=250.0))
+    w0 = sim.species[0].w.sum()
+    n0 = len(sim.species[0].w)
+    for _ in range(3):
+        sim.step()
+    sp = sim.species[0]
+    assert len(sp.w) == n0
+    assert abs(sp.w.sum() / w0 - 2.5) < 1e-9
+    c = sim.see.counts[0]
+    assert abs(c[3] / c[0] - 2.5) < 1e-9
+    back = sp.u0 < 0
+    assert np.all(sp.u1[back] == 0)
+    E = 0.5 * C.me * (sp.u0[back] ** 2 + sp.u2[back] ** 2) / C.e
+    assert abs(E.mean() / 6.0 - 1) < 0.02
+    # split sampling is untouched by the new option: default stays "split"
+    assert SurfaceSEE({}, Evaluator(), "w").sampling == "split"

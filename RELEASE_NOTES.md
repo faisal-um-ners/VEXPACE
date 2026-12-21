@@ -6,10 +6,15 @@
   surface. All geometries and meshes; electrostatic, PIC-MCC and electromagnetic (legacy coupling) solvers.
   New history columns `Isee_<surface>`; wall currents are net of emitted electrons. Runs without it are
   unchanged bit for bit. See `docs/SEE.md`.
-- Four SEE benchmarks (35-38 in the validation report): yields vs EDIPIC, ion-induced current balance,
-  two-surface multipactor vs Hatch-Williams / Vaughan theory, and a secondary-emitting sheath vs EDIPIC.
-  EDIPIC reference data and the scripts that produce them: `benchmarks/edipic_compare/`.
-- New example `examples/multipactor_parallel_plates_1d.pic.json`.
+- SEE options: the revised Vaughan (1993) yield of coaxial multipactor studies, the planar cosine emission
+  law, and weighted sampling (one secondary per impact carrying weight x yield). Defaults unchanged.
+- Five SEE benchmarks (35-39 in the validation report): yields vs EDIPIC (10^6-electron beams and the
+  yield functions themselves), ion-induced current balance, two-surface multipactor vs Hatch-Williams /
+  Vaughan theory, a secondary-emitting sheath vs EDIPIC averaged over 8 runs per code, and coaxial
+  multipactor (PEC and dielectric-loaded) reproducing Iqbal, Mashrafi & Zhang, Phys. Plasmas 33, 123508
+  (2026), Fig. 2(a,b). Reference data and scripts: `benchmarks/edipic_compare/`, `benchmarks/iqbal2026/`.
+- Examples for every SEE benchmark (`examples/make_see_examples.py`, `examples/see_*.pic.json`) and
+  `examples/multipactor_parallel_plates_1d.pic.json`.
 
 - New field solver `electrostatic_mcc` (Study / Solver): the electrostatic PIC solver plus Monte Carlo
   collisions with a neutral background gas in 1D-Z, 2D-ZY and 2D-RZ. Electron elastic, excitation (every

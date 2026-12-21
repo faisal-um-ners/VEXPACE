@@ -220,8 +220,9 @@ def see_fields(base):
     ``base`` is the show_if condition under which the surface can absorb particles."""
     on = dict(base, see_enabled=[True])
     vau = dict(on, see_electron=["vaughan"])
+    vv = dict(on, see_electron=["vaughan", "vaughan_1993"])
     con = dict(on, see_electron=["constant"])
-    el = dict(on, see_electron=["vaughan", "constant"])
+    el = dict(on, see_electron=["vaughan", "vaughan_1993", "constant"])
     return [
         Field("see_enabled", "bool", False, "Secondary electron emission", show_if=dict(base),
               help="Electrons and ions striking this surface release secondary electrons "
@@ -231,16 +232,19 @@ def see_fields(base):
               help="Name of the electron species that receives the secondaries. Empty: the first "
                    "electron species of the model."),
         Field("see_electron", "choice", "vaughan", "Electron-induced yield model",
-              choices=("off", "constant", "vaughan"),
+              choices=("off", "constant", "vaughan", "vaughan_1993"),
               choice_labels={"off": "Off", "constant": "Constant coefficients",
-                             "vaughan": "Vaughan (energy and angle dependent)"},
+                             "vaughan": "Vaughan (energy and angle dependent)",
+                             "vaughan_1993": "Vaughan 1993 (revised, true secondaries only)"},
               show_if=on,
               help="Vaughan: delta(E, theta) of Vaughan (1989) split into elastic, inelastic and true "
-                   "secondaries as in EDIPIC. Constant: fixed coefficients between E_min and E_max."),
-        Field("see_delta_max", "expr", "2.0", "Peak yield delta_max (normal incidence)", show_if=vau),
-        Field("see_E_max", "expr", "300", "Energy of peak yield E_max", "eV", show_if=vau),
-        Field("see_E_0", "expr", "12.5", "Threshold energy E_0", "eV", show_if=vau),
-        Field("see_smoothness", "expr", "1", "Surface smoothness k_s", show_if=vau,
+                   "secondaries as in EDIPIC. Vaughan 1993: the revised formula (exponent 0.56 below the "
+                   "peak, high-energy tail 1.125 delta_max w^-0.35), true secondaries only, as in coaxial "
+                   "multipactor studies. Constant: fixed coefficients between E_min and E_max."),
+        Field("see_delta_max", "expr", "2.0", "Peak yield delta_max (normal incidence)", show_if=vv),
+        Field("see_E_max", "expr", "300", "Energy of peak yield E_max", "eV", show_if=vv),
+        Field("see_E_0", "expr", "12.5", "Threshold energy E_0", "eV", show_if=vv),
+        Field("see_smoothness", "expr", "1", "Surface smoothness k_s", show_if=vv,
               help="Angular dependence of the Vaughan yield: 0 rough, 1 dull, 2 polished."),
         Field("see_elastic_E_0", "expr", "2", "Elastic: threshold energy", "eV", show_if=vau),
         Field("see_elastic_E_max", "expr", "10", "Elastic: energy of peak", "eV", show_if=vau),
@@ -258,15 +262,25 @@ def see_fields(base):
         Field("see_elastic_type", "choice", "diffuse", "Elastic reflection", choices=("diffuse", "specular"),
               show_if=el, help="diffuse: same energy, new direction by the emission law. specular: mirror."),
         Field("see_emission_law", "choice", "lambertian", "Emission law",
-              choices=("lambertian", "edipic", "normal"),
+              choices=("lambertian", "edipic", "normal", "planar_cosine"),
               choice_labels={"lambertian": "Lambertian, flux-Maxwellian",
                              "edipic": "EDIPIC 1D (sin θ uniform, √E·exp(−E/T))",
+                             "planar_cosine": "Planar cosine, E·exp(−E/T) (coaxial sheet models)",
                              "normal": "Normal, single energy T (multipactor theory)"},
               show_if=on,
               help="Angles and energies of emitted electrons. Lambertian: cosine law per solid angle and "
                    "spectrum E exp(-E/T) (a half-Maxwellian emitted at T). EDIPIC: the choice of the "
                    "EDIPIC 1D code, for code-to-code comparisons. Normal: every electron leaves along the "
-                   "normal with energy T (cold emission of multipactor theory)."),
+                   "normal with energy T (cold emission of multipactor theory). Planar cosine: angle "
+                   "density cos(theta) in the plane of the normal and the out-of-plane (in RZ azimuthal) "
+                   "direction, spectrum E exp(-E/T), as in coaxial multi-sheet models."),
+        Field("see_sampling", "choice", "split", "Secondary sampling", choices=("split", "weighted"),
+              choice_labels={"split": "Split (integer numbers, same weight)",
+                             "weighted": "Weighted (one particle, weight x yield)"},
+              show_if=on,
+              help="Split: each impact returns 0, 1 or more macro-particles of the incident weight. "
+                   "Weighted: each impact returns one macro-particle whose weight is multiplied by the "
+                   "total yield (constant particle number; for multipactor growth studies)."),
         Field("see_ion_gamma", "expr", "0", "Ion-induced yield gamma", show_if=on,
               help="Mean number of electrons released per incident ion (any positive species). 0: off."),
         Field("see_ion_E_min", "expr", "0", "Ion-induced: minimum ion energy", "eV", show_if=on),
