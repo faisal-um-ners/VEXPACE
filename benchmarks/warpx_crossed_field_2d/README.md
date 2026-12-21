@@ -95,4 +95,28 @@ transient before it (the first cyclotron returns, 0–7 ns) is the same curve in
 
 ![currents and phase space, gas](results_gas/cmp_gas_overview.png)
 
+**Why the gas curves lie on top of each other.** The two codes are run separately: VEXPACE writes its own
+`history.csv` and particle files, and WarpX (a different program, run in a different conda environment) writes
+`warpx_zy_gas.npz`. They use different random seeds (VEXPACE 12345, WarpX 1) and different random-number
+generators, so every emitted particle and every collision is different. The results are therefore not identical:
+
+| Quantity | VEXPACE | WarpX |
+|---|---|---|
+| Electrons at 40 ns | 2,717,861 | 2,733,327 |
+| Ar⁺ ions at 40 ns | 15,643,297 | 15,712,608 |
+| Anode current, 20–30 ns, raw (mean ± step-to-step std) | −120.8 ± 1.83 mA/m | −120.9 ± 1.81 mA/m |
+
+The close agreement is expected for this case:
+
+1. Both codes get the same inputs: geometry, emitted current, 0.1 eV Maxwellian emission, B field, mesh, and
+   the same argon cross-section tables, which set the collision and ionization rates.
+2. At 100 mTorr every electron collides many times. Collisions break the magnetic insulation and the
+   current is set by these rates, not by the growth of random fluctuations.
+3. The plotted quantities are sums over millions of macro-particles (and a 10-row running mean for the
+   currents), so the statistical noise is below 1 %, thinner than the plotted line. In the phase-space
+   panels the individual points are different particles; only the shape of the distribution is the same.
+
+In vacuum the hub is unstable and grows from noise, so there the two runs follow each other only until the
+instability saturates (about 45 ns) and agree afterwards in the averages, not cycle by cycle.
+
 Wall time to 40 ns on an Apple-silicon Mac: VEXPACE about 1.4 h (5 threads), WarpX about 1.9 h (8 threads).
