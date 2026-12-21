@@ -1,6 +1,8 @@
 """Matplotlib plotting shared by the GUI, the CLI and the benchmark scripts."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 
 from .. import constants as C
@@ -430,6 +432,22 @@ def phase_var(pdata, sp, name, mass=C.me):
     return (u0 ** 2 + u1 ** 2 + u2 ** 2) / (g + 1) * mass / C.e
 
 
+_ELECTRON_NAMES = ("e", "e-", "electron", "electrons")
+
+
+def species_label(name):
+    """Legend label in math text: electrons -> e^-, Ar+ -> Ar^+, N2+ -> N_2^+, O- -> O^-.
+    Other names are returned unchanged."""
+    n = str(name).strip()
+    if n.lower() in _ELECTRON_NAMES:
+        return r"$e^{-}$"
+    m = re.fullmatch(r"([A-Z][A-Za-z0-9]*?)([+-]+)", n)
+    if not m:
+        return n
+    body = re.sub(r"(\d+)", r"_{\1}", m.group(1))
+    return rf"$\mathrm{{{body}}}^{{{m.group(2)}}}$"
+
+
 def plot_phase(ax, pdata, species=None, xv="z", yv="vz", masses=None, s=1.0):
     ax.clear()
     names = species_names(pdata) if species in (None, "all") else [species]
@@ -438,12 +456,13 @@ def plot_phase(ax, pdata, species=None, xv="z", yv="vz", masses=None, s=1.0):
             continue
         mass = (masses or {}).get(sp, C.me)
         ax.scatter(phase_var(pdata, sp, xv, mass), phase_var(pdata, sp, yv, mass), s=s,
-                   color=SPECIES_COLORS[k % len(SPECIES_COLORS)], label=sp, rasterized=True, lw=0)
+                   color=SPECIES_COLORS[k % len(SPECIES_COLORS)], label=species_label(sp), rasterized=True,
+                   lw=0)
     ax.set_xlabel(xv)
     ax.set_ylabel(yv)
     ax.grid(alpha=0.3)
     if len(names) > 1:
-        ax.legend(markerscale=6, fontsize=8)
+        ax.legend(markerscale=6, fontsize=8, loc="upper right")
     ax.set_title(f"Phase space   t = {float(pdata.get('t', 0)):.4g} s", fontsize=9)
 
 
