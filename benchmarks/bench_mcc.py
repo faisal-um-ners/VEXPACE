@@ -261,7 +261,7 @@ def _diode_model(t_end, j_scale=1.0):
     m["species"] = [{"name": "electrons", "preset": "electron"}, {"name": "Ar+", "preset": "Ar+"}]
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0",
                       "current_density": f"{j_scale}*1e21*e", "energy": "0", "temperature": "0.1",
-                      "velocity_distribution": "maxwellian", "particles_per_cell": "20"}]
+                      "velocity_distribution": "maxwellian", "velocity_version": "2", "particles_per_cell": "20"}]
     m["external_fields"] = [{"name": "B", "type": "uniform", "B": ["0", "0", "1.2*BH"]}]
     m["simulation"].update(mcc_gas="Ar", mcc_pressure="100", mcc_pressure_unit="mTorr",
                            mcc_electron_species="electrons", mcc_ion_species="Ar+", relativistic=False,
@@ -370,9 +370,8 @@ def report():
     lines += ["", "M1-M6 run in 1D-Z, 2D-ZY and 2D-RZ. M7 compares with `pic1d.py`, an independent 1D3V PIC-MCC "
               "code with the same collision rules (finite-difference Poisson, ion sub-cycling), for the "
               "argon crossed-field diode of `examples/crossed_field_gas_diode_mcc_1d.pic.json`. M7a: test "
-              "particles in the vacuum field over 100 ns (pic1d.py seed-to-seed scatter is 0.3 %, so the "
-              "+2-3 % offset is a small systematic difference, e.g. in emission sampling). M7b: the "
-              "self-consistent diode over 300 ns, steady anode current. Reference numbers: "
+              "particles in the vacuum field over 100 ns (pic1d.py seed-to-seed scatter is 0.3 %). M7b: the "
+              "self-consistent diode over 300 ns, steady anode current (turbulent; seed-to-seed scatter of several %). Reference numbers: "
               "`pic1d_reference_test_particle.json`, `pic1d_reference.json`. M8 is the standard 1D capacitively coupled "
               "helium discharge of Turner et al., Phys. Plasmas 20, 013507 (2013), case 1, run in full by "
               "`bench_mcc_ccp.py` (1280 RF cycles, 128 cells, 512 particles per cell).", ""]

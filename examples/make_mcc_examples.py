@@ -57,7 +57,7 @@ def gas_diode_mcc_1d():
     bset(m, "z_max", field="conductor", voltage="V0", name="anode")
     species(m)
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0",
-                      "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian", "particles_per_cell": "20"}]
+                      "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian", "velocity_version": "2", "particles_per_cell": "20"}]
     gas(m)
     m["simulation"].update(t_end="50e-9", relativistic=False)
     m["diagnostics"].update(history_every="20", field_every="2000", particle_every="2000")
@@ -78,7 +78,7 @@ def crossed_field_gas_diode_mcc_1d():
     bset(m, "z_max", field="conductor", voltage="V0", name="anode")
     species(m)
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0",
-                      "current_density": "J0", "energy": "0", "temperature": "0.1", "velocity_distribution": "maxwellian", "particles_per_cell": "20"}]
+                      "current_density": "J0", "energy": "0", "temperature": "0.1", "velocity_distribution": "maxwellian", "velocity_version": "2", "particles_per_cell": "20"}]
     # 1D-Z vector order is (z, x, y): B along y, parallel to the electrodes
     m["external_fields"] = [{"name": "B", "type": "uniform", "B": ["0", "0", "Bratio*BH"]}]
     gas(m, p="100")
@@ -108,7 +108,7 @@ def crossed_field_gas_diode_mcc_zy():
     species(m)
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0", "y0": "0",
                       "z1": "0", "y1": "Ly", "current_density": "J0", "energy": "0", "temperature": "0.1",
-                      "velocity_distribution": "maxwellian", "particles_per_cell": "4"}]
+                      "velocity_distribution": "maxwellian", "velocity_version": "2", "particles_per_cell": "4"}]
     # 2D-ZY vector order is (z, y, x): B along x, out of the plane
     m["external_fields"] = [{"name": "B", "type": "uniform", "B": ["0", "0", "Bratio*BH"]}]
     gas(m, p="100")
@@ -130,7 +130,7 @@ def gas_diode_mcc_zy():
     bset(m, "y_max", field="neumann", particles="absorb")
     species(m)
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0", "y0": "-W/2",
-                      "z1": "0", "y1": "W/2", "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian",
+                      "z1": "0", "y1": "W/2", "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian", "velocity_version": "2",
                       "particles_per_cell": "4"}]
     gas(m)
     m["simulation"].update(t_end="20e-9", relativistic=False)
@@ -150,7 +150,7 @@ def gas_diode_mcc_rz():
     bset(m, "y_max", field="neumann", particles="absorb")
     species(m)
     m["emitters"] = [{"name": "cathode", "species": "electrons", "model": "beam", "z0": "0", "y0": "0",
-                      "z1": "0", "y1": "R", "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian",
+                      "z1": "0", "y1": "R", "current_density": "J0", "energy": "1", "temperature": "0.5", "velocity_distribution": "maxwellian", "velocity_version": "2",
                       "particles_per_cell": "4"}]
     gas(m)
     m["simulation"].update(t_end="20e-9", relativistic=False)
