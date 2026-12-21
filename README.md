@@ -82,9 +82,11 @@ particles including 2πr). Isotropic scattering does not depend on the frame, so
 in RZ the pusher then carries the new u_r, u_θ around the axis as for any other particle.
 
 **Gases.** Built in: **Ar** and **He** (WarpX MCC tables; He is the Turner benchmark set), **Ne** (LXCat
-Biagi-v7.1, Piscitelli–Phelps ions) and **N2** (LXCat IST-Lisbon, Phelps ions), or a folder of your own
-tables. Sources: [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md). Settings and limits:
-[docs/MCC.md](docs/MCC.md).
+Biagi-v7.1, Piscitelli–Phelps ions) and **N2** (LXCat IST-Lisbon, Phelps ions). More gases: put a folder
+of tables in `~/.vexpace/gases/<Name>/` and it appears in the background-gas list; `python -m picstudio.mcc`
+lists what is installed. Format, where to download cross sections (LXCat, warpx-data) and the LXCat
+converter: [picstudio/mcc/gases/README.md](picstudio/mcc/gases/README.md#adding-a-gas). Settings and
+limits: [docs/MCC.md](docs/MCC.md).
 
 **CCP benchmark.** The standard 1D capacitively coupled helium discharge of Turner et al., Phys. Plasmas
 20, 013507 (2013) [1], case 1 (6.7 cm gap, 450 V at 13.56 MHz, 30 mTorr He, 128 cells, 512 particles per

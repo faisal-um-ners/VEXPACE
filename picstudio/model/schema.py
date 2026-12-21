@@ -39,14 +39,26 @@ GEOMETRIES = ("1D-Z", "2D-ZY", "2D-RZ")
 SOLVERS = ("electrostatic", "electrostatic_mcc", "electromagnetic")
 
 _MCC = {"solver": ["electrostatic_mcc"]}
-MCC_GASES = ("Ar", "He", "Ne", "N2", "custom")
+
+
+def _mcc_gases():
+    """Installed MCC gases (built-in library, $VEXPACE_GAS_PATH, ~/.vexpace/gases) + 'custom'."""
+    try:
+        from ..mcc.gas import available_gases
+        return tuple(available_gases()) + ("custom",)
+    except Exception:  # noqa: BLE001 - the model builder still opens without the MCC module
+        return ("Ar", "He", "Ne", "N2", "custom")
+
+
+MCC_GASES = _mcc_gases()
 # Background-gas collisions; only used (and shown) with the electrostatic_mcc solver.
 MCC_FIELDS = [
     Field("mcc_gas", "choice", "Ar", "MCC: background gas", choices=MCC_GASES, show_if=_MCC,
           help="Ar: WarpX MCC tables (Zatsarinny-Bartschat, Phelps).  He: WarpX tables (Biagi MAGBOLTZ 7.1, "
                "Phelps), the set of the Turner et al. (2013) CCP benchmark.  Ne: LXCat Biagi-v7.1 electrons, "
-               "Piscitelli-Phelps ions.  N2: LXCat IST-Lisbon electrons, Phelps ions.  custom: a folder of "
-               "your own tables in the same format (see picstudio/mcc/gases/README.md)."),
+               "Piscitelli-Phelps ions.  N2: LXCat IST-Lisbon electrons, Phelps ions.  Every other gas folder "
+               "installed in ~/.vexpace/gases (or $VEXPACE_GAS_PATH) is listed too.  custom: any folder of "
+               "tables in the same format (see picstudio/mcc/gases/README.md)."),
     Field("mcc_gas_dir", "str", "", "MCC: custom gas folder",
           show_if={"solver": ["electrostatic_mcc"], "mcc_gas": ["custom"]},
           help="Folder with gas.json and the .dat tables; relative paths are taken from the project file."),
