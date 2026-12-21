@@ -44,18 +44,20 @@ def _dir(c, ph):
     return s * math.cos(ph), s * math.sin(ph), c
 
 
+_MAX_CHUNKS = 64
+
+
 @nb.njit(cache=True, parallel=True)
 def max_u2(u0, u1, u2, n):
-    """Largest u^2 of the first n particles (chunked; a maximum does not depend on the order)."""
-    nt = nb.get_num_threads()
-    part = np.zeros(nt)
-    step = (n + nt - 1) // nt
-    for t in nb.prange(nt):
+    """Largest u^2 of the first n particles (in chunks; a maximum does not depend on the order)."""
+    part = np.zeros(_MAX_CHUNKS)
+    step = (n + _MAX_CHUNKS - 1) // _MAX_CHUNKS
+    for t in nb.prange(_MAX_CHUNKS):
         m = 0.0
         for i in range(t * step, min(n, (t + 1) * step)):
             m = max(m, u0[i] * u0[i] + u1[i] * u1[i] + u2[i] * u2[i])
         part[t] = m
-    return part.max() if nt > 0 else 0.0
+    return part.max()
 
 
 @nb.njit(cache=True)

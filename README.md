@@ -117,8 +117,8 @@ cell, Δt = 1/(400 f)), run for the full 1280 RF cycles with the ion density ave
 particles to the code before PIC-MCC was added.
 
 **2D crossed-field diode vs WarpX.** The magnetically insulated diode (d = 1 mm, 100 V, B = 1.2 B_H,
-0.1 eV Maxwellian emission, 200 × 100 cells, 16 macro-electrons per cell per step, 100 ns) run in VEXPACE
-2D-ZY and in WarpX 2D with the same setup
+0.1 eV Maxwellian emission, 200 × 100 cells, 16 macro-electrons per cell per step, 100 ns, vacuum) run in
+VEXPACE 2D-ZY and in WarpX 2D with the same setup; a 100 mTorr argon (MCC) case is in the same benchmark
 ([benchmark](benchmarks/warpx_crossed_field_2d/README.md)):
 
 <p align="center"><img src="benchmarks/warpx_crossed_field_2d/results/cmp_currents.png" alt="Crossed-field diode currents: VEXPACE vs WarpX" width="640"></p>
@@ -128,7 +128,7 @@ particles to the code before PIC-MCC was added.
 | 0–10 ns | 0.789 | 0.792 | 0.92 M | 0.95 M |
 | 10–30 ns | 0.811 | 0.814 | 3.16 M | 3.18 M |
 | 30–60 ns | 0.966 | 0.966 | 5.17 M | 5.17 M |
-| 60–100 ns | 0.992 | 0.996 | 5.39 M | 5.39 M |
+| 60–100 ns | 0.996 | 0.997 | 5.37 M | 5.39 M |
 
 The hub's current oscillations follow each other cycle by cycle up to about 45 ns; both codes then
 develop the same m = 1 spoke along the E × B direction.

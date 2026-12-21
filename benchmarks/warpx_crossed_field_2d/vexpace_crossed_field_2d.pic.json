@@ -46,7 +46,7 @@
  },
  "simulation": {
   "geometry": "2D-ZY",
-  "solver": "electrostatic_mcc",
+  "solver": "electrostatic",
   "t_end": "100e-9",
   "dt": "2e-12",
   "cfl": "0.95",
@@ -63,20 +63,7 @@
   "axis_correction": true,
   "initial_field": "poisson",
   "seed": 12345,
-  "max_particles": "2e7",
-  "mcc_gas": "Ar",
-  "mcc_gas_dir": "",
-  "mcc_pressure": "1e-5",
-  "mcc_pressure_unit": "mTorr",
-  "mcc_temperature": "300",
-  "mcc_electron_species": "electrons",
-  "mcc_ion_species": "Ar+",
-  "mcc_elastic": true,
-  "mcc_excitation": true,
-  "mcc_ionization": true,
-  "mcc_ion_isotropic": true,
-  "mcc_ion_backscatter": true,
-  "mcc_seed": 1
+  "max_particles": "2e7"
  },
  "domain": {
   "z_min": "0",
