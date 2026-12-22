@@ -264,13 +264,13 @@ def see_fields(base):
         Field("see_emission_law", "choice", "lambertian", "Emission law",
               choices=("lambertian", "edipic", "normal", "planar_cosine"),
               choice_labels={"lambertian": "Lambertian, flux-Maxwellian",
-                             "edipic": "EDIPIC 1D (sin θ uniform, √E·exp(−E/T))",
+                             "edipic": "EDIPIC (sin θ uniform, √E·exp(−E/T))",
                              "planar_cosine": "Planar cosine, E·exp(−E/T) (coaxial sheet models)",
                              "normal": "Normal, single energy T (multipactor theory)"},
               show_if=on,
               help="Angles and energies of emitted electrons. Lambertian: cosine law per solid angle and "
-                   "spectrum E exp(-E/T) (a half-Maxwellian emitted at T). EDIPIC: the choice of the "
-                   "EDIPIC 1D code, for code-to-code comparisons. Normal: every electron leaves along the "
+                   "spectrum E exp(-E/T) (a half-Maxwellian emitted at T). EDIPIC: the law used in "
+                   "EDIPIC, for code-to-code comparisons; works in 1D, ZY and RZ. Normal: every electron leaves along the "
                    "normal with energy T (cold emission of multipactor theory). Planar cosine: angle "
                    "density cos(theta) in the plane of the normal and the out-of-plane (in RZ azimuthal) "
                    "direction, spectrum E exp(-E/T), as in coaxial multi-sheet models."),
