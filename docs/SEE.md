@@ -72,7 +72,7 @@ electron temperature*.
 | *Emission law* | Direction | True-secondary energy |
 |---|---|---|
 | Lambertian, flux-Maxwellian (default) | cosine law per solid angle, sin θ = √R | E e^(−E/T): a half-Maxwellian emitted at T, ⟨E⟩ = 2T |
-| EDIPIC 1D | sin θ = R | √E e^(−E/T), ⟨E⟩ = 1.5T (for code-to-code comparisons with EDIPIC) |
+| EDIPIC (all geometries) | sin θ = R | √E e^(−E/T), ⟨E⟩ = 1.5T (for code-to-code comparisons with EDIPIC) |
 | Normal, single energy T | along the normal | exactly T (cold emission of multipactor theory) |
 | Planar cosine, E·exp(−E/T) | angle density cos θ in the plane of the normal and the out-of-plane direction (in RZ the azimuthal one), i.e. sin θ uniform in [−1, 1] | E e^(−E/T), ⟨E⟩ = 2T (the coaxial multi-sheet model of Iqbal et al. 2026, with T = E0m) |
 

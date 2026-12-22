@@ -49,7 +49,7 @@ constant while the physical number grows or decays).
 Emission law of returned and secondary electrons:
 * ``lambertian``: cosine law per solid angle (sin theta = sqrt(R)); true secondaries
   have the flux-Maxwellian spectrum E exp(-E/T) (a half-Maxwellian emitted at temperature T);
-* ``edipic``: EDIPIC 1D's choice, sin theta = R and spectrum sqrt(E) exp(-E/T);
+* ``edipic``: the EDIPIC law (any geometry), sin theta = R and spectrum sqrt(E) exp(-E/T);
 * ``planar_cosine``: the emission angle from the normal has density cos(theta) in the plane of
   the normal and the out-of-plane direction (in RZ: the azimuthal direction), i.e. sin theta
   uniform in [-1, 1], with the spectrum E exp(-E/T) (Iqbal et al. 2026, eqs. 6-7);
