@@ -1,0 +1,119 @@
+[
+ {
+  "case": "pulse",
+  "cells": 48,
+  "code": "WarpX",
+  "B_vs_same_mesh_WarpX": 0.0,
+  "B_vs_finest_WarpX": 0.3210286153649774
+ },
+ {
+  "case": "pulse",
+  "cells": 48,
+  "code": "conformal",
+  "B_vs_same_mesh_WarpX": 0.1014015716514794,
+  "B_vs_finest_WarpX": 0.24606604789781228
+ },
+ {
+  "case": "pulse",
+  "cells": 48,
+  "code": "staircase",
+  "B_vs_same_mesh_WarpX": 1.08717520030926,
+  "B_vs_finest_WarpX": 1.1092236373054332
+ },
+ {
+  "case": "pulse",
+  "cells": 96,
+  "code": "WarpX",
+  "B_vs_same_mesh_WarpX": 0.0,
+  "B_vs_finest_WarpX": 0.06277089548744981
+ },
+ {
+  "case": "pulse",
+  "cells": 96,
+  "code": "conformal",
+  "B_vs_same_mesh_WarpX": 0.032051135198828185,
+  "B_vs_finest_WarpX": 0.03997649395279612
+ },
+ {
+  "case": "pulse",
+  "cells": 96,
+  "code": "staircase",
+  "B_vs_same_mesh_WarpX": 0.9484768763751156,
+  "B_vs_finest_WarpX": 0.9606807195763564
+ },
+ {
+  "case": "pulse",
+  "cells": 192,
+  "code": "WarpX",
+  "B_vs_same_mesh_WarpX": 0.0,
+  "B_vs_finest_WarpX": 0.0
+ },
+ {
+  "case": "pulse",
+  "cells": 192,
+  "code": "conformal",
+  "B_vs_same_mesh_WarpX": 0.015145745751043464,
+  "B_vs_finest_WarpX": 0.015145745751043464
+ },
+ {
+  "case": "pulse",
+  "cells": 192,
+  "code": "staircase",
+  "B_vs_same_mesh_WarpX": 0.5951631411119097,
+  "B_vs_finest_WarpX": 0.5951631411119097
+ },
+ {
+  "case": "beam",
+  "cells": 80,
+  "code": "WarpX",
+  "B_vs_same_mesh_WarpX": 0.0,
+  "B_vs_finest_WarpX": 0.006794138281585375,
+  "charge_left_vs_WarpX": 0.0,
+  "collected_percent": 54.9404761904762
+ },
+ {
+  "case": "beam",
+  "cells": 80,
+  "code": "conformal",
+  "B_vs_same_mesh_WarpX": 0.006009316286680104,
+  "B_vs_finest_WarpX": 0.007075219434687644,
+  "charge_left_vs_WarpX": -0.00016512549537650578,
+  "collected_percent": 54.94791666666667
+ },
+ {
+  "case": "beam",
+  "cells": 80,
+  "code": "staircase",
+  "B_vs_same_mesh_WarpX": 0.018903159898850594,
+  "B_vs_finest_WarpX": 0.01831052628895224,
+  "charge_left_vs_WarpX": 0.03797886393659189,
+  "collected_percent": 53.22916666666666
+ },
+ {
+  "case": "beam",
+  "cells": 160,
+  "code": "WarpX",
+  "B_vs_same_mesh_WarpX": 0.0,
+  "B_vs_finest_WarpX": 0.0,
+  "charge_left_vs_WarpX": 0.0,
+  "collected_percent": 55.13764880952381
+ },
+ {
+  "case": "beam",
+  "cells": 160,
+  "code": "conformal",
+  "B_vs_same_mesh_WarpX": 0.003238896592455691,
+  "B_vs_finest_WarpX": 0.003238896592455691,
+  "charge_left_vs_WarpX": 0.000165851231445302,
+  "collected_percent": 55.13020833333333
+ },
+ {
+  "case": "beam",
+  "cells": 160,
+  "code": "staircase",
+  "B_vs_same_mesh_WarpX": 0.010356676897139604,
+  "B_vs_finest_WarpX": 0.010356676897139604,
+  "charge_left_vs_WarpX": 0.02496061033253172,
+  "collected_percent": 54.01785714285714
+ }
+]

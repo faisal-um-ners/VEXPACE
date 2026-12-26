@@ -10,7 +10,7 @@ The entries for the other codes reflect their public documentation as generally 
 | Geometries | 1D-Z, 2D-ZY, 2D-RZ | 1D, 2D-XZ, RZ (multi-mode), 3D | 2D XY, RZ | 2D XY / RZ / Rθ, 3D (MAGIC3D) |
 | ES solver | scikit-fem FEM (Q1/P1), dielectrics, conductors | MLMG multigrid, embedded boundaries | Multigrid / DADI | Poisson (quasi-static) |
 | EM solver | Yee FDTD, charge-conserving (Esirkepov) | Yee, CKC, PSATD, hybrid | Yee | Yee-type (several variants) |
-| Conductors | staircase (painted shapes) | embedded boundaries (cut cells) | staircase | conformal / staircase |
+| Conductors | staircase (painted shapes); conformal cut cells in 2D EM (experimental) | embedded boundaries (cut cells) | staircase | conformal / staircase |
 | Emission models | SCL (Gauss), FN, thermionic+Schottky, photo, beam; on object surfaces | flux injection, plasma loading; emission via Python | Gauss/SCL, FN, beam, secondary | explosive, FN, thermionic, photo, secondary, beam, gyro |
 | Absorbing / ports | graded matched layer, TEM port, laser antenna | PML, Silver-Müller, laser antenna | Port, absorbing | FREESPACE, PORT (TEM, voltage) |
 | Collisions / MCC | not yet (roadmap) | yes (MCC, binary, DSMC) | yes (MCC) | yes (gas models) |

@@ -427,7 +427,13 @@ class SecondaryEmission:
             zo, yo = zn - u0 * s.dt, yn - u1 * s.dt
         if g.dim == 1:
             yo = yn = np.zeros(len(idx))
-        if f < 10:
+        if s.wall_impact is not None:
+            # conformal walls: the track was clipped at the true wall, whose normal is known
+            nz_, ny_ = s.wall_impact[sp.name][idx].T
+            off = 1e-6 * min(g.dz, g.dy)
+            zi, yi = zn + off * nz_, yn + off * ny_
+            zw, yw = zi, yi
+        elif f < 10:
             zi, yi, nz_, ny_, zw, yw = self._side_impact(f, zo, yo, zn, yn)
         else:
             zi, yi, nz_, ny_ = self._object_impact(f - 10, zo, yo, zn, yn, u0, u1 if g.dim == 2 else 0 * u0)

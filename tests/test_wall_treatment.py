@@ -29,12 +29,13 @@ def errors(m):
     return [text for level, text in M.validate(m) if level == "error"]
 
 
-def test_selector_is_shown_for_planar_em_only():
+def test_selector_is_shown_for_2d_em_only():
     field = next(f for f in S.SIMULATION if f.name == "wall_treatment")
     assert field.default == "staircase" and field.choices == ("staircase", "conformal")
     assert set(field.choice_labels) == set(W.TREATMENTS)      # names for values in older files
     assert S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-ZY"})
-    assert not S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-RZ"})
+    assert S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-RZ"})
+    assert not S.is_visible(field, {"solver": "electromagnetic", "geometry": "1D-Z"})
     assert not S.is_visible(field, {"solver": "electrostatic", "geometry": "2D-ZY"})
     m = open_model()
     m["simulation"]["solver"] = "electrostatic"
@@ -64,7 +65,6 @@ def test_model_check_names_what_to_change():
     pytest.importorskip("shapely", "2.1")
     assert not errors(open_model())
     changes = [("simulation", "em_conductors", "floating", "PEC only"),
-               ("simulation", "initial_field", "poisson", "Initial self-field"),
                ("simulation", "smoothing", 1, "smoothing"),
                ("parallel", "mode", "mpi", "single process")]
     for section, key, value, text in changes:
@@ -76,7 +76,7 @@ def test_model_check_names_what_to_change():
     for kind in ("aligned", "conformal"):
         m = open_model(kind, "rectangle")
         m["objects"][0]["see_enabled"] = True
-        assert any("secondary electron emission" in v for v in errors(m))
+        assert any("secondary electron emission" in v for v in errors(m)) == (kind == "aligned")
     assert any("between Yee grid faces" in v for v in errors(
         dict(open_model("aligned", "rectangle"), domain=dict(open_model()["domain"], ny="21"))))
 
@@ -266,6 +266,9 @@ def test_conformal_picks_the_solver_from_the_geometry():
     m = M.complete(open_model())
     ev = M.evaluator(m)
     assert W.resolve(m, ev) == "conformal"
+    for b in m["boundaries"].values():
+        b.update(field="conductor", particles="absorb")
+    m["objects"][0].update(shape="rectangle", y1="200e-6")
     shapes = {"conformal cavity": dict(shape="polygon", points="1e-5,1e-5; 9e-5,1e-5; 8e-5,9e-5; 5e-5,9e-5; 2e-5,9e-5"),
               "conformal grating cavity": dict(shape="polygon", points="1e-5,1e-5; 5e-5,5e-5; 9e-5,1e-5; 9e-5,9e-5; 1e-5,9e-5")}
     for expected, shape in shapes.items():
@@ -273,8 +276,12 @@ def test_conformal_picks_the_solver_from_the_geometry():
             if flip:
                 shape["points"] = ";".join(reversed(shape["points"].split(";")))
             m["objects"] = [m["objects"][0], dict(m["objects"][0], material="vacuum", **shape)]
-            assert W.resolve(m, ev) == expected
+            # the grooved solver needs a counter-clockwise outline; the general one takes both
+            reversed_floor = flip and expected == "conformal grating cavity"
+            assert W.resolve(m, ev) == ("conformal" if reversed_floor else expected)
     m["objects"][1]["shape"] = "circle"
     assert W.resolve(m, ev) == "conformal cavity"
+    m["objects"].append(dict(m["objects"][1], material="dielectric", radius="1e-5"))
+    assert W.resolve(m, ev) == "conformal"          # more than the closed solvers can do
     m["simulation"]["wall_treatment"] = "aligned"
     assert W.resolve(m, ev) == "aligned"
