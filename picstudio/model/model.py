@@ -217,7 +217,7 @@ def validate(model: dict) -> list[tuple[str, str]]:
             for label, expr in voltage_specs:
                 try:
                     if ev.is_time_dependent(expr):
-                        msgs.append(("error", f"{label}: static DC bias + unconstrained RF requires "
+                        msgs.append(("error", f"{label}: 'DC bias, RF free' requires "
                                               "a time-independent conductor voltage. Use a wave source "
                                               "or a validated circuit model for time-dependent drive."))
                 except Exception as exc:  # noqa: BLE001

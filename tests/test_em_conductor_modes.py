@@ -33,7 +33,8 @@ def _field_only_model(mode, voltage="10"):
 def test_modes_available_to_schema_and_json(mode, tmp_path):
     opts = {f.name: f for f in S.SIMULATION}
     field = opts["em_conductors"]
-    assert mode in field.choices
+    assert mode in field.choice_labels
+    assert (mode in field.choices) == (mode != "floating")     # kept for older files only
     assert S.is_visible(field, {"solver": "electromagnetic"})
     assert not S.is_visible(field, {"solver": "electrostatic"})
     model = _field_only_model(mode)

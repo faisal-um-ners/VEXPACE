@@ -65,7 +65,7 @@ class Simulation:
             EnergyDiagnostics.validate(m)
         self.ev = ev = evaluator(m)
         from ..fields import wall_treatment
-        self.wall_treatment = wall_treatment.active(m)
+        self.wall_treatment = wall_treatment.resolve(m, ev)
         errors = wall_treatment.problems(m, ev)
         if errors:
             raise ValueError("\n".join(errors))
@@ -133,7 +133,7 @@ class Simulation:
         self.v_td = any(ev.is_time_dependent(cnd["voltage"]) for cnd in self.mats.conductors)
         if self.em and self.em_conductors == "rf-compatible dc bias" and self.v_td:
             raise ValueError(
-                "Static DC bias + unconstrained RF requires time-independent electrode voltages. "
+                "'DC bias, RF free' requires time-independent electrode voltages. "
                 "Use an explicit electromagnetic source or a validated circuit model for time-dependent bias."
             )
         self.log(g.info())

@@ -22,9 +22,10 @@ class OpenCutGeometry(WallTrajectory):
         self.grid = grid
         self.shapes = shapes
         size = grid.dz*grid.dy
-        self.tol = min(grid.dz,grid.dy)*1e-5
-        # The saved profile uses sub-nanometre mesh-paint padding. Snap
-        # vertices within 10 ppm of a cell to the corresponding Yee face.
+        self.tol = min(grid.dz,grid.dy)*1e-4
+        # Polygon models carry about 0.1 nm of padding so that the painted cells include
+        # their edges. Snap vertices within 1e-4 of a cell (1 nm on a 10 um mesh) to the
+        # Yee face, or flat walls on a grid line would cut every cell beside them.
         metals = []
         for shape in shapes:
             points = shape.outline()[0].copy()
@@ -70,6 +71,7 @@ class OpenCutGeometry(WallTrajectory):
         # grid line ends inside a cell. The cells on both sides then get a node at the end of
         # the opening, and the rest of that edge is metal.
         self.metal_faces = defaultdict(list)
+        adjacent = set(self.cut)
         faces = {(c,i,j+k) if c==0 else (c,i+k,j) for i,j in self.cut for c in (0,1) for k in (0,1)}
         for c,m,n in sorted(faces):
             if (n in (0,grid.ny)) if c==0 else (m in (0,grid.nz)):
@@ -84,6 +86,8 @@ class OpenCutGeometry(WallTrajectory):
                 length = 0.
             (self.open_z,self.open_y)[c][m,n] = length
             if not length:
+                # Metal closes this side, also for a full cell next to a cut one.
+                adjacent.update(cell for cell in cells if self.area[cell]>0)
                 continue
             for cell,span in zip(cells,spans):
                 for lo,hi,end in ((span[0],opening[0],0),(opening[1],span[1],1)):
@@ -94,7 +98,7 @@ class OpenCutGeometry(WallTrajectory):
         self.walls = defaultdict(list)
         self.perimeter = np.zeros_like(self.area)
         boundary = active[:,1:] ^ active[:,:-1]
-        adjacent = set(self.cut)
+        adjacent.update(self.cut)
         for i,j in zip(*np.nonzero(boundary)):
             adjacent.add((i,j+int(active[i,j+1])))
         boundary = active[1:,:] ^ active[:-1,:]
