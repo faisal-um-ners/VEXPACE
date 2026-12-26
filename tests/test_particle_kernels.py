@@ -1,8 +1,12 @@
 """Particle kernels against the equations they are written from."""
+import os
+
 import numpy as np
 import pytest
 
+from picstudio.core.simulation import Simulation
 from picstudio.fields.fdtd import binomial_filter
+from picstudio.model import model as M
 from picstudio.particles import kernels as K
 
 NZ, NY, G = 12, 9, 3
@@ -110,3 +114,18 @@ def test_graded_axis_maps_there_and_back():
     np.testing.assert_allclose(logical, np.r_[g.lz(x[:400]), g.lz(x[400:800]), g.lz(x[800:1200]),
                                               g.lz(x[1200:1600]), g.lz(x[1600:])], atol=1e-12)
     np.testing.assert_allclose(g.pz(logical), x, atol=1e-11)
+
+
+@pytest.mark.parametrize("example", ["relativistic_diode_rz_em", "planar_magnetron_em"])
+def test_electrode_clamp_ignores_the_common_potential(example):
+    """Where all electrodes can shift together without a field, the capacitance matrix is singular.
+    Its round-off eigenvalue must not be inverted, or the clamp feeds noise into the fields."""
+    root = os.path.join(os.path.dirname(__file__), "..", "examples")
+    sim = Simulation(M.load(os.path.join(root, example + ".pic.json")), write_output=False, log=lambda *a: None)
+    c = sim.circuit
+    largest = np.linalg.eigvalsh(c.C).max()
+    assert np.abs(c.Cinv).max() < 1e3 / largest
+    charge = np.zeros(c.nk)
+    charge[-1] = 1e-9
+    charge[0] = -1e-9
+    assert np.allclose(c.C @ (c.Cinv @ charge), charge, atol=1e-18)

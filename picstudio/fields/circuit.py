@@ -163,7 +163,9 @@ class ConductorCircuit:
         self.Cinv = np.zeros_like(self.C)
         if has.any():
             sub = np.ix_(has, has)
-            self.Cinv[sub] = np.linalg.pinv(self.C[sub])
+            # A potential common to all electrodes carries no field where nothing else is grounded, so C is
+            # singular there.  Its zero eigenvalue comes out as round-off and must not be inverted.
+            self.Cinv[sub] = np.linalg.pinv(self.C[sub], rcond=1e-10, hermitian=True)
         self.last_p = np.zeros(self.nk)
         # charge that the Yee field implies on electrode k (Green's reciprocity): a weighted sum of E
         self.charge_weights = [[(eps0 * (F.T @ self.phi_full[k])).reshape(s) for F, s in zip(self.F, self.shapes)]
