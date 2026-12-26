@@ -134,7 +134,7 @@ class MainWindow(QMainWindow):
         gv = QVBoxLayout(geo)
         gh = QHBoxLayout()
         self.chk_mesh = QCheckBox("Show mesh")
-        self.chk_paint = QCheckBox("Show painted cells (staircase)")
+        self.chk_paint = QCheckBox("Show painted cells")
         self.chk_mesh.toggled.connect(self.draw_geometry)
         self.chk_paint.toggled.connect(self.draw_geometry)
         gh.addWidget(self.chk_mesh)
