@@ -50,7 +50,7 @@
     "particle_pusher": "boris",
     "field_gathering": "auto",
     "smoothing": 0,
-    "em_conductors": "held at their potentials",
+    "em_conductors": "pec only",
     "current_filter": 0,
     "axis_correction": true,
     "initial_field": "poisson",
