@@ -444,6 +444,24 @@ attenuation, wall loss, and mesh convergence before using beam predictions. The
 good-conductor approximation also requires skin depth small relative to wall curvature
 and thickness.
 
+#### Experimental open cut-cell walls
+
+Install the optional geometry support with `pip install -e '.[conformal]'`.
+Set `simulation.conformal_cavity` and `simulation.conformal_open` to `true`
+in the model JSON to enable the single-rank CPU path. It clips a union of
+rectangular and polygonal walls with a uniform surface conductivity. The
+planar TM channel uses the open edge lengths and the copper interface inside
+each cut cell. The TE channel retains the standard Yee surface condition.
+Built-in prescribed emitters, particle absorption, and graded field absorbers
+at the domain edges are supported. An external surface-impedance face must
+be backed by metal. Cells with disconnected vacuum fragments or unsupported
+shared apertures are rejected during geometry setup.
+
+Run `python benchmarks/open_conformal_ends.py` to verify field absorption
+and particle exit at both ends on a 10 µm grid. The opt-in mode supports
+beam-on verification. Quantitative SPR gain still requires convergence
+checks for the operating point and geometry.
+
 From Python:
 
 ```python

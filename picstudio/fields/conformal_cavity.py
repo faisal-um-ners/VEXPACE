@@ -153,14 +153,17 @@ def _grating_mesh(grid, trajectory):
 
 class ConformalCavity2D(Yee2D):
     """TM field solver with merged small cells and a causal impedance wall."""
-    def __init__(self, grid, mats, boundaries, conductivity=None, offgrid_grating=False):
+    def __init__(self, grid, mats, boundaries, conductivity=None, offgrid_grating=False, trajectory=None):
         super().__init__(grid,mats,boundaries)
         self.surface_impedance = None  # suppress legacy staircase wall update
-        self.cavity_shape = mats.shapes[1]
+        self.cavity_shape = mats.shapes[1] if trajectory is None else None
         self.collected_surface_charge = defaultdict(float)
         self.wall_current_flux = defaultdict(float)
         self.offgrid_grating = offgrid_grating
-        if offgrid_grating:
+        if trajectory is not None:
+            self.wall_trajectory = trajectory
+            area,wall,l0,l1 = trajectory.area,trajectory.perimeter,trajectory.open_z,trajectory.open_y
+        elif offgrid_grating:
             from ..particles.grating_wall import GratingWall
             if self.cavity_shape.kind != "polygon":
                 raise ValueError("Off-grid grating requires a vacuum polygon.")
