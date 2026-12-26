@@ -437,31 +437,28 @@ using a 40-pole causal approximation to the good-conductor response
 Z(s) = sqrt(μ₀ s / σ). The approximation is within 1% of the analytic impedance at
 100 and 200 GHz. No metal skin-depth cells are required.
 
-This option currently requires **2D-ZY**, **electromagnetic**, **PEC only** conductor
+This option currently requires **2D-ZY**, **electromagnetic**, **No voltage (PEC only)** conductor
 mode, and **legacy explicit** particle coupling. The 10 µm SPR file is a runnable
 starting point, not a validated gain or attenuation result. Check cold dispersion,
 attenuation, wall loss, and mesh convergence before using beam predictions. The
 good-conductor approximation also requires skin depth small relative to wall curvature
 and thickness.
 
-#### Wall treatment: stair-step, grid-aligned or conformal
+#### Wall treatment: stair-step or conformal
 
 **Study / Solver > Wall treatment** (2D-ZY electromagnetic) chooses how metal meets the grid:
 
-| Choice | `simulation.wall_treatment` | Use it for |
-|---|---|---|
-| Stair-step (default) | `staircase` | every model; cells are metal or vacuum |
-| Grid-aligned, exact particle hits | `aligned` | rectangles on grid lines; particles stop exactly on the metal face |
-| Conformal cut cells, open structure | `conformal` | rectangles and polygons off the grid lines, beams, absorbing ends |
-| Conformal cut cells, closed convex cavity | `conformal cavity` | one convex vacuum region in a metal block |
-| Conformal cut cells, closed grooved cavity | `conformal grating cavity` | a grooved floor under a flat ceiling |
+- **Stair-step** (default): every cell is metal or vacuum. Use it when the walls lie on grid lines.
+- **Conformal** (experimental): cells are cut along the true wall. Use it for sloped or off-grid walls. The
+  program picks the method from the geometry: an open structure (rectangles and polygons, beams, absorbing
+  ends), or one vacuum region inside a metal block (convex, or a grooved floor under a flat ceiling).
 
 The **Geometry** tab draws the walls that the solver uses in magenta and shades the cut cells; add
 **Show painted cells (staircase)** to compare them with the stair-step walls. **Check model** lists any
 setting that the chosen treatment cannot run with, and reports the number of cut cells.
 
-The conformal choices are experimental. All choices except stair-step run on the CPU in one process (a GPU
-setting is ignored, with a note in the log), need **PEC only**, and exclude secondary electron emission.
+Conformal walls run on the CPU in one process (a GPU setting is ignored, with a note in the log), need the bias
+model **No voltage (PEC only)**, and exclude secondary electron emission.
 The open structure needs Shapely 2.1 or later: `python -m pip install "shapely>=2.1"` (part of the `gui` and
 `conformal` extras). Its walls are a union of rectangles and polygons with one surface conductivity. The
 planar TM channel uses the open edge lengths and the metal interface inside each cut cell. The TE channel
@@ -470,8 +467,8 @@ absorption, and graded field absorbers at the domain edges are supported. An ext
 face must be backed by metal. Cells with disconnected vacuum fragments or unsupported shared apertures are
 rejected, with the reason shown in the Geometry tab.
 
-Older files with `conformal_cavity`, `conformal_open` and `conformal_grating` still work; they are read as
-the matching wall treatment.
+Older files with `conformal_cavity`, `conformal_open` and `conformal_grating`, or with the `wall_treatment`
+values `aligned`, `conformal cavity` and `conformal grating cavity`, still open and run the same way.
 
 Run `python benchmarks/open_conformal_ends.py` to verify field absorption
 and particle exit at both ends on a 10 µm grid. The opt-in mode supports

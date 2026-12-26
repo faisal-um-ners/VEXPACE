@@ -1,12 +1,16 @@
 # Unreleased
 
-- **Wall treatment** selector in Study / Solver (2D-ZY electromagnetic): stair-step (default, unchanged),
-  grid-aligned, and the experimental conformal cut-cell walls, which could only be set in the JSON file before.
+- **Wall treatment** selector in Study / Solver (2D-ZY electromagnetic): stair-step (default, unchanged) or
+  the experimental conformal cut-cell walls, which could only be set in the JSON file before.
+- The EM conductor / bias list has three entries with plainer names. *Floating* is no longer offered; files
+  that use it still run as before.
 - The Geometry tab draws the conformal (or grid-aligned) walls and the cut cells that the solver uses, or
   says why the mesh cannot represent them.
 - Fixes for conformal walls:
   - A metal top on a grid line that ends inside a cell is now wall up to its corner. Its last few micrometres
     carried no wall loss, and a particle that hit them stopped the run.
+  - Flat walls on grid lines no longer cut the cells beside them when a polygon carries 0.1 nm of padding.
+    Full cells that touch metal only through a cut neighbour now get that wall too.
   - Particles loaded near a sloped wall are placed by the true wall instead of the painted cells; some
     started inside the metal and stopped the run.
   - A GPU setting falls back to the CPU, with a note in the log, instead of stopping the run.

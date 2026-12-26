@@ -1,12 +1,14 @@
 """Wall treatment of the planar electromagnetic solver: selection, model checks and preview.
 
-``simulation.wall_treatment`` chooses how metal walls meet the Yee grid:
+``simulation.wall_treatment`` chooses how metal walls meet the Yee grid.  The GUI offers two:
 
 staircase                 the original solver (default): cells are metal or vacuum
-aligned                   same fields; particles stop exactly on the metal cell faces
-conformal                 cut cells for an open structure (rectangles / polygons, SIBC)
-conformal cavity          cut cells for one convex vacuum cavity in a metal block
-conformal grating cavity  cut cells for a closed groove profile with a flat ceiling
+conformal                 cut cells; ``resolve`` picks the solver that fits the geometry
+
+``resolve`` returns ``conformal`` for an open structure (rectangles / polygons, SIBC), and for a
+vacuum region inside a metal block ``conformal cavity`` (convex) or ``conformal grating cavity``
+(grooved floor, flat ceiling).  Those two names, and ``aligned`` (stair-step fields, particles stop
+exactly on the cell faces), are also accepted in model files.
 
 The JSON switches ``conformal_cavity`` / ``conformal_open`` / ``conformal_grating`` that came
 before the selector are still read; ``migrate`` turns them into the selector value.
@@ -17,11 +19,12 @@ import numpy as np
 
 LABELS = {
     "staircase": "Stair-step (default)",
-    "aligned": "Grid-aligned, exact particle hits",
-    "conformal": "Conformal cut cells, open structure",
-    "conformal cavity": "Conformal cut cells, closed convex cavity",
-    "conformal grating cavity": "Conformal cut cells, closed grooved cavity",
+    "conformal": "Conformal (true wall shape)",
+    "aligned": "Grid-aligned (older files)",
+    "conformal cavity": "Conformal, closed cavity (older files)",
+    "conformal grating cavity": "Conformal, closed grooved cavity (older files)",
 }
+CHOICES = ("staircase", "conformal")            # offered in the GUI; the others stay valid in files
 TREATMENTS = tuple(LABELS)
 CUT_CELL = ("conformal", "conformal cavity", "conformal grating cavity")
 METALS = ("conductor", "surface_impedance")
@@ -50,9 +53,27 @@ def active(model):
     return sim.get("wall_treatment", "staircase")
 
 
+def resolve(model, ev):
+    """``active``, with 'conformal' turned into the cut-cell solver that fits the geometry."""
+    kind = active(model)
+    cavity = next((o for o in model["objects"] if o["material"] == "vacuum"), None)
+    if kind != "conformal" or cavity is None:
+        return kind
+    if cavity["shape"] == "polygon":
+        from ..geometry.shapes import parse_points
+        p = parse_points(cavity["points"], ev)
+        side = np.roll(p, -1, axis=0) - p
+        after = np.roll(side, -1, axis=0)
+        turn = side[:, 0] * after[:, 1] - side[:, 1] * after[:, 0]
+        small = 1e-9 * np.abs(turn).max()
+        if (turn > small).any() and (turn < -small).any():
+            return "conformal grating cavity"
+    return "conformal cavity"
+
+
 def problems(model, ev):
     """Everything in the settings that the chosen wall treatment cannot run with."""
-    kind = active(model)
+    kind = resolve(model, ev)
     if kind == "staircase":
         return []
     if kind not in TREATMENTS:
@@ -60,7 +81,7 @@ def problems(model, ev):
     sim, objects, sides = model["simulation"], model["objects"], model["boundaries"]
     out = []
     if sim.get("em_conductors") != "pec only":
-        out.append("set EM conductor / bias model to 'PEC only (no imposed bias)'.")
+        out.append("set EM conductor / bias model to 'No voltage (PEC only)'.")
     if sim.get("em_coupling", "legacy") != "legacy":
         out.append("set EM particle-field coupling to 'Legacy explicit'.")
     if model["diagnostics"].get("energy_enabled", False):
@@ -119,7 +140,7 @@ def preview(model, ev):
     Returns a dict: ``kind``; ``walls``, an (n, 2, 2) array of wall segments (z, y); ``cut``, the vacuum
     polygons of the cut cells; ``smallest``, the smallest open fraction of a cut cell (1 without any).
     Raises ValueError with the reason if the mesh cannot represent the walls."""
-    kind = active(model)
+    kind = resolve(model, ev)
     if kind == "staircase":
         return None
     errors = problems(model, ev)

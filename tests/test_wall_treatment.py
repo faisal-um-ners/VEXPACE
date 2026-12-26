@@ -31,7 +31,8 @@ def errors(m):
 
 def test_selector_is_shown_for_planar_em_only():
     field = next(f for f in S.SIMULATION if f.name == "wall_treatment")
-    assert field.default == "staircase" and set(field.choice_labels) == set(field.choices)
+    assert field.default == "staircase" and field.choices == ("staircase", "conformal")
+    assert set(field.choice_labels) == set(W.TREATMENTS)      # names for values in older files
     assert S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-ZY"})
     assert not S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-RZ"})
     assert not S.is_visible(field, {"solver": "electrostatic", "geometry": "2D-ZY"})
@@ -202,3 +203,54 @@ def test_tooth_top_on_a_grid_line_is_metal_up_to_its_corner():
     assert any("Wall treatment" in v for v in errors(closed))
     with pytest.raises(ValueError):
         Simulation(closed, backend="cpu", write_output=False, log=lambda _: None)
+
+
+@pytest.mark.parametrize("pad", ["0", "1e-10", "-1e-10", "5e-10"])
+def test_padded_flat_walls_on_grid_lines_are_not_cut(pad):
+    """0.1 nm of polygon padding equalled the snap tolerance, so rounding cut the cells beside flat walls."""
+    pytest.importorskip("shapely", "2.1")
+    m = open_model()
+    m["parameters"]["p"] = pad
+    m["objects"][0]["points"] = ("0,0; 400e-6,0; 400e-6,30e-6; 240e-6+p,30e-6; 240e-6+p,50e-6; 262e-6,70e-6+p; "
+                                 "138e-6,70e-6+p; 160e-6-p,50e-6; 160e-6-p,30e-6; 0,30e-6")
+    m = M.complete(m)
+    shown = W.preview(m, M.evaluator(m))
+    assert len(shown["cut"]) == 8                  # only the cells beside the two sloped sides
+    assert all(np.ptp(cell[:, 1]) > 0 and cell[:, 1].max() < 70.1e-6 for cell in shown["cut"])
+
+
+def test_reentrant_groove_wall_is_complete_and_counted_once():
+    """The full cell above an overhanging lip touches metal only through a cut cell."""
+    pytest.importorskip("shapely", "2.1")
+    for pad in ("0", "1e-10"):
+        m = open_model()
+        m["parameters"]["p"] = pad
+        m["objects"][0]["points"] = ("0,0; 400e-6,0; 400e-6,60e-6+p; 250e-6-10.6e-6-p,60e-6+p; 250e-6-p,42e-6; "
+                                     "250e-6-p,20e-6; 190e-6+p,20e-6; 190e-6+p,42e-6; 200.6e-6+p,60e-6+p; 0,60e-6+p")
+        sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+        exact = 400e-6 - 38.8e-6 + 60e-6 + 2 * 22e-6 + 2 * np.hypot(10.6e-6, 18e-6)
+        assert sim.yee.wall_trajectory.perimeter.sum() == pytest.approx(exact, rel=1e-4)
+        beam = sim.species[0]
+        z = np.r_[np.linspace(180.5e-6, 199.5e-6, 10), np.linspace(240.5e-6, 259.5e-6, 10)]
+        beam.add(z, np.full(20, 85e-6), np.zeros(20), np.full(20, -0.4 * c), np.zeros(20), np.ones(20))
+        for _ in range(20):
+            sim.step()
+        assert not beam.n and sim.coll_obj[0] == pytest.approx(-20 * e, rel=1e-12)
+
+
+def test_conformal_picks_the_solver_from_the_geometry():
+    m = M.complete(open_model())
+    ev = M.evaluator(m)
+    assert W.resolve(m, ev) == "conformal"
+    shapes = {"conformal cavity": dict(shape="polygon", points="1e-5,1e-5; 9e-5,1e-5; 8e-5,9e-5; 5e-5,9e-5; 2e-5,9e-5"),
+              "conformal grating cavity": dict(shape="polygon", points="1e-5,1e-5; 5e-5,5e-5; 9e-5,1e-5; 9e-5,9e-5; 1e-5,9e-5")}
+    for expected, shape in shapes.items():
+        for flip in (False, True):
+            if flip:
+                shape["points"] = ";".join(reversed(shape["points"].split(";")))
+            m["objects"] = [m["objects"][0], dict(m["objects"][0], material="vacuum", **shape)]
+            assert W.resolve(m, ev) == expected
+    m["objects"][1]["shape"] = "circle"
+    assert W.resolve(m, ev) == "conformal cavity"
+    m["simulation"]["wall_treatment"] = "aligned"
+    assert W.resolve(m, ev) == "aligned"
