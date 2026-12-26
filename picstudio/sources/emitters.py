@@ -52,6 +52,24 @@ def richardson_J(T, W, E=0.0, A=C.A_RICHARDSON, schottky=True):
     return A * T ** 2 * np.exp(-(W - dW) / kT)
 
 
+# Part of the electric flux in front of a space-charge-limited cathode that ends on the charge next to it, for
+# each way the particles gather the field (docs/THEORY.md, section 4).  In the exact flow all of it does; on a
+# mesh the electrons cross the first cell too fast (2 h / v instead of 3 h / v) and leave too little charge there.
+# The values make the steady planar diode on the mesh carry the Child-Langmuir current.  Momentum-conserving
+# gathering differs between the solvers in the field it takes at the wall node.
+CATHODE_SHARE = {"energy-conserving": 0.54, "nodal electrostatic": 0.65, "nodal electromagnetic": 0.52}
+
+
+def _sides_along_axes(obj, ev):
+    """True for a rectangle, or a polygon whose sides all run along z or y."""
+    if obj.get("shape", "rectangle") == "polygon":
+        from ..geometry.shapes import parse_points
+        p = parse_points(obj["points"], ev)
+        side = np.abs(np.roll(p, -1, axis=0) - p)
+        return bool((side.min(axis=1) <= 1e-9 * np.ptp(p, axis=0).max()).all())
+    return obj.get("shape", "rectangle") == "rectangle"
+
+
 class Emitter:
     def __init__(self, spec, species, grid, mats, ev, solver="electrostatic", objects=None, walls=None):
         """``walls``: the ``conformal_static.SurfaceField`` of a run with conformal walls."""
@@ -75,6 +93,9 @@ class Emitter:
         self.AR = ev.num(spec.get("richardson", C.A_RICHARDSON))
         self.schottky = bool(spec.get("schottky", True))
         self.relax = ev.num(spec.get("relax", 1.0))
+        self.correct_cathode = self.model == "scl" and bool(spec.get("near_cathode_correction", False))
+        self.cathode_share = CATHODE_SHARE["energy-conserving"]
+        self.flat = True                       # False: an object with round or tilted sides
         self.emitted_charge = 0.0
         self.last_current = 0.0
         self.hmin = g.hmin
@@ -82,6 +103,8 @@ class Emitter:
         self.react_idx = None
         self.wall_field = None
         surface = spec.get("surface", "segment")
+        if surface == "object" and self.correct_cathode:
+            self.flat = all(_sides_along_axes(o, ev) for o in objects or [] if o.get("name", "") == spec.get("object"))
         if walls is not None and self._panels_walls(walls, surface, objects or []):
             pass
         elif surface == "object" and g.dim == 2:
@@ -419,6 +442,30 @@ class Emitter:
             return -n
         return n
 
+    def set_gathering(self, energy_conserving):
+        """Fit the near-cathode correction to the way the particles gather the field.  Stops the run on
+        surfaces where the correction does not work."""
+        if not self.correct_cathode:
+            return
+        g, c, tol = self.g, self.centers, 1e-6 * self.hmin
+        wall = self.wall_field is not None
+        reason = ""
+        if not wall and self.yee_idx is None and self.react_idx not in ("1d", "2d"):
+            reason = "it needs a cathode on grid lines and a mesh without local refinement"
+        elif not self.flat or (wall and np.abs(self.nvec).max(axis=1).min() < 1 - 1e-9):
+            reason = "it works for flat cathodes along z or y (r) only, not for round or tilted ones"
+        elif not wall and not energy_conserving:
+            # nodal fields are averaged with the zero field inside an electrode that lies in the domain
+            side = (abs(c[:, 0] - g.z_min) < tol) | (abs(c[:, 0] - g.z_max) < tol)
+            if g.dim == 2:
+                side |= (abs(c[:, 1] - g.y_min) < tol) | (abs(c[:, 1] - g.y_max) < tol)
+            if not side.all():
+                reason = "a cathode inside the domain needs Field gathering = energy-conserving"
+            self.cathode_share = CATHODE_SHARE["nodal " + self.solver]
+        if reason:
+            raise ValueError(f"Emitter '{self.name}': 'Coarse-mesh current correction' cannot be used here: "
+                             f"{reason}. Switch it off or change the model.")
+
     # ------------------------------------------------------------------
     def normal_field(self, phi=None, efield=None, reaction=None, yee=None, static_E=None, qnodes=None):
         """E.n at the panels (V/m)."""
@@ -469,6 +516,9 @@ class Emitter:
         sp = self.sp
         q, m = sp.q, sp.m
         En = self.normal_field(phi, efield, reaction, yee, static_E, qnodes)
+        if self.correct_cathode:
+            # the charge missing near the cathode, as a part of the field in the first cell
+            En = En - (1.0 - self.cathode_share) * self.normal_field(phi, None, None, yee, static_E, None)
         force_n = q * En                      # > 0: accelerated away from the surface
         accel = np.where(force_n > 0, np.abs(q / m * En), 0.0)
         A = self.area * self.profile

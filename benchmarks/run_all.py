@@ -21,6 +21,7 @@ import bench_es  # noqa: E402
 import bench_lau2026  # noqa: E402
 import bench_published  # noqa: E402
 import bench_qport  # noqa: E402
+import bench_scl_correction  # noqa: E402
 import bench_see  # noqa: E402
 import bench_see_coax  # noqa: E402
 import bench_standard  # noqa: E402
@@ -58,6 +59,7 @@ SUITE = {
     "see_sheath": bench_see.sheath,
     "see_coax": bench_see_coax.coax_iqbal,
     "see_multipactor_edipic": bench_see.multipactor_edipic,
+    "scl_correction": bench_scl_correction.main,
 }
 # not in the default run (long): WarpX code-to-code runs (warpx_compare/compare_warpx.py and
 # warpx_compare/compare_crossed_field.py, need WarpX),

@@ -1,0 +1,197 @@
+{
+  "name": "41_scl_coarse_mesh",
+  "title": "Space-charge-limited current on coarse meshes with the near-cathode correction",
+  "rows": [
+    {
+      "case": "EM planar, 10 kV, 13 cells: I / I_theory",
+      "value": 0.9958281268449249,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0041718731550750565,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM planar, 10 kV, 25 cells: I / I_theory",
+      "value": 0.9984384973714413,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0015615026285586975,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM planar, 10 kV, 50 cells: I / I_theory",
+      "value": 0.9997162940988503,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.00028370590114967786,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM planar, 10 kV, 100 cells: I / I_theory",
+      "value": 1.0000952991043275,
+      "reference": 1.0,
+      "unit": "",
+      "error": 9.529910432748423e-05,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES planar, 10 kV, 13 cells: I / I_theory",
+      "value": 0.9885645126020555,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.011435487397944533,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES planar, 10 kV, 25 cells: I / I_theory",
+      "value": 0.9947969911526814,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.005203008847318613,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES planar, 10 kV, 50 cells: I / I_theory",
+      "value": 0.9975882260347115,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.002411773965288466,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES planar, 10 kV, 100 cells: I / I_theory",
+      "value": 0.9989083577547163,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.001091642245283686,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM coaxial (b/a = 2.5), 1 kV, 13 cells: I / I_theory",
+      "value": 1.0028260494417054,
+      "reference": 1.0,
+      "unit": "",
+      "error": 0.0028260494417053916,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM coaxial (b/a = 2.5), 1 kV, 25 cells: I / I_theory",
+      "value": 1.0038995943738618,
+      "reference": 1.0,
+      "unit": "",
+      "error": 0.003899594373861781,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM coaxial (b/a = 2.5), 1 kV, 50 cells: I / I_theory",
+      "value": 1.0031626357185712,
+      "reference": 1.0,
+      "unit": "",
+      "error": 0.0031626357185712273,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM coaxial (b/a = 2.5), 1 kV, 100 cells: I / I_theory",
+      "value": 1.0021158000615247,
+      "reference": 1.0,
+      "unit": "",
+      "error": 0.0021158000615246753,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES coaxial (b/a = 2.5), 1 kV, 13 cells: I / I_theory",
+      "value": 0.9952402066993038,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.004759793300696202,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES coaxial (b/a = 2.5), 1 kV, 25 cells: I / I_theory",
+      "value": 0.9977517630679451,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0022482369320548923,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES coaxial (b/a = 2.5), 1 kV, 50 cells: I / I_theory",
+      "value": 0.9989193237286855,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0010806762713144735,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES coaxial (b/a = 2.5), 1 kV, 100 cells: I / I_theory",
+      "value": 0.999433053561809,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0005669464381909961,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "EM planar, 1 MV, 13 cells: J / J(relativistic CL)",
+      "value": 0.9948402301932193,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.0051597698067806785,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "electromagnetic, momentum-conserving gathering, 25 cells: J / J_theory",
+      "value": 0.999574321310243,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.00042567868975695866,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "electrostatic, energy-conserving gathering, 25 cells: J / J_theory",
+      "value": 0.9908508666241751,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.009149133375824903,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "ES, B = 0.8 of the Hull cutoff, 25 cells: J / J(200 cells, uncorrected)",
+      "value": 0.9843400051719863,
+      "reference": 1.0,
+      "unit": "",
+      "error": -0.015659994828013724,
+      "tol": 0.03,
+      "passed": true
+    },
+    {
+      "case": "ES, B = 1.1 of the Hull cutoff, 25 cells: J / J_theory (cut off)",
+      "value": -0.0,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.0,
+      "tol": 0.02,
+      "passed": true
+    }
+  ],
+  "notes": "Errors without the correction at 13, 25, 50, 100 cells. EM planar, 10 kV: +12.2 %, +7.6 %, +4.8 %, +3.0 %; ES planar, 10 kV: +6.9 %, +4.1 %, +2.4 %, +1.5 %; EM coaxial (b/a = 2.5), 1 kV: +14.3 %, +9.2 %, +5.7 %, +3.6 %; ES coaxial (b/a = 2.5), 1 kV: +6.9 %, +4.4 %, +2.9 %, +1.8 %.",
+  "passed": true
+}
