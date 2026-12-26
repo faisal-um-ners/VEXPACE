@@ -453,8 +453,8 @@ and thickness.
   program picks the method from the geometry: an open structure (rectangles and polygons, beams, absorbing
   ends), or one vacuum region inside a metal block (convex, or a grooved floor under a flat ceiling).
 
-The **Geometry** tab draws the walls that the solver uses in magenta and shades the cut cells; add
-**Show painted cells (staircase)** to compare them with the stair-step walls. **Check model** lists any
+The **Geometry** tab draws the walls that the solver uses in magenta, with the metal filled up to them.
+**Show mesh** also shades the vacuum part of the cut cells in violet. **Check model** lists any
 setting that the chosen treatment cannot run with, and reports the number of cut cells.
 
 Conformal walls run on the CPU in one process (a GPU setting is ignored, with a note in the log), need the bias

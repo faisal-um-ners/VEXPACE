@@ -99,13 +99,14 @@ def test_geometry_view_draws_the_solver_walls():
     assert d.sum() == pytest.approx(120e-6 + 70e-6 + 150e-6 + slopes, rel=1e-9)
     assert shown["cut"] and 0 < shown["smallest"] < 1
 
-    def drawn(model):
+    def drawn(model, **options):
         ax = Figure().add_subplot()
-        plot_geometry(ax, model)
+        plot_geometry(ax, model, **options)
         return ([v.get_gid() for v in ax.collections], [t.get_text() for t in ax.texts],
                 [t.get_text() for t in ax.get_legend().get_texts()])
     gids, _, legend = drawn(m)
-    assert {"vexpace-cut-cells", "vexpace-conformal-walls"} <= set(gids)
+    assert "vexpace-conformal-walls" in gids and "vexpace-cut-cells" not in gids
+    assert "vexpace-cut-cells" in drawn(m, show_mesh=True)[0]
     assert any(f"{len(shown['cut'])} cut cells" in v for v in legend)
     plain = copy.deepcopy(m)
     plain["simulation"]["wall_treatment"] = "staircase"
@@ -114,6 +115,29 @@ def test_geometry_view_draws_the_solver_walls():
     assert any("Walls not shown" in v for v in drawn(m)[1])
     gids, _, legend = drawn(open_model("aligned", "rectangle"))
     assert "vexpace-conformal-walls" in gids and "grid-aligned walls" in legend
+
+
+def test_painted_metal_ends_at_the_conformal_wall():
+    pytest.importorskip("shapely", "2.1")
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.colors import to_rgb
+    from matplotlib.figure import Figure
+    from picstudio.post.plotting import MAT_COLORS, plot_geometry
+    m = M.complete(open_model())
+    shown = W.preview(m, M.evaluator(m))
+    fig = Figure(figsize=(12, 9), dpi=200)
+    canvas = FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    plot_geometry(ax, m, painted=True)
+    canvas.draw()
+    pixels = np.asarray(canvas.buffer_rgba())[::-1, :, :3] / 255
+    wall = max(shown["walls"], key=lambda s: min(abs(s[1] - s[0])))      # a sloped piece
+    a, b = ax.transData.transform(wall)
+    normal = np.array([a[1] - b[1], b[0] - a[0]]) / np.hypot(*(b - a))
+    sides = [pixels[tuple(np.round((a + b) / 2 + s * 5 * normal).astype(int)[::-1])] for s in (1, -1)]
+    sides.sort(key=np.sum)
+    assert np.allclose(sides[0], to_rgb(MAT_COLORS["conductor"]), atol=0.01)
+    assert np.allclose(sides[1], 1)
 
 
 def test_closed_cavity_preview_matches_the_solver_mesh():

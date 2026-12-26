@@ -4,8 +4,8 @@
   the experimental conformal cut-cell walls, which could only be set in the JSON file before.
 - The EM conductor / bias list has three entries with plainer names. *Floating* is no longer offered; files
   that use it still run as before.
-- The Geometry tab draws the conformal (or grid-aligned) walls and the cut cells that the solver uses, or
-  says why the mesh cannot represent them.
+- The Geometry tab draws the conformal (or grid-aligned) walls that the solver uses, with the metal filled
+  up to them, or says why the mesh cannot represent them. *Show mesh* also shades the cut cells.
 - Fixes for conformal walls:
   - A metal top on a grid line that ends inside a cell is now wall up to its corner. Its last few micrometres
     carried no wall loss, and a particle that hit them stopped the run.

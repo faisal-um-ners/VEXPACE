@@ -76,6 +76,12 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
     else:
         y0, y1 = ev.num(d["y_min"]), ev.num(d["y_max"])
     ny = int(ev.num(d["ny"])) if geom != "1D-Z" else 1
+    # walls that the solver uses when they are not the painted cells
+    walls = wall_error = None
+    try:
+        walls = wall_preview(m, ev)
+    except Exception as exc:  # noqa: BLE001 - shown in the plot
+        wall_error = exc
     if painted and geom != "1D-Z":
         try:
             from ..mesh.grid import Materials, grid_from_model
@@ -88,6 +94,14 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
             if mats.macro_cell.any():
                 cm[mats.macro_cell.T] = len(colors)
                 colors.append(MAT_COLORS["macroscopic"])
+            cut = walls["cut"] if walls is not None else []
+            if cut:
+                # Cut cells: paint the whole cell as metal, then its open part as vacuum.
+                zc, yc = np.array([p.mean(axis=0) for p in cut]).T
+                cm[np.searchsorted(g.y, yc) - 1, np.searchsorted(g.z, zc) - 1] = 1
+                from matplotlib.collections import PolyCollection
+                ax.add_collection(PolyCollection(cut, facecolors=colors[0], edgecolors=colors[0], lw=1.0,
+                                                 zorder=1.5, gid="vexpace-cut-vacuum"), autolim=False)
             from matplotlib.colors import ListedColormap
             ax.pcolormesh(g.z, g.y, cm, cmap=ListedColormap(colors),
                           vmin=-0.5, vmax=len(colors) - 0.5, shading="flat")
@@ -179,22 +193,19 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
                         color=col, zorder=20)
         except Exception as exc:  # noqa: BLE001
             ax.text(0.5, 0.05, f"cannot build mesh: {exc}", transform=ax.transAxes, ha="center", fontsize=8)
-    # walls that the solver uses when they are not the painted cells
     wall_label = None
-    try:
-        walls = wall_preview(m, ev)
-        if walls is not None:
-            from matplotlib.collections import LineCollection, PolyCollection
-            if walls["cut"]:
-                ax.add_collection(PolyCollection(walls["cut"], facecolors=WALL_COLOR, alpha=0.25, lw=0,
-                                                 zorder=2.6, gid="vexpace-cut-cells"), autolim=False)
-            ax.add_collection(LineCollection(walls["walls"], colors=WALL_COLOR, linewidths=1.8, zorder=6.5,
-                                             capstyle="round", gid="vexpace-conformal-walls"), autolim=False)
-            wall_label = ("grid-aligned walls" if walls["kind"] == "aligned" else
-                          f"conformal walls ({len(walls['cut']):,} cut cells)")
-    except Exception as exc:  # noqa: BLE001
+    if walls is not None:
+        from matplotlib.collections import LineCollection, PolyCollection
+        if show_mesh and walls["cut"]:
+            ax.add_collection(PolyCollection(walls["cut"], facecolors=WALL_COLOR, alpha=0.25, lw=0,
+                                             zorder=2.6, gid="vexpace-cut-cells"), autolim=False)
+        ax.add_collection(LineCollection(walls["walls"], colors=WALL_COLOR, linewidths=1.8, zorder=6.5,
+                                         capstyle="round", gid="vexpace-conformal-walls"), autolim=False)
+        wall_label = ("grid-aligned walls" if walls["kind"] == "aligned" else
+                      f"conformal walls ({len(walls['cut']):,} cut cells)")
+    elif wall_error is not None:
         import textwrap
-        ax.text(0.5, 0.97, "\n".join(textwrap.wrap(f"Walls not shown.  {exc}", 80)),
+        ax.text(0.5, 0.97, "\n".join(textwrap.wrap(f"Walls not shown.  {wall_error}", 80)),
                 transform=ax.transAxes, ha="center", va="top", fontsize=8, color="#b00020", zorder=20,
                 bbox=dict(fc="#ffffff", ec="#b00020", alpha=0.9, lw=0.8))
     # boundaries
