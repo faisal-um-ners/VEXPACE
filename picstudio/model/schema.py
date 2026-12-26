@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..fields.wall_treatment import LABELS as WALL_TREATMENTS
+from ..fields.wall_treatment import CHOICES as WALL_CHOICES, LABELS as WALL_TREATMENTS
 
 
 @dataclass
@@ -139,35 +139,30 @@ SIMULATION = [
           help="1-2-1 filter passes. ES: applied to the charge density.  EM: applied to the fields "
                "gathered by the particles (keeps the current deposition charge conserving)."),
     Field("em_conductors", "choice", "held at their potentials", "EM conductor / bias model",
-          choices=("held at their potentials", "floating", "rf-compatible dc bias", "pec only"),
+          choices=("held at their potentials", "rf-compatible dc bias", "pec only"),
           choice_labels={
-              "held at their potentials": "Ideal voltage clamp (legacy)",
-              "floating": "Unclamped + prescribed bias (legacy floating)",
-              "rf-compatible dc bias": "Static DC bias + unconstrained RF",
-              "pec only": "PEC only (no imposed bias)",
+              "held at their potentials": "Held at set voltages (default)",
+              "rf-compatible dc bias": "DC bias, RF free",
+              "pec only": "No voltage (PEC only)",
+              "floating": "Floating (older files)",
           },
           show_if={"solver": ["electromagnetic"]},
-          help="All modes enforce the same PEC boundary masks for the Yee solver. "
-               "Ideal voltage clamp: subtracts the conductor's induced potential after every EM step; "
-               "this represents independent zero-impedance supplies and can suppress RF/TEM modes. "
-               "Legacy floating: does not clamp the Yee field, but still superposes configured electrode "
-               "voltages on particle fields, including nonzero or time-dependent values. "
-               "Static DC bias + unconstrained RF: adds only time-independent electrode Laplace fields "
-               "to particle forces without clamping dynamic RF; this is NOT a self-consistent finite-impedance "
-               "supply or floating-electrode model. "
-               "PEC only: advances the Yee field with PEC boundaries and ignores configured electrode voltages. "
-               "For a physical external circuit or time-dependent electrode drive, use a validated circuit model."),
-    Field("wall_treatment", "choice", "staircase", "Wall treatment", choices=tuple(WALL_TREATMENTS),
+          help="Conductors are perfect metal walls (or surface-impedance walls) in every mode.  "
+               "Held at set voltages: each conductor is tied to an ideal supply, so its voltage stays at the set "
+               "value; use it for diodes and guns.  It can suppress RF voltages between conductors.  "
+               "DC bias, RF free: adds the static field of constant voltages to the particles and leaves the "
+               "RF field alone; use it for biased RF structures.  It is not a circuit model.  "
+               "No voltage: ignores conductor voltages; use it for gratings and waveguides, and for "
+               "surface-impedance or conformal walls."),
+    Field("wall_treatment", "choice", "staircase", "Wall treatment", choices=WALL_CHOICES,
           choice_labels=WALL_TREATMENTS, show_if={"solver": ["electromagnetic"], "geometry": ["2D-ZY"]},
-          help="How metal walls meet the grid.  Stair-step: a cell is metal or vacuum (as before).  "
-               "Grid-aligned: rectangles that lie on grid lines; the same fields, but particles stop exactly "
-               "on the metal face.  Conformal, open structure (experimental): the grid cells are cut along "
-               "the true wall of rectangles and polygons of one surface-impedance metal, for beams, gratings "
-               "and absorbing ends.  Conformal, closed cavity: a metal block holding one convex vacuum "
-               "region, or one grooved floor with a flat ceiling.  Every choice other than Stair-step runs "
-               "on the CPU in one process and needs 'PEC only'; conformal walls also need Initial "
-               "self-field = none and no smoothing.  Check model lists what to change, and the Geometry "
-               "tab draws the walls in use."),
+          help="Stair-step: every cell is metal or vacuum.  Use it when the walls lie on grid lines.  "
+               "Conformal (experimental): cells are cut along the true wall, for sloped or off-grid walls.  "
+               "It works for rectangles and polygons of one surface-impedance metal, and for one vacuum "
+               "region inside a metal block; the program picks the method from the geometry.  Conformal runs "
+               "on the CPU in one process and needs the bias model 'No voltage (PEC only)', Initial "
+               "self-field = none and no smoothing.  Check model lists what to change, and the Geometry tab "
+               "draws the walls in use."),
     Field("current_filter", "int", 0, "Current filter passes (EM)", "",
           help="WarpX-style bilinear 1-2-1 filter of the deposited current J, this many passes along every "
                "axis before the field update (WarpX warpx.use_filter, default 1 pass in Cartesian WarpX).  "
