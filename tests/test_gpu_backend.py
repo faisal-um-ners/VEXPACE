@@ -182,11 +182,6 @@ def _short_run(path, backend, steps, shrink):
     from picstudio.core.simulation import Simulation
     from picstudio.model import model as M
     m = M.load(path)
-    if "relativistic_diode_rz" in path:
-        # Its "held at their potentials" clamp inverts a near-singular capacitance matrix
-        # (|C^-1| ~ 1e25): a 1e-15 change of the Yee field moves the clamp potentials by ~10 %
-        # on the CPU alone. Test the RZ EM particle/field path with the PEC-only conductors.
-        m["simulation"]["em_conductors"] = "pec only"
     m["simulation"]["n_steps"] = str(steps)
     if shrink:
         m["diagnostics"]["live_every"] = "1000000"

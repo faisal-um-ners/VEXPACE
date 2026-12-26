@@ -228,6 +228,9 @@ def validate(model: dict) -> list[tuple[str, str]]:
             msgs.append(("info", "PEC-only electromagnetic mode ignores configured electrode "
                                   "voltages (but retains PEC geometry and particle absorption)."))
         elif mode == "held at their potentials":
+            if any(src.get("type") == "tem_port" for src in m.get("sources", [])):
+                msgs.append(("warning", "A TEM port drives a voltage between conductors, and 'Held at set voltages' "
+                                        "removes it again. Choose 'No voltage (PEC only)' for a port-driven line."))
             msgs.append(("info", "Ideal EM voltage clamp removes floating-potential components "
                                   "after every Yee update; it may suppress RF modes involving "
                                   "voltage differences across conductors."))

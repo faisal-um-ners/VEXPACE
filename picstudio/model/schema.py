@@ -120,17 +120,17 @@ SIMULATION = [
           show_if={"solver": ["electromagnetic"], "em_coupling": ["work-centered"]}),
     Field("particle_pusher", "choice", "boris", "Explicit particle pusher", choices=("boris", "vay", "higuera"),
           show_if={"em_coupling": ["legacy"]},
-          help="Same algorithms as WarpX (algo.particle_pusher): boris (default), vay (Vay 2008, correct "
+          help="boris (default; Boris 1970), vay (Vay 2008, correct "
                "E x B drift for relativistic particles) or higuera (Higuera & Cary 2017, volume preserving "
                "and correct E x B drift)."),
     Field("field_gathering", "choice", "auto", "Field gathering",
           choices=("auto", "energy-conserving", "momentum-conserving"),
-          help="energy-conserving (WarpX default, Galerkin): every Yee component is interpolated from its "
+          help="energy-conserving: every Yee component is interpolated from its "
                "own staggered position with the shape order lowered by one along its staggering; in ES "
                "runs this is E = -grad of the bilinear interpolant of phi.  momentum-conserving: bilinear "
                "interpolation of node-centred fields - second-order accurate at emitting surfaces, so "
                "space-charge-limited emission converges faster.  auto: energy-conserving for the EM "
-               "solver (as WarpX), momentum-conserving for the ES solver.  In ES runs with electrodes drawn "
+               "solver, momentum-conserving for the ES solver.  In ES runs with electrodes drawn "
                "as objects, keep auto for the most accurate space-charge-limited current, and choose "
                "energy-conserving when the particle energy at the electrode matters most (for example for "
                "secondary emission); a finer mesh improves both.  Choose energy-conserving "
@@ -165,8 +165,8 @@ SIMULATION = [
                "sources.  Macroscopic materials need 2D-ZY.  Conformal runs on the CPU in one process, without "
                "smoothing.  Check model lists what to change, and the Geometry tab draws the walls in use."),
     Field("current_filter", "int", 0, "Current filter passes (EM)", "",
-          help="WarpX-style bilinear 1-2-1 filter of the deposited current J, this many passes along every "
-               "axis before the field update (WarpX warpx.use_filter, default 1 pass in Cartesian WarpX).  "
+          help="1-2-1 filter of the deposited current J, this many passes along every "
+               "axis before the field update (use 1 when comparing with WarpX's Cartesian default).  "
                "Damps grid-scale noise and numerical Cherenkov; 0 = off (exact discrete Gauss law with the "
                "unfiltered charge)."),
     Field("axis_correction", "bool", True, "RZ axis volume correction",

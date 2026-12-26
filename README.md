@@ -615,6 +615,17 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
     exascale-class supercomputers," in *SC22: International Conference for High Performance Computing,
     Networking, Storage and Analysis* (IEEE, 2022), pp. 1–12. [doi:10.1109/SC41404.2022.00008](https://doi.org/10.1109/SC41404.2022.00008)
     WarpX source code: [github.com/BLAST-WarpX/warpx](https://github.com/BLAST-WarpX/warpx).
+16. J. P. Boris, "Relativistic plasma simulation: optimization of a hybrid code," in *Proc. Fourth Conference on
+    Numerical Simulation of Plasmas* (Naval Research Laboratory, Washington, D.C., 1970), pp. 3–67.
+17. J.-L. Vay, "Simulation of beams or plasmas crossing at relativistic velocity," Phys. Plasmas **15**, 056701
+    (2008). [doi:10.1063/1.2837054](https://doi.org/10.1063/1.2837054)
+18. A. V. Higuera and J. R. Cary, "Structure-preserving second-order integration of relativistic charged particle
+    trajectories in electromagnetic fields," Phys. Plasmas **24**, 052104 (2017).
+    [doi:10.1063/1.4979989](https://doi.org/10.1063/1.4979989)
+19. T. Zh. Esirkepov, "Exact charge conservation scheme for particle-in-cell simulation with an arbitrary
+    form-factor," Comput. Phys. Commun. **135**, 144 (2001).
+    [doi:10.1016/S0010-4655(00)00228-9](https://doi.org/10.1016/S0010-4655%2800%2900228-9)
+20. C. K. Birdsall and A. B. Langdon, *Plasma Physics via Computer Simulation* (McGraw-Hill, New York, 1985).
 
 ## Documentation
 
@@ -651,6 +662,6 @@ Website: [www.arifuzzaman.info](https://www.arifuzzaman.info/)
 
 Copyright © 2026 Md Arifuzzaman Faisal. The author's original VEXPACE contributions are offered under the [Personal and Internal Use License](LICENSE). Redistribution under that license requires prior written permission.
 
-Selected particle-pushing, position-update, field-gathering, and current-deposition routines in VEXPACE are translated or adapted from [WarpX](https://github.com/BLAST-WarpX/warpx), under its **BSD-3-Clause-LBNL** license. The original copyright and license notices are preserved in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and WarpX's supplementary [`NOTICE.txt`](third_party/warpx/NOTICE.txt) is included.
+Third-party data and components (among them the Ar and He cross-section tables of the WarpX project) keep their own licenses: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 VEXPACE is an independently maintained research project and is not affiliated with or endorsed by the WarpX team or its institutions.

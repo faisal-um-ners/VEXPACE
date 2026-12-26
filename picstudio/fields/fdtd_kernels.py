@@ -161,3 +161,95 @@ def nodal(E0, E1, E2, B0, B1, B2, out, pz, py, rz_axis):
                 out[1, i, j] = 0.0
                 out[4, i, j] = 0.0
                 out[5, i, j] = 0.0
+
+
+# ============================================================================
+#  Whole-array operations of a step, threaded over rows
+# ============================================================================
+@njit(parallel=True, cache=True, nogil=True)
+def clear(A):
+    for i in prange(A.shape[0]):
+        A[i] = 0.0
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def add_fields(F, S):
+    """F += S for (components, z, y) arrays."""
+    for i in prange(F.shape[1]):
+        for c in range(F.shape[0]):
+            for j in range(F.shape[2]):
+                F[c, i, j] += S[c, i, j]
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def add_scaled(A, s, X):
+    """A += s X"""
+    for i in prange(A.shape[0]):
+        for j in range(A.shape[1]):
+            A[i, j] += s * X[i, j]
+
+
+@njit(fastmath=True, cache=True, nogil=True)
+def weighted_sum(W, A):
+    """Sum of W A over a contiguous array of any shape."""
+    w, a = W.ravel(), A.ravel()
+    total = 0.0
+    for i in range(w.size):
+        total += w[i] * a[i]
+    return total
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def add_current(J, Q, i0, j0, den):
+    """J += Q / den, with J[0, 0] at Q[i0, j0]."""
+    for i in prange(J.shape[0]):
+        for j in range(J.shape[1]):
+            J[i, j] += Q[i0 + i, j0 + j] / den[i, j]
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def smooth_2d(A, out, along_z, along_y, wrap_z, wrap_y):
+    """One 1-2-1 pass along z, then y.  wrap = 0 keeps the end values; otherwise the first entry
+    has the neighbour A[-wrap] and the last one A[wrap - 1] (see ``fdtd._smooth``)."""
+    nz, ny = A.shape
+    for i in prange(nz):
+        row = out[i]
+        lo, hi = i - 1, i + 1
+        if i == 0:
+            lo = nz - wrap_z
+        if i == nz - 1:
+            hi = wrap_z - 1
+        if along_z and (0 < i < nz - 1 or wrap_z > 0):
+            for j in range(ny):
+                row[j] = 0.5 * A[i, j] + 0.25 * (A[lo, j] + A[hi, j])
+        else:
+            for j in range(ny):
+                row[j] = A[i, j]
+        if along_y:
+            first, second, left = row[0], row[1], row[0]
+            last, before = row[ny - 1], row[ny - 2]
+            low = row[ny - wrap_y] if wrap_y else 0.0
+            high = (first if wrap_y == 1 else second) if wrap_y else 0.0
+            for j in range(1, ny - 1):
+                here = row[j]
+                row[j] = 0.5 * here + 0.25 * (left + row[j + 1])
+                left = here
+            if wrap_y:
+                row[0] = 0.5 * first + 0.25 * (low + second)
+                row[ny - 1] = 0.5 * last + 0.25 * (before + high)
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def masked(F, m, out):
+    """out = F m"""
+    for i in prange(F.shape[0]):
+        for j in range(F.shape[1]):
+            out[i, j] = F[i, j] * m[i, j]
+
+
+@njit(parallel=True, cache=True, nogil=True)
+def replace_masked(F, m, S, den):
+    """F = S / den where the mask m is 1, unchanged where it is 0."""
+    for i in prange(F.shape[0]):
+        for j in range(F.shape[1]):
+            F[i, j] = S[i, j] / den[i, j] * m[i, j] + F[i, j] * (1.0 - m[i, j])

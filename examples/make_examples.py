@@ -611,7 +611,8 @@ def relativistic_diode_rz_em():
     m["sources"] = [{"name": "TEM drive", "type": "tem_port", "z_position": "0.012", "voltage":
                      "-V0*min(t/1e-9,1)", "inner": "rin", "outer": "rout"}]
     m["power_lines"] = [{"name": "P_in", "orientation": "z", "position": "0.03", "start": "rin", "end": "rout"}]
-    m["simulation"].update(t_end="5e-9", cfl="0.9")
+    # The port drives the stalk, so its voltage must not be held at 0 V.
+    m["simulation"].update(t_end="5e-9", cfl="0.9", em_conductors="pec only")
     m["diagnostics"].update(history_every="5", field_every="300", particle_every="300")
     add_vacuum_gap(m, "0", "Lz", "0", "rout", name="vacuum region")
     out(m, "relativistic_diode_rz_em.pic.json")

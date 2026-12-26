@@ -20,6 +20,7 @@ from ..compat import trapezoid
 from .. import constants as C
 from ..diagnostics.output import Output
 from ..fields.external import ExternalFields
+from ..fields import fdtd_kernels as FK
 from ..fields.fdtd import Yee1D, Yee2D, binomial_filter
 from ..fields.poisson import PoissonFEM, electrode_field, gradient_field
 from ..mesh.grid import CONDUCTOR, DIELECTRIC, Grid, Materials, grid_from_model
@@ -279,7 +280,12 @@ class Simulation:
             self._j_dirty = True
             self._deposited = False
             self._smooth_mask = (self.mats.node_cond < 0).astype(float)
+            self._smooth_den = None
+            self._smooth_work = np.empty((2,) + g.shape) if self.smooth and g.dim == 2 else None
             self._per_axes = tuple(a for a, p in ((0, self.pz), (1, self.py)) if p)
+            # electrode + applied fields of the last step (see _add_prescribed)
+            self._prescribed = self._prescribed_electrodes = self._static_V = self._unit_field = None
+            self._has_prescribed = False
             self.circuit = None
             if self.open_cut is not None:
                 self.circuit = getattr(self, "conformal_circuit", None)
@@ -333,6 +339,7 @@ class Simulation:
         self.emit_acc = np.zeros(max(1, len(self.emitters)))
         self.hist_t0 = 0.0
         self.history_rows = []
+        self._flux = self._flux_work = None
         self.timers = {"push": 0.0, "deposit": 0.0, "field": 0.0, "emit": 0.0, "diag": 0.0}
         self._initial_fields()
         self.energy_diag = None
@@ -440,8 +447,8 @@ class Simulation:
             if g.dim == 1:
                 return cfl * g.dz / C.c
             if g.rz:
-                # cylindrical Yee (m = 0) stability limit, as WarpX CylindricalYeeAlgorithm::ComputeMaxDt
-                # (R. Lehe: the on-axis update tightens the radial term by the factor 1.2105)
+                # stability limit of the cylindrical Yee grid (m = 0): the on-axis update tightens the
+                # radial term by the factor 1.2105 (a numerical value found by R. Lehe)
                 return cfl / (C.c * math.sqrt(1.2105 / g.dy ** 2 + 1 / g.dz ** 2))
             return cfl / (C.c * math.sqrt(1 / g.dz ** 2 + 1 / g.dy ** 2))
         vmax = 0.0
@@ -585,16 +592,7 @@ class Simulation:
         g = self.grid
         self.yee.nodal(self.F)
         if self.smooth:
-            # Smoothing is applied to the fields seen by the particles (not to J), which keeps
-            # the current deposition exactly charge conserving.  Conductor nodes are excluded.
-            m = self._smooth_mask
-            den = binomial_filter(m, self.smooth, periodic=self._per_axes)
-            den = np.where(den > 0, den, 1.0)
-            for c_ in range(6):
-                self.F[c_] = binomial_filter(self.F[c_] * m, self.smooth, periodic=self._per_axes) / den * m \
-                    + self.F[c_] * (1 - m)
-        Fy = self.F[:2].copy() if self.emitters else None
-        F_yee = self.F.copy() if self.gather_ec else None
+            self._smooth_fields()
         # PEC-only keeps the Maxwell field and its PEC masks, but deliberately
         # ignores electrode voltage expressions. All other modes preserve the
         # prescribed Laplace field seen by particles; only the legacy "held"
@@ -612,26 +610,75 @@ class Simulation:
                 yee.E0, yee.E1 = E
                 self._static_nodal = part[:2]
             self.F[:2] += self._static_nodal
-            if Fy is not None:
-                Fy += self._static_nodal
-            if F_yee is not None:
-                F_yee[:2] += self._static_nodal
-        elif self.open_cut is None and self.vfuncs and (not self.em or self.em_conductors != "pec only"):
+        electrodes = None
+        if self.open_cut is None and self.vfuncs and self.em_conductors != "pec only":
             V = self.voltages(t)
             if any(v != 0 for v in V):
-                if self.static_E is None or self.v_td:
+                if self.static_E is None or (self.v_td and V != self._static_V):
                     phiL = self.poisson.laplace_field(V)
                     self.phi = phiL
                     self.bias_phi = phiL.copy()
-                    self.static_E = electrode_field(phiL, g, self.mats.node_cond >= 0, self.pz, self.py)
-                for c_, Ec in enumerate(self.static_E):
-                    self.F[c_] += Ec
-        ext = self.ext.nodal(t)
-        if ext is not None:
-            self.F += ext
-        self.F_static = (self.F[:2] - Fy) if Fy is not None else None
-        if F_yee is not None:
-            np.subtract(self.F, F_yee, out=self.F_gather)    # static electrode + applied fields only
+                    self.static_E = self._electrode_field(V, phiL)
+                    self._static_V = V
+                electrodes = self.static_E
+        self._add_prescribed(electrodes, t)
+
+    def _electrode_field(self, V, phi):
+        """``electrode_field`` of the voltages V.  While all of them keep their ratios (one supply
+        that ramps, for instance) the field only scales with them."""
+        if self._unit_field is not None:
+            V0, E0 = self._unit_field
+            k = int(np.argmax(np.abs(V0)))
+            scale = V[k] / V0[k]
+            if np.allclose(V, scale * V0, rtol=0.0, atol=1e-15 * np.abs(V).max()):
+                return [scale * E for E in E0]
+        E = electrode_field(phi, self.grid, self.mats.node_cond >= 0, self.pz, self.py)
+        self._unit_field = np.array(V, dtype=float), E
+        return E
+
+    def _smooth_fields(self):
+        """Smooth the fields seen by the particles (not J, which keeps the current deposition
+        exactly charge conserving).  Conductor nodes are excluded."""
+        m = self._smooth_mask
+        if self._smooth_den is None:
+            den = binomial_filter(m, self.smooth, periodic=self._per_axes)
+            self._smooth_den = np.where(den > 0, den, 1.0)
+        for A in self.F:
+            if A.ndim == 1:
+                A[:] = binomial_filter(A * m, self.smooth, periodic=self._per_axes) / self._smooth_den * m + A * (1 - m)
+                continue
+            a, b = self._smooth_work
+            FK.masked(A, m, a)
+            for _ in range(self.smooth):
+                FK.smooth_2d(a, b, True, True, int(self.pz), int(self.py))
+                a, b = b, a
+            FK.replace_masked(A, m, a, self._smooth_den)
+
+    def _add_prescribed(self, electrodes, t):
+        """Add the electrode and applied fields to F.  They are also kept separately, for the
+        emitters (F_static) and for the energy-conserving gather (F_gather), and are rebuilt only
+        when they change."""
+        moving = self.ext.any and self.ext.time_dependent
+        if moving or self._prescribed is None or self._prescribed_electrodes is not electrodes:
+            ext = self.ext.nodal(t)
+            S, changed = self._prescribed, slice(0, len(electrodes or ()))
+            if S is None or electrodes is None or moving:
+                S, changed = np.zeros_like(self.F), slice(None)
+                if ext is not None:
+                    S += ext
+            for c_, Ec in enumerate(electrodes or ()):
+                S[c_] = Ec if ext is None else Ec + ext[c_]
+            self._prescribed, self._prescribed_electrodes = S, electrodes
+            self._has_prescribed = electrodes is not None or bool(S.any())
+            if self.gather_ec:
+                self.F_gather[changed] = S[changed]
+        S = self._prescribed
+        if self._has_prescribed:
+            if S.ndim == 3:
+                FK.add_fields(self.F, S)
+            else:
+                self.F += S
+        self.F_static = S[:2] if self.emitters else None
 
     def _initial_fields(self):
         g = self.grid
@@ -657,7 +704,6 @@ class Simulation:
         if self.work_centered:
             return  # work-centered momenta/positions are synchronized, not leapfrogged
         # leapfrog: push the momenta back by half a step with the full Lorentz force
-        # (as WarpX does at initialisation, PushP(-dt/2))
         for sp in self.species:
             if sp.n == 0:
                 continue
@@ -775,6 +821,10 @@ class Simulation:
                                  g.nz, g.ny if g.dim == 2 else 0, Fg, ec, sp.qm, self.dt, self.hand,
                                  g.rz, self.ic2, self.pusher)
             pushed = None
+        elif (diag is None and g.uniform and self.local_es is None and self.open_cut is None
+              and self.conformal_cavity is None):
+            self._gather_push(sp)
+            pushed = None
         else:
             pushed = self._push_host_P(sp, g, z, y, u0, u1, u2, diag)
         if sp.z_only:
@@ -788,6 +838,28 @@ class Simulation:
             z[:] = z_old
         if pushed is not None:
             diag.pushed(sp, *pushed)
+
+    def _gather_push(self, sp):
+        """``_gather`` and push in one pass over the particles (uniform grid, no conformal walls)."""
+        g = self.grid
+        z, y, u0, u1, u2, w = sp.arrays()
+        F, nodal, source = self.F, True, 0
+        none = np.zeros((1,) * g.dim)
+        phi, Yee = none, (none,) * 6
+        if self.gather_ec:
+            F = self.F_gather
+            if self.em:
+                source, nodal, y_ = 2, self._has_prescribed, self.yee
+                Yee = (y_.E0, y_.E1, y_.E2, y_.E0 if g.dim == 1 else y_.B0, y_.B1, y_.B2)
+            else:
+                source, phi = 1, self.phi
+        if g.dim == 1:
+            K.gather_push_1d(z, u0, u1, u2, sp.n, g.z_min, g.dz, g.nz, nodal, F, source, phi, g.hz,
+                             *Yee[:3], *Yee[4:], sp.qm, self.dt, self.hand, self.ic2, self.pusher)
+        else:
+            K.gather_push_2d(z, y, u0, u1, u2, sp.n, g.z_min, g.y_min, g.dz, g.dy, g.nz, g.ny, nodal, F,
+                             source, phi, g.hz, g.hy, *Yee, sp.qm, self.dt, self.hand, g.rz, self.ic2,
+                             self.pusher)
 
     def _push_host_P(self, sp, g, z, y, u0, u1, u2, diag):
         P = self._gather(sp)
@@ -1124,9 +1196,12 @@ class Simulation:
                 and not (self.pz or self.py) and self.size == 1):
             jdev = self.gpu.current_buffers(NZ, NY)
         elif g.dim == 2:
-            Fz = np.zeros((NZ, NY))
-            Fy = np.zeros((NZ, NY))
-            Q2 = np.zeros((NZ, NY))
+            if self._flux is None:                    # charge fluxes of a step, reused
+                self._flux = tuple(np.empty((NZ, NY)) for _ in range(3))
+                self._flux_work = [np.empty((k, 3, NZ, NY)) for k in sorted({1, self.nchunk})]
+            Fz, Fy, Q2 = self._flux
+            for A in self._flux:
+                FK.clear(A)
         flags = {}
         self._deposited = False
 
@@ -1144,6 +1219,10 @@ class Simulation:
                 Fz[:] += a
                 Q1[:] += b
                 Q2[:] += c_
+            elif self.gpu is None:
+                ke, nc = self._kern(K.esirkepov_2d_add, n)
+                ke(*(np.ascontiguousarray(a) for a in (zo, yo, zn, yn, u0, u1, u2, w)), n, q,
+                   g.z_min, g.y_min, g.dz, g.dy, GUARD, self.rel, Fz, Fy, Q2, self._flux_work[nc > 1])
             else:
                 ke, nc = self._kern(self.K.esirkepov_2d, n)
                 a, b, c_ = ke(zo, yo, zn, yn, u0, u1, u2, w, n, q, g.z_min, g.y_min, g.dz,

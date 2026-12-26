@@ -328,14 +328,27 @@ class Yee2D:
                    for s in (self.sB0, self.sB1, self.sB2)]
 
     def zero_J(self):
-        self.J0[:] = 0
-        self.J1[:] = 0
-        self.J2[:] = 0
+        for J in (self.J0, self.J1, self.J2):
+            FK.clear(J)
+
+    def _current_divisors(self, dt):
+        """Charge crossing a face (or moment at a node) -> current density: dt * face area, volume."""
+        if getattr(self, "_j_den", (None,))[0] != dt:
+            turn = 2 * np.pi if self.g.rz else 1.0
+            nz, ny = self.g.nz, self.g.ny
+            den = (np.broadcast_to(dt * turn * self.Az[None, :], (nz, ny + 1)), dt * turn * self.Ay, self.vol)
+            self._j_den = dt, tuple(np.ascontiguousarray(d, dtype=float) for d in den)
+        return self._j_den[1]
 
     # ------------------------------------------------------------------
     def set_J(self, Fz, Fy, Q2, G, dt):
         g = self.g
         nz, ny = g.nz, g.ny
+        d0, d1, d2 = self._current_divisors(dt)
+        if not (self.pz or self.py):
+            for J, Q, den in ((self.J0, Fz, d0), (self.J1, Fy, d1), (self.J2, Q2, d2)):
+                FK.add_current(J, Q, G, G, den)
+            return
         # z-direction folding / slicing
         if self.pz:
             Fz = _fold_face(Fz, G, nz, axis=0)
@@ -349,14 +362,9 @@ class Yee2D:
             Q2 = _fold_node(Q2, G, ny, axis=1)
         else:
             Fz, Fy, Q2 = Fz[:, G:G + ny + 1], Fy[:, G:G + ny], Q2[:, G:G + ny + 1]
-        if g.rz:
-            self.J0 += Fz / (dt * 2 * np.pi * self.Az[None, :] * 1.0)
-            self.J1 += Fy / (dt * 2 * np.pi * self.Ay)
-            self.J2 += Q2 / self.vol
-        else:
-            self.J0 += Fz / (dt * self.Az[None, :])
-            self.J1 += Fy / (dt * self.Ay)
-            self.J2 += Q2 / self.vol
+        self.J0 += Fz / d0
+        self.J1 += Fy / d1
+        self.J2 += Q2 / d2
 
     # ------------------------------------------------------------------
     def half_B(self, dt):
@@ -430,74 +438,78 @@ def _avg_half_to_node(A, axis, periodic):
     return np.moveaxis(out, 0, axis)
 
 
+def _fold(A, G, period, count, axis):
+    """Add every entry of a guarded array to its image in the first ``period`` physical entries,
+    and return ``count`` entries (``count`` = period + 1 repeats the first node at the end)."""
+    A = np.moveaxis(A, axis, 0)
+    out = np.zeros((count,) + A.shape[1:])
+    for start in range(G % period - period, A.shape[0], period):    # images of the physical range
+        lo, hi = max(start, 0), min(start + period, A.shape[0])
+        out[lo - start:hi - start] += A[lo:hi]
+    out[period:] = out[:count - period]
+    return np.moveaxis(out, 0, axis)
+
+
 def _fold_node(A, G, n, axis=0):
     """Periodic fold of a node-centred array with G guard nodes (physical nodes 0..n)."""
-    A = np.moveaxis(A, axis, 0)
-    phys = A[G:G + n + 1].copy()
-    for k in range(1, G + 1):            # guard below: physical node -k == n-k
-        phys[n - k] += A[G - k]
-    for k in range(1, A.shape[0] - (G + n + 1) + 1):   # guard above: node n+k == k
-        phys[k] += A[G + n + k]
-    phys[0] += phys[n]
-    phys[n] = phys[0]
-    return np.moveaxis(phys, 0, axis)
+    return _fold(A, G, n, n + 1, axis)
 
 
 def _fold_face(A, G, n, axis=0):
     """Periodic fold of a face-centred array (faces k+1/2, physical k = 0..n-1)."""
+    return _fold(A, G, n, n, axis)
+
+
+# ============================================================================
+#  Binomial smoothing: every value becomes (left + 2 centre + right) / 4, the digital filter of
+#  Birdsall & Langdon, Plasma Physics via Computer Simulation, app. C.
+# ============================================================================
+def _smooth(A, axis, wrap=0):
+    """One pass along ``axis``.  wrap = 0 keeps both end values; otherwise the first value has the
+    neighbour A[-wrap] and the last one A[wrap - 1] (1: all entries distinct, 2: the last entry
+    repeats the first)."""
     A = np.moveaxis(A, axis, 0)
-    phys = A[G:G + n].copy()
-    for k in range(1, G + 1):
-        phys[n - k] += A[G - k]
-    for k in range(0, A.shape[0] - (G + n)):
-        phys[k] += A[G + n + k]
-    return np.moveaxis(phys, 0, axis)
+    out = A.copy()
+    out[1:-1] = 0.5 * A[1:-1] + 0.25 * (A[:-2] + A[2:])
+    if wrap:
+        out[0] = 0.5 * A[0] + 0.25 * (A[-wrap] + A[1])
+        out[-1] = 0.5 * A[-1] + 0.25 * (A[-2] + A[wrap - 1])
+    return np.moveaxis(out, 0, axis)
+
+
+def _smooth_pass(A, wraps):
+    """One pass along every axis; ``wraps``: per axis None (skip) or the ``wrap`` of ``_smooth``."""
+    if A.ndim == 2 and min(A.shape) > 2:
+        out = np.empty(A.shape)
+        FK.smooth_2d(np.ascontiguousarray(A), out, wraps[0] is not None, wraps[1] is not None,
+                     wraps[0] or 0, wraps[1] or 0)
+        return out
+    for axis, wrap in enumerate(wraps):
+        if wrap is not None:
+            A = _smooth(A, axis, wrap)
+    return A
 
 
 def binomial_filter(A, passes=1, axes=None, periodic=()):
-    """1-2-1 smoothing along the given axes (interior points; edges kept)."""
-    if passes <= 0:
-        return A
+    """1-2-1 smoothing along the given axes (default all); end values are kept, except along the
+    axes listed in ``periodic``, where the two ends are neighbours."""
+    A = np.array(A, dtype=float)
     axes = range(A.ndim) if axes is None else axes
-    B = A.copy()
-    for _ in range(passes):
-        for ax in axes:
-            Bm = np.moveaxis(B, ax, 0)
-            if Bm.shape[0] < 3:
-                continue
-            C_ = Bm.copy()
-            if ax in periodic:
-                Bm[:] = 0.25 * (np.roll(C_, 1, 0) + 2 * C_ + np.roll(C_, -1, 0))
-            else:
-                Bm[1:-1] = 0.25 * (C_[:-2] + 2 * C_[1:-1] + C_[2:])
-    return B
+    wraps = [(1 if axis in periodic else 0) if axis in axes else None for axis in range(A.ndim)]
+    for _ in range(int(passes)):
+        A = _smooth_pass(A, wraps)
+    return A
 
 
-# WarpX-style binomial current filter; see THIRD_PARTY_NOTICES.md for provenance.
 def filter_current(yee, passes, ncell, periodic):
-    """WarpX-style bilinear (1-2-1) filter of the deposited current density, ``passes`` times along
-    every axis (WarpX ``warpx.use_filter`` / ``filter_npass_each_dir``; applied before the field
-    update).  ``ncell`` = cells per axis, ``periodic`` = periodic flag per axis.  On a periodic axis the
-    filter wraps around (a node-centred array carries the duplicated end node); elsewhere the edge
-    values are kept."""
-    if passes <= 0:
-        return
+    """1-2-1 smoothing of the current density of a Yee solver, ``passes`` times along every axis,
+    before the field update.  ``ncell`` = cells per axis, ``periodic`` = periodic flag per axis.
+    A periodic axis wraps around (a node-centred array repeats its first node at the end);
+    elsewhere the end values are kept.  Smoothing commutes with the discrete divergence, so Gauss's
+    law holds for the equally smoothed charge."""
     for name in ("J0", "J1", "J2"):
-        A = getattr(yee, name)
-        for _ in range(passes):
-            for ax in range(A.ndim):
-                Am = np.moveaxis(A, ax, 0)
-                n = Am.shape[0]
-                if n < 3:
-                    continue
-                if periodic[ax]:
-                    if n == ncell[ax] + 1:          # node-centred: drop the duplicated end node
-                        Cc = Am[:-1].copy()
-                        Am[:-1] = 0.25 * (np.roll(Cc, 1, 0) + 2 * Cc + np.roll(Cc, -1, 0))
-                        Am[-1] = Am[0]
-                    else:
-                        Cc = Am.copy()
-                        Am[:] = 0.25 * (np.roll(Cc, 1, 0) + 2 * Cc + np.roll(Cc, -1, 0))
-                else:
-                    Cc = Am.copy()
-                    Am[1:-1] = 0.25 * (Cc[:-2] + 2 * Cc[1:-1] + Cc[2:])
+        J = getattr(yee, name)
+        wraps = [size - cells + 1 if wrapped else 0 for size, cells, wrapped in zip(J.shape, ncell, periodic)]
+        for _ in range(int(passes)):
+            J = _smooth_pass(J, wraps)
+        setattr(yee, name, J)

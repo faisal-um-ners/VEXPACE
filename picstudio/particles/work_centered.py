@@ -1,12 +1,14 @@
-"""Orbit gather dual to the order-one Esirkepov scatter (Cartesian ZY).
+"""Orbit gather dual to the linear-shape Esirkepov scatter (Cartesian ZY).
 
-The two endpoint shape differences are the SAME as in kernels.esirkepov_2d.
+The face fluxes and the out-of-plane moment are those of kernels.esirkepov_2d.
 Consequently q E_orbit dot (x1-x0) equals the native-grid current work, including
 cell crossings. This is a discrete work pairing, not a nodal interpolation.
 """
 import math
 import numpy as np
 from numba import njit, prange
+
+from .kernels import _hat, _out_of_plane
 
 
 @njit(inline='always')
@@ -35,7 +37,7 @@ def orbit_gather(E0,E1,E2,x0,y0,x1,y1,nz,ny,pz,py):
     """Gather native electric fields along logical-coordinate endpoints.
 
     E0/E1 are flux-weighted in their staggered direction. E2 uses the exact
-    transverse Esirkepov moment, including its dSx*dSy/3 term.
+    time average of the transverse shape product (kernels._out_of_plane).
     Paths must move at most one cell in each direction (scatter's requirement).
     """
     n=len(x0); out=np.zeros((3,n))
@@ -44,26 +46,21 @@ def orbit_gather(E0,E1,E2,x0,y0,x1,y1,nz,ny,pz,py):
         dx=x1[p]-x0[p]; dy=y1[p]-y0[p]
         sx0=np.empty(4);sx1=np.empty(4);sy0=np.empty(4);sy1=np.empty(4)
         for k in range(4):
-            sx0[k]=max(0.,1.-abs(x0[p]-(ix-1+k)))
-            sx1[k]=max(0.,1.-abs(x1[p]-(ix-1+k)))
-            sy0[k]=max(0.,1.-abs(y0[p]-(iy-1+k)))
-            sy1[k]=max(0.,1.-abs(y1[p]-(iy-1+k)))
+            sx0[k]=_hat(x0[p],ix-1+k);sx1[k]=_hat(x1[p],ix-1+k)
+            sy0[k]=_hat(y0[p],iy-1+k);sy1[k]=_hat(y1[p],iy-1+k)
         for l in range(4):
-            acc=0.; sh=.5*(sy0[l]+sy1[l])
+            sh=.5*(sy0[l]+sy1[l])
             for k in range(4):
-                acc-=sx1[k]-sx0[k]
                 weight=_face_weight(x0[p],x1[p],ix-1+k)
                 out[0,p]+=weight*sh*_value(E0,ix-1+k,iy-1+l,nz,ny,pz,py)
         for k in range(4):
-            acc=0.; sh=.5*(sx0[k]+sx1[k])
+            sh=.5*(sx0[k]+sx1[k])
             for l in range(4):
-                acc-=sy1[l]-sy0[l]
                 weight=_face_weight(y0[p],y1[p],iy-1+l)
                 out[1,p]+=weight*sh*_value(E1,ix-1+k,iy-1+l,nz,ny,pz,py)
         for k in range(4):
             for l in range(4):
-                dsx=sx1[k]-sx0[k];dsy=sy1[l]-sy0[l]
-                sh=sx0[k]*sy0[l]+.5*dsx*sy0[l]+.5*sx0[k]*dsy+dsx*dsy/3.
+                sh=_out_of_plane(sx0[k],sx1[k],sy0[l],sy1[l])
                 out[2,p]+=sh*_value(E2,ix-1+k,iy-1+l,nz,ny,pz,py)
     return out
 
@@ -81,18 +78,17 @@ def paired_flux(x0,y0,x1,y1,v2_fraction,weights,charge,nz,ny,pz,py):
         dx=x1[p]-x0[p];dy=y1[p]-y0[p]
         for k in range(4):
             i=ix-1+k
-            sx0=max(0.,1.-abs(x0[p]-i));sx1=max(0.,1.-abs(x1[p]-i));dsx=sx1-sx0
+            sx0=_hat(x0[p],i);sx1=_hat(x1[p],i)
             fx=_face_weight(x0[p],x1[p],i)
             for l in range(4):
                 j=iy-1+l
-                sy0=max(0.,1.-abs(y0[p]-j));sy1=max(0.,1.-abs(y1[p]-j));dsy=sy1-sy0
+                sy0=_hat(y0[p],j);sy1=_hat(y1[p],j)
                 fyw=_face_weight(y0[p],y1[p],j)
                 ii=i%nz if pz else i;jj=j%ny if py else j
                 if 0<=ii<nz and 0<=jj<ny+1:fz[ii,jj]+=q*dx*fx*.5*(sy0+sy1)
                 if 0<=ii<nz+1 and 0<=jj<ny:fy[ii,jj]+=q*dy*fyw*.5*(sx0+sx1)
                 if 0<=ii<nz+1 and 0<=jj<ny+1:
-                    W=sx0*sy0+.5*dsx*sy0+.5*sx0*dsy+dsx*dsy/3.
-                    q2[ii,jj]+=q*v2_fraction[p]*W
+                    q2[ii,jj]+=q*v2_fraction[p]*_out_of_plane(sx0,sx1,sy0,sy1)
     if pz:fy[-1]=fy[0];q2[-1]=q2[0]
     if py:fz[:,-1]=fz[:,0];q2[:,-1]=q2[:,0]
     return fz,fy,q2
