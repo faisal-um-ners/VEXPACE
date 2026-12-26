@@ -121,7 +121,9 @@ def test_electrode_clamp_ignores_the_common_potential(example):
     """Where all electrodes can shift together without a field, the capacitance matrix is singular.
     Its round-off eigenvalue must not be inverted, or the clamp feeds noise into the fields."""
     root = os.path.join(os.path.dirname(__file__), "..", "examples")
-    sim = Simulation(M.load(os.path.join(root, example + ".pic.json")), write_output=False, log=lambda *a: None)
+    model = M.load(os.path.join(root, example + ".pic.json"))
+    model["simulation"]["em_conductors"] = "held at their potentials"
+    sim = Simulation(model, write_output=False, log=lambda *a: None)
     c = sim.circuit
     largest = np.linalg.eigvalsh(c.C).max()
     assert np.abs(c.Cinv).max() < 1e3 / largest
