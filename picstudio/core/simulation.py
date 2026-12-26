@@ -165,7 +165,27 @@ class Simulation:
             from ..fields.conformal_cavity import ConformalCavity2D, model_error
             if self.gpu is not None or self.size != 1:
                 raise ValueError("Experimental conformal electromagnetics is single-rank CPU only.")
-            if all(o.get("material") in ("conductor", "surface_impedance") for o in m["objects"]):
+            if sim.get("conformal_open", False):
+                from ..fields.open_conformal import OpenConformal2D
+                if ((self.geometry,sim["solver"],self.em_conductors) !=
+                        ("2D-ZY","electromagnetic","pec only") or self.work_centered or
+                        self.smooth or self.j_filter or sim.get("initial_field") != "none" or
+                        sim.get("field_gathering","auto") not in ("auto","energy-conserving") or
+                        m["diagnostics"].get("energy_enabled",False) or m["sources"]):
+                    raise ValueError("Open conformal PIC requires unfiltered planar PEC/SIBC electromagnetics.")
+                if any(b["particles"] != "absorb" or b["field"] not in
+                       ("absorbing","surface_impedance","conductor") for b in bnd.values()):
+                    raise ValueError("Open conformal PIC requires absorbing particle ends.")
+                if any(e["model"] != "beam" for e in m["emitters"]):
+                    raise ValueError("Open conformal PIC supports prescribed beam emitters.")
+                if not m["objects"] or any(o["material"] != "surface_impedance" or
+                       o["shape"] not in ("rectangle","polygon") for o in m["objects"]):
+                    raise ValueError("Open conformal PIC requires rectangular or polygonal SIBC metal.")
+                sigma = np.array([ev.num(o["surface_sigma"]) for o in m["objects"]])
+                if not np.isfinite(sigma).all() or sigma[0]<=0 or np.any(sigma!=sigma[0]):
+                    raise ValueError("Open conformal PIC requires a uniform positive wall conductivity.")
+                self.conformal_cavity = OpenConformal2D(g,self.mats,bnd,sigma[0])
+            elif all(o.get("material") in ("conductor", "surface_impedance") for o in m["objects"]):
                 from ..particles.aligned_wall import AlignedWall
                 self.aligned_wall = AlignedWall(g, self.mats, m)
             else:
@@ -326,8 +346,8 @@ class Simulation:
         self.see = see if see.active else None
         self._see_stick = []
         if self.see is not None:
-            if self.aligned_wall is not None:
-                raise ValueError("Secondary electron emission is unavailable for aligned wall collection.")
+            if self.aligned_wall is not None or getattr(self.conformal_cavity,"open_conformal",False):
+                raise ValueError("Secondary electron emission is unavailable for open conformal collection.")
             self.log("Secondary electron emission on: " + ", ".join(self.see.names))
 
     # ==========================================================================
@@ -655,7 +675,10 @@ class Simulation:
                 K.gather_ec_yee_2d(y_.E0,y_.E1,y_.E2,y_.B0,y_.B1,y_.B2,
                                    zl[near],yl[near],len(near),g.nz,g.ny,self_field)
                 for k,i in enumerate(near):
-                    field = y_.wall_trajectory.gather(np.array([sp.z[i],sp.y[i]]),y_.edge_voltage)
+                    if getattr(y_,"open_conformal",False):
+                        field = y_.gather_e(sp.z[i],sp.y[i])
+                    else:
+                        field = y_.wall_trajectory.gather(np.array([sp.z[i],sp.y[i]]),y_.edge_voltage)
                     if field is not None:
                         P[:2,i] += field-self_field[:2,k]
         return P
@@ -1018,10 +1041,42 @@ class Simulation:
                 Fy[:] += b
                 Q2[:] += c_
 
+        open_cut = getattr(yee,"open_conformal",False)
+
+        def open_deposit(zo,yo,z,y,u0,u1,u2,w,q):
+            interior = yee.regular_tracks(zo,yo,z,y)
+            flag = np.zeros(len(z),dtype=np.int32)
+            dep(zo[interior],yo[interior],z[interior],y[interior],
+                u0[interior],u1[interior],u2[interior],w[interior],int(interior.sum()),q)
+            cut = np.flatnonzero(~interior)
+            if len(cut) and not np.all(yee.wall_trajectory.contains(zo[cut],yo[cut])):
+                raise ValueError("Open conformal trajectory starts outside the vacuum.")
+            residence = np.ones(len(cut))
+            for j,i in enumerate(cut):
+                start = np.array([zo[i],yo[i]])
+                end = np.array([z[i],y[i]])
+                result = yee.deposit_cut(start,end,q*w[i],Fz,Fy,GUARD)
+                self._deposited = True
+                if result["collected"]:
+                    z[i],y[i] = result["end"]
+                    residence[j] = np.linalg.norm(result["end"]-start)/np.linalg.norm(end-start)
+                    flag[i] = yee.wall_trajectory.collection_flag(result["end"],start,end)
+            if len(cut) and np.any(u2[cut]):
+                # The TE channel uses the native Yee moment on the clipped path.
+                kernel = K.esirkepov_2d.serial
+                _,_,moment = kernel(zo[cut],yo[cut],z[cut],y[cut],u0[cut],u1[cut],
+                                    u2[cut],w[cut]*residence,len(cut),q,g.z_min,g.y_min,
+                                    g.dz,g.dy,NZ,NY,GUARD,1,self.rel)
+                Q2[:] += moment
+            return flag
+
         for sp in self.species:
             if not sp.n:
                 continue
             zo, yo = old[sp.name]
+            if open_cut:
+                flags[sp.name] = open_deposit(zo,yo,*(a[:sp.n] for a in sp.arrays()),sp.q)
+                continue
             if self.conformal_cavity is not None:
                 z,y,u0,u1,u2,w = (a[:sp.n] for a in sp.arrays())
                 interior = yee.interior(zo,yo) & yee.interior(z,y)
@@ -1069,9 +1124,13 @@ class Simulation:
             yb = out["y_birth"] if g.dim == 2 else out["z_birth"] * 0
             yy = out["y"] if g.dim == 2 else out["z"] * 0
             flag = None
-            if self.aligned_wall is not None:
-                flag = self.aligned_wall.clip(out["z_birth"], yb, out["z"], yy)
-            dep(out["z_birth"], yb, out["z"], yy, out["u0"], out["u1"], out["u2"], out["w"], n, sp.q)
+            if open_cut:
+                flag = open_deposit(out["z_birth"],yb,out["z"],yy,out["u0"],out["u1"],
+                                    out["u2"],out["w"],sp.q)
+            else:
+                if self.aligned_wall is not None:
+                    flag = self.aligned_wall.clip(out["z_birth"], yb, out["z"], yy)
+                dep(out["z_birth"], yb, out["z"], yy, out["u0"], out["u1"], out["u2"], out["w"], n, sp.q)
             if flag is not None and flag.any():
                 newborn = Species(sp.spec, self.ev, sp.index, capacity=n)
                 newborn.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])

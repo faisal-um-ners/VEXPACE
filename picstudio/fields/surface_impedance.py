@@ -107,6 +107,10 @@ class SurfaceImpedance2D:
             bi = np.where(nz > 0, i, i - 1)
             h_cross = nz * yee.B2[bi, j] / mu0
             yee.E1[i, j] = self._response(h_cross, sigma, state, dt)
+        self.apply_te(yee,dt)
+
+    def apply_te(self, yee, dt):
+        """Apply the out-of-plane electric part of the surface condition."""
         i, j, nz, ny, state = self.e2
         if len(i):
             bi = np.clip(np.where(nz >= 0, i, i - 1), 0, self.nz - 1)
