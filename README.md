@@ -462,6 +462,17 @@ and particle exit at both ends on a 10 µm grid. The opt-in mode supports
 beam-on verification. Quantitative SPR gain still requires convergence
 checks for the operating point and geometry.
 
+For the 50 keV, 1,000 A/m copper SPR decks with a right-hand collector, run
+
+```bash
+python benchmarks/open_conformal_spr.py "path/to/model.pic.json" "path/to/output"
+```
+
+The benchmark uses 10 µm cells and advances through beam transit for 55 ps
+with the deck's emitter and end conditions. It checks the injected current,
+collector arrival, total charge balance, and local continuity on sampled
+cut-cell trajectories, then writes `audit.json`. The input deck is unchanged.
+
 From Python:
 
 ```python
