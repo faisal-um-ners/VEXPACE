@@ -181,8 +181,10 @@ def validate(model: dict) -> list[tuple[str, str]]:
     geom, solver = sim["geometry"], sim["solver"]
     has_sibc = (any(b.get("field") == "surface_impedance" for b in m["boundaries"].values())
                 or any(o.get("material") == "surface_impedance" for o in m.get("objects", [])))
-    if has_sibc and (solver != "electromagnetic" or geom != "2D-ZY"):
-        msgs.append(("error", "Surface impedance currently requires the planar 2D-ZY electromagnetic solver."))
+    conformal_rz = geom == "2D-RZ" and sim.get("wall_treatment") == "conformal"
+    if has_sibc and (solver != "electromagnetic" or not (geom == "2D-ZY" or conformal_rz)):
+        msgs.append(("error", "Surface impedance requires the electromagnetic solver in 2D-ZY, or in 2D-RZ with "
+                              "Wall treatment = Conformal."))
     if has_sibc and sim.get("em_conductors") != "pec only":
         msgs.append(("error", "Surface impedance requires EM conductors = 'pec only' (no voltage clamp)."))
     if has_sibc and sim.get("em_coupling", "legacy") != "legacy":
@@ -274,7 +276,7 @@ def validate(model: dict) -> list[tuple[str, str]]:
         msgs.append(("warning", "RZ with r_min = 0: y_min boundary treated as axis"))
     from ..fields import wall_treatment as walls
     if sim["wall_treatment"] != "staircase" and walls.active(m) == "staircase":
-        msgs.append(("info", "Wall treatment applies to the planar 2D-ZY electromagnetic solver only; "
+        msgs.append(("info", "Wall treatment applies to the 2D-ZY and 2D-RZ electromagnetic solvers only; "
                              "this model runs with stair-step walls."))
     msgs += [("error", text) for text in walls.problems(m, ev)]
     if walls.active(m) != "staircase" and not any(level == "error" for level, _ in msgs):

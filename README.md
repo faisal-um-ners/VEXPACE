@@ -446,26 +446,44 @@ and thickness.
 
 #### Wall treatment: stair-step or conformal
 
-**Study / Solver > Wall treatment** (2D-ZY electromagnetic) chooses how metal meets the grid:
+**Study / Solver > Wall treatment** (2D-ZY and 2D-RZ electromagnetic) chooses how objects meet the grid:
 
 - **Stair-step** (default): every cell is metal or vacuum. Use it when the walls lie on grid lines.
-- **Conformal** (experimental): cells are cut along the true wall. Use it for sloped or off-grid walls. The
-  program picks the method from the geometry: an open structure (rectangles and polygons, beams, absorbing
-  ends), or one vacuum region inside a metal block (convex, or a grooved floor under a flat ceiling).
+- **Conformal** (experimental): the solver uses the true surface. Use it for curved, sloped or off-grid
+  walls. Every shape (rectangle, polygon, circle, ellipse, annulus, expression) can be used.
+
+What conformal does with each object material:
+
+| Material | Fields (TM channel: in-plane E, out-of-plane B) | Particles |
+|---|---|---|
+| Conductor | cells are cut at the wall; no loss | stop at the true wall |
+| Surface impedance (SIBC) | cut cells with the wall loss of the true surface; each object has its own conductivity | stop at the true wall |
+| Dielectric | permittivity of a crossed cell averaged by volume and surface direction | stop at the true surface and leave their charge there |
+| Absorber | none (vacuum) | stop at the true surface |
+| Lossy, macroscopic | averaged permittivity, permeability and conductivity | pass through |
+| Vacuum | cuts an opening into earlier objects | pass through |
+
+Conductor voltages (not together with surface impedance), space-charge-limited, field, thermionic and prescribed emission, secondary electron emission,
+wave sources, and periodic, symmetry (Neumann), reflecting and absorbing sides work with conformal walls.
 
 The **Geometry** tab draws the walls that the solver uses in magenta, with the metal filled up to them.
 **Show mesh** also shades the vacuum part of the cut cells in violet. **Check model** lists any
 setting that the chosen treatment cannot run with, and reports the number of cut cells.
 
-Conformal walls run on the CPU in one process (a GPU setting is ignored, with a note in the log), need the bias
-model **No voltage (PEC only)**, and exclude secondary electron emission.
-The open structure needs Shapely 2.1 or later: `python -m pip install "shapely>=2.1"` (part of the `gui` and
-`conformal` extras). Its walls are a union of rectangles and polygons with one surface conductivity. The
-planar TM channel uses the open edge lengths and the metal interface inside each cut cell. The TE channel
-retains the standard Yee surface condition. Built-in prescribed (beam) emitters, particle loading, particle
-absorption, and graded field absorbers at the domain edges are supported. An external surface-impedance
-face must be backed by metal. Cells with disconnected vacuum fragments or unsupported shared apertures are
-rejected, with the reason shown in the Geometry tab.
+Limits:
+
+- It runs on the CPU in one process (a GPU setting is ignored, with a note in the log), without smoothing.
+- The bias model *Floating*, the energy diagnostics and the work-centered coupling are not available.
+- The TE channel (out-of-plane E) keeps the stair-step walls. In RZ, its walls are lossless.
+- Macroscopic materials need 2D-ZY, as with stair-step walls.
+- Frequency errors at sloped dielectric surfaces fall in proportion to the cell size; at metal walls they fall
+  faster.
+- Cells with disconnected vacuum fragments are rejected, with the reason shown in the Geometry tab. Refine
+  the mesh there.
+- It needs Shapely 2.1 or later: `python -m pip install "shapely>=2.1"` (part of the `gui` and `conformal` extras).
+
+Checks against exact solutions: `python benchmarks/bench_conformal.py` (results in
+`benchmarks/results/conformal_general.json`). Comparison with WarpX: `benchmarks/warpx_conformal`.
 
 Older files with `conformal_cavity`, `conformal_open` and `conformal_grating`, or with the `wall_treatment`
 values `aligned`, `conformal cavity` and `conformal grating cavity`, still open and run the same way.
@@ -527,6 +545,9 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | `ccp_helium_turner_1d` | 1D ES-MCC | capacitive RF discharge in helium, Turner et al. (2013) benchmark case 1 |
 | `crossed_field_gas_diode_mcc_1d` | 1D ES-MCC | magnetically insulated diode above the Hull field; collisions carry current across |
 | `crossed_field_gas_diode_mcc_zy` | 2D-ZY ES-MCC | the same diode in 2D, periodic along the E x B drift (y), B out of the plane |
+| `conformal_round_diode_zy`, `conformal_spherical_diode_rz` | ZY / RZ EM | space-charge-limited diodes with a round cathode, conformal walls |
+| `conformal_beam_on_rod_zy` | ZY EM | electron slab onto a round rod, conformal walls; compared with WarpX |
+| `conformal_dielectric_charging_zy` | ZY EM | a beam charges a round dielectric rod, conformal surface |
 
 ## Validation
 

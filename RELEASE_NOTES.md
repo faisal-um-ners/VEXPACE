@@ -1,5 +1,14 @@
 # Unreleased
 
+- Conformal walls now work for general problems, not only for copper polygons (stair-step results are unchanged):
+  - every shape (circles, ellipses, annuli and expressions too) and every object material: conductor, surface
+    impedance with its own conductivity per object, dielectric, absorber, lossy, macroscopic and vacuum;
+  - 2D-RZ, with surface-impedance loss; periodic, symmetry and reflecting sides;
+  - conductor voltages, all emitters with the field at the true surface, secondary electron emission, wave
+    sources, and the self-field of loaded particles;
+  - compiled particle code next to walls (about 100 times faster).
+  - `benchmarks/bench_conformal.py` checks them against exact solutions and `benchmarks/warpx_conformal`
+    against WarpX.
 - **Wall treatment** selector in Study / Solver (2D-ZY electromagnetic): stair-step (default, unchanged) or
   the experimental conformal cut-cell walls, which could only be set in the JSON file before.
 - The EM conductor / bias list has three entries with plainer names. *Floating* is no longer offered; files

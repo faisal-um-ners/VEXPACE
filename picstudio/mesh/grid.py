@@ -280,6 +280,7 @@ class Materials:
         self.macro_cell = np.zeros(ncell,dtype=bool)
         self.conductors = []
         self.shapes = []
+        self.media = {}                           # eps_r, mu_r, sigma of the volume objects, by index
         tol = 1e-6 * g.hmin
 
         # --- boundary conductors (Dirichlet sides) ---------------------------
@@ -351,6 +352,7 @@ class Materials:
                     self.surface_sigma_node[strict] = 0.0
             if mat == "lossy":
                 self.sigma_cell[cell_in] = lossy_sigma(obj, ev)
+                self.media[oi] = (1.0, 1.0, lossy_sigma(obj, ev))
                 continue
             self.sigma_cell[cell_in] = 0.0
             self.cell_mat[cell_in] = code
@@ -367,8 +369,10 @@ class Materials:
                 self.eps_cell[cell_in] = eps_r
                 self.mu_cell[cell_in] = mu_r
                 self.macro_sigma_cell[cell_in] = sigma
+                self.media[oi] = (eps_r, mu_r, sigma)
             elif mat == "dielectric":
                 self.eps_cell[cell_in] = ev.num(obj.get("eps_r", 1))
+                self.media[oi] = (ev.num(obj.get("eps_r", 1)), 1.0, 0.0)
             elif mat in ("vacuum", "conductor", "surface_impedance", "absorber"):
                 self.eps_cell[cell_in] = 1.0
         # restore boundary conductors (they always win)

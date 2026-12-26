@@ -179,8 +179,11 @@ class Simulation:
             from ..particles.aligned_wall import AlignedWall
             self.aligned_wall = AlignedWall(g, self.mats, m)
         elif self.wall_treatment == "conformal":
-            from ..fields.open_conformal import OpenConformal2D
-            self.conformal_cavity = OpenConformal2D(g, self.mats, bnd, ev.num(m["objects"][0]["surface_sigma"]))
+            from ..fields.open_conformal import from_model as open_solver
+            self.conformal_cavity = open_solver(g, self.mats, bnd, m["objects"], ev)
+            if self.conformal_cavity.wall_trajectory.slivers:
+                self.log(f"  {self.conformal_cavity.wall_trajectory.slivers} wall slivers below the mesh "
+                         "resolution were smoothed")
         elif self.wall_treatment != "staircase":
             from ..fields.conformal_cavity import ConformalCavity2D
             enclosure = self.mats.shapes[0]
@@ -193,6 +196,11 @@ class Simulation:
                 raise ValueError("Conformal wall conductivity must be positive and finite.")
             self.conformal_cavity = ConformalCavity2D(
                 g, self.mats, bnd, sigma, offgrid_grating=self.wall_treatment == "conformal grating cavity")
+        self.open_cut = self.conformal_cavity if self.wall_treatment == "conformal" else None
+        self.wall_impact = None         # surface normals of this step's wall hits (conformal walls)
+        self.statics = self.wall_charge = None
+        if self.open_cut is not None:
+            self._conformal_statics(m)
         # time step -------------------------------------------------------------
         self.t_end = ev.num(sim["t_end"])
         self.dt = self._choose_dt()
@@ -220,7 +228,7 @@ class Simulation:
                              for e in m["emitters"]]
         else:
             self.emitters = [Emitter(e, self.sp_by_name[e["species"]], g, self.mats, ev, sim["solver"],
-                                     objects=m["objects"]) for e in m["emitters"]]
+                                     objects=m["objects"], walls=self.wall_charge) for e in m["emitters"]]
         for e in self.emitters:
             self.log(f"Emitter '{e.name}' ({e.model}): {e.npanel} panels"
                      f"{', reaction surface field' if e.react_idx and not self.em else ''}")
@@ -267,12 +275,15 @@ class Simulation:
             self.axis_factor = 3.0 if (g.rz and g.axis_correction) else 4.0
             self.sources = [WaveSource(s, g, self.yee, ev) for s in m["sources"]]
             self.static_E = None
+            self._static_nodal = None
             self._j_dirty = True
             self._deposited = False
             self._smooth_mask = (self.mats.node_cond < 0).astype(float)
             self._per_axes = tuple(a for a, p in ((0, self.pz), (1, self.py)) if p)
             self.circuit = None
-            if self.em_conductors == "held at their potentials" and self.mats.conductors:
+            if self.open_cut is not None:
+                self.circuit = getattr(self, "conformal_circuit", None)
+            elif self.em_conductors == "held at their potentials" and self.mats.conductors:
                 from ..fields.circuit import ConductorCircuit
                 self.circuit = ConductorCircuit(self.yee, g, self.mats, self.pz, self.py)
                 if not self.circuit.active:
@@ -341,6 +352,33 @@ class Simulation:
         self._see_stick = []
         if self.see is not None:
             self.log("Secondary electron emission on: " + ", ".join(self.see.names))
+
+    def _conformal_statics(self, m):
+        """Potential solver and surface field on the cut cells, only where a run needs them."""
+        bias = self.em_conductors != "pec only"
+        held = self.em_conductors == "held at their potentials"
+        initial = m["simulation"].get("initial_field", "poisson") == "poisson" and bool(m["loaders"])
+        surfaces = bool(m["emitters"])
+        self.conformal_circuit = None
+        if not (bias or initial or surfaces):
+            return
+        from ..fields.conformal_static import ConformalCircuit, ConformalStatics, SurfaceField
+        yee = self.open_cut
+        self.statics = ConformalStatics(yee, self.mats)
+        self.wall_charge = SurfaceField(yee, self.statics)
+        if bias:
+            V = self.voltages(0.0)
+            if any(v != 0 for v in V):
+                self._set_electrodes(V)
+            if held:
+                circuit = ConformalCircuit(yee, self.mats)
+                self.conformal_circuit = circuit if circuit.active else None
+
+    def _set_electrodes(self, V):
+        """Static field of the electrode voltages on the open edges, for the particles and emitters."""
+        yee = self.open_cut
+        yee.static0, yee.static1, self.bias_phi = self.statics.solve(V)
+        self._static_nodal = None
 
     # ==========================================================================
     def log(self, msg):
@@ -561,7 +599,24 @@ class Simulation:
         # ignores electrode voltage expressions. All other modes preserve the
         # prescribed Laplace field seen by particles; only the legacy "held"
         # mode additionally clamps the evolving Yee field after each step.
-        if self.vfuncs and (not self.em or self.em_conductors != "pec only"):
+        if self.open_cut is not None and self.v_td and self.em_conductors != "pec only":
+            self._set_electrodes(self.voltages(t))
+        if self.open_cut is not None and self.open_cut.static0 is not None:
+            # already in the edge fields that the particles and emitters use: for the output only
+            self.phi = self.bias_phi
+            if self._static_nodal is None:
+                yee, E = self.yee, (self.yee.E0, self.yee.E1)
+                part = np.zeros_like(self.F)
+                yee.E0, yee.E1 = yee.static0, yee.static1
+                yee.nodal(part)
+                yee.E0, yee.E1 = E
+                self._static_nodal = part[:2]
+            self.F[:2] += self._static_nodal
+            if Fy is not None:
+                Fy += self._static_nodal
+            if F_yee is not None:
+                F_yee[:2] += self._static_nodal
+        elif self.open_cut is None and self.vfuncs and (not self.em or self.em_conductors != "pec only"):
             V = self.voltages(t)
             if any(v != 0 for v in V):
                 if self.static_E is None or self.v_td:
@@ -585,12 +640,18 @@ class Simulation:
         else:
             Q, _ = self._deposit_charge()
             if np.abs(Q).max() > 0 and self.model["simulation"].get("initial_field", "poisson") == "poisson":
-                if self.circuit is not None and self.circuit.active:
+                if self.statics is not None:
+                    q = self.wall_charge.charge(self.species)[:g.nnodes].reshape(g.shape)
+                    E0, E1, phi0 = self.statics.solve(None, q)
+                    self.yee.E0[self.yee.edge0] = E0[self.yee.edge0]
+                    self.yee.E1[self.yee.edge1] = E1[self.yee.edge1]
+                elif self.circuit is not None and self.circuit.active:
                     phi0 = self.circuit.grounded_potential(Q)     # exact discrete Gauss law on the Yee grid
                 else:
                     rhs = Q / (2 * np.pi) if g.rz else Q
                     phi0 = self.poisson.solve(rhs, None)
-                self.yee.set_from_potential(phi0)
+                if self.statics is None:
+                    self.yee.set_from_potential(phi0)
             self.rho = self.density(Q)
             self._em_fields(0.0)
         if self.work_centered:
@@ -659,8 +720,18 @@ class Simulation:
                 if g.dim == 1:
                     K.gather_ec_yee_1d(y_.E0, y_.E1, y_.E2, y_.B1, y_.B2, zl, n, g.nz, P)
                 else:
-                    K.gather_ec_yee_2d(y_.E0, y_.E1, y_.E2, y_.B0, y_.B1, y_.B2, zl, yl, n, g.nz, g.ny, P)
-        if self.conformal_cavity is not None:
+                    E0, E1 = y_.fields_on_edges() if self.open_cut is not None else (y_.E0, y_.E1)
+                    K.gather_ec_yee_2d(E0, E1, y_.E2, y_.B0, y_.B1, y_.B2, zl, yl, n, g.nz, g.ny, P)
+        if self.open_cut is not None:
+            y_ = self.yee
+            near = np.flatnonzero(~y_.interior(sp.z, sp.y))
+            if len(near):
+                self_field = np.zeros((6, len(near)))
+                E0, E1 = y_.fields_on_edges()
+                K.gather_ec_yee_2d(E0, E1, y_.E2, y_.B0, y_.B1, y_.B2, zl[near], yl[near], len(near),
+                                   g.nz, g.ny, self_field)
+                P[:2, near] += y_.gather_near(sp.z[near], sp.y[near]) - self_field[:2]
+        elif self.conformal_cavity is not None:
             y_ = self.yee
             near = np.flatnonzero(~y_.interior(sp.z,sp.y))
             if len(near):
@@ -668,10 +739,7 @@ class Simulation:
                 K.gather_ec_yee_2d(y_.E0,y_.E1,y_.E2,y_.B0,y_.B1,y_.B2,
                                    zl[near],yl[near],len(near),g.nz,g.ny,self_field)
                 for k,i in enumerate(near):
-                    if getattr(y_,"open_conformal",False):
-                        field = y_.gather_e(sp.z[i],sp.y[i])
-                    else:
-                        field = y_.wall_trajectory.gather(np.array([sp.z[i],sp.y[i]]),y_.edge_voltage)
+                    field = y_.wall_trajectory.gather(np.array([sp.z[i],sp.y[i]]),y_.edge_voltage)
                     if field is not None:
                         P[:2,i] += field-self_field[:2,k]
         return P
@@ -867,7 +935,10 @@ class Simulation:
             efield = self.F[:2] if self.grid.dim == 2 else self.F[:1]
             yee = self.yee
             static = self.F_static
-            if any(em.model == "scl" for em in self.emitters):
+            if self.wall_charge is not None:
+                if any(em.model not in ("beam", "photo") for em in self.emitters):
+                    qn = self.wall_charge.charge(self.species)
+            elif any(em.model == "scl" for em in self.emitters):
                 # free charge on the nodes (folded across periodic seams) for the surface field
                 qn, _ = self._deposit_charge()
                 qn = qn.copy()
@@ -973,6 +1044,53 @@ class Simulation:
         if self.energy_diag is not None:
             self.energy_diag.finish_step()
 
+    def _cut_tracks(self, zo, yo, z, y, charge, index, Fz, Fy):
+        """Charge deposit of the tracks next to conformal walls, in pieces across periodic box sides.
+        z[index], y[index] move to the end of each track.  Returns (flags, travelled fraction, normals)."""
+        g, yee = self.grid, self.open_cut
+        n = len(index)
+        start = np.array([zo, yo], dtype=float)
+        end = np.array([z[index], y[index]], dtype=float)
+        flags, normals = np.zeros(n, dtype=np.int64), np.zeros((n, 2))
+        travelled, left = np.zeros(n), np.ones(n)
+        lo, hi = (g.z_min, g.y_min), (g.z_max, g.y_max)
+        todo = np.arange(n)
+        for _ in range(4):
+            a, b = start[:, todo], end[:, todo].copy()
+            t, axis, step = np.ones(len(todo)), np.full(len(todo), -1), np.zeros(len(todo))
+            for k, periodic in enumerate((self.pz, self.py)):
+                if not periodic:
+                    continue
+                for out, side, shift in ((b[k] < lo[k], lo[k], hi[k] - lo[k]), (b[k] >= hi[k], hi[k], lo[k] - hi[k])):
+                    m = np.flatnonzero(out)
+                    s = (side - a[k, m]) / np.where(b[k, m] == a[k, m], 1.0, b[k, m] - a[k, m])
+                    first = s < t[m]
+                    m, s = m[first], s[first]
+                    t[m], axis[m], step[m] = np.maximum(s, 0.0), k, shift
+            seam = axis >= 0
+            stop = a + t * (b - a)
+            for k in (0, 1):
+                m = axis == k
+                stop[k, m] = np.where(step[m] > 0, lo[k], hi[k])
+            f, part, normal = yee.deposit_near(a[0], a[1], stop[0], stop[1], charge[todo], Fz, Fy, GUARD)
+            travelled[todo] += left[todo] * t * part
+            left[todo] *= 1 - t
+            flags[todo], normals[todo] = f, normal
+            done = (f != 0) | ~seam
+            end[:, todo[done]] = np.where(f[done] != 0, stop[:, done], b[:, done])
+            more = np.flatnonzero(~done)
+            todo_next = todo[more]
+            for k in (0, 1):
+                m = axis[more] == k
+                stop[k, more[m]] += step[more[m]]
+                end[k, todo_next[m]] += step[more[m]]
+            start[:, todo_next] = stop[:, more]
+            todo = todo_next
+            if not len(todo):
+                break
+        z[index], y[index] = end
+        return flags, travelled, normals
+
     def _em_step(self, t, dt):
         if self.work_centered:
             from .work_centered import step
@@ -1034,18 +1152,38 @@ class Simulation:
                 Fy[:] += b
                 Q2[:] += c_
 
-        open_cut = getattr(yee,"open_conformal",False)
+        open_cut = self.open_cut is not None
+        reference = "deposit_cut" in vars(yee)      # a benchmark that records every wall trajectory
+        self.wall_impact = {} if open_cut else None
 
         def open_deposit(zo,yo,z,y,u0,u1,u2,w,q):
+            if 1 in self.pbc:           # reflecting box sides mirror the end of the track
+                K.boundary_2d(z,y,u0,u1,len(z),g.z_min,g.z_max,g.y_min,g.y_max,self.pbc,False,
+                              self.mats.cell_obj,g.dz,g.dy,g.nz,g.ny,False,np.zeros(len(z),dtype=np.int32))
             interior = yee.regular_tracks(zo,yo,z,y)
             flag = np.zeros(len(z),dtype=np.int32)
             dep(zo[interior],yo[interior],z[interior],y[interior],
                 u0[interior],u1[interior],u2[interior],w[interior],int(interior.sum()),q)
             cut = np.flatnonzero(~interior)
-            if len(cut) and not np.all(yee.wall_trajectory.contains(zo[cut],yo[cut])):
-                raise ValueError("Open conformal trajectory starts outside the vacuum.")
+            normals = np.zeros((len(z),2))
+            outside = np.zeros(0,dtype=int)
+            if len(cut):
+                outside = cut[~yee.wall_trajectory.contains(zo[cut],yo[cut])]
+            if len(outside):
+                # Round-off can leave a grazing particle on the wall itself: the wall collects it.
+                start = np.c_[zo[outside],yo[outside]]
+                depth,obj,normal = yee.wall_trajectory.nearest_surface(start)
+                if depth.max() > 1e-6*min(g.dz,g.dy):
+                    raise ValueError("Open conformal trajectory starts outside the vacuum.")
+                z[outside],y[outside] = start.T
+                flag[outside],normals[outside] = 10+obj,normal
+                cut = np.setdiff1d(cut,outside)
             residence = np.ones(len(cut))
-            for j,i in enumerate(cut):
+            target = (z[cut].copy(),y[cut].copy())
+            if len(cut) and not reference:
+                flag[cut],residence,normals[cut] = self._cut_tracks(zo[cut],yo[cut],z,y,q*w[cut],cut,Fz,Fy)
+                self._deposited = True
+            for j,i in enumerate(cut if reference else ()):
                 start = np.array([zo[i],yo[i]])
                 end = np.array([z[i],y[i]])
                 result = yee.deposit_cut(start,end,q*w[i],Fz,Fy,GUARD)
@@ -1057,18 +1195,25 @@ class Simulation:
             if len(cut) and np.any(u2[cut]):
                 # The TE channel uses the native Yee moment on the clipped path.
                 kernel = K.esirkepov_2d.serial
-                _,_,moment = kernel(zo[cut],yo[cut],z[cut],y[cut],u0[cut],u1[cut],
+                last = [a+residence*(b-a) for a,b in ((zo[cut],target[0]),(yo[cut],target[1]))]
+                _,_,moment = kernel(zo[cut],yo[cut],*last,u0[cut],u1[cut],
                                     u2[cut],w[cut]*residence,len(cut),q,g.z_min,g.y_min,
                                     g.dz,g.dy,NZ,NY,GUARD,1,self.rel)
                 Q2[:] += moment
-            return flag
+            side = np.flatnonzero((flag>0)&(flag<5))
+            normals[side] = np.array([[0,0],[1,0],[-1,0],[0,1],[0,-1]],dtype=float)[flag[side]]
+            for periodic,v,lo,hi in ((self.pz,z,g.z_min,g.z_max),(self.py,y,g.y_min,g.y_max)):
+                if periodic:
+                    self._kern(K.wrap_periodic,len(v))[0](v,len(v),lo,hi)
+            return flag,normals
 
         for sp in self.species:
             if not sp.n:
                 continue
             zo, yo = old[sp.name]
             if open_cut:
-                flags[sp.name] = open_deposit(zo,yo,*(a[:sp.n] for a in sp.arrays()),sp.q)
+                flags[sp.name],self.wall_impact[sp.name] = open_deposit(
+                    zo,yo,*(a[:sp.n] for a in sp.arrays()),sp.q)
                 continue
             if self.conformal_cavity is not None:
                 z,y,u0,u1,u2,w = (a[:sp.n] for a in sp.arrays())
@@ -1118,8 +1263,8 @@ class Simulation:
             yy = out["y"] if g.dim == 2 else out["z"] * 0
             flag = None
             if open_cut:
-                flag = open_deposit(out["z_birth"],yb,out["z"],yy,out["u0"],out["u1"],
-                                    out["u2"],out["w"],sp.q)
+                flag,_ = open_deposit(out["z_birth"],yb,out["z"],yy,out["u0"],out["u1"],
+                                      out["u2"],out["w"],sp.q)
             else:
                 if self.aligned_wall is not None:
                     flag = self.aligned_wall.clip(out["z_birth"], yb, out["z"], yy)
@@ -1132,7 +1277,15 @@ class Simulation:
                 sp.add(*(out[key][keep] for key in ("z", "y", "u0", "u1", "u2", "w")))
             else:
                 sp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
-        for sp, out, _ in see_births:
+        for sp, out, _ in see_births if open_cut else ():
+            flag,_ = open_deposit(out["z_birth"],out["y_birth"],out["z"],out["y"],out["u0"],out["u1"],
+                                  out["u2"],out["w"],sp.q)
+            newborn = Species(sp.spec, self.ev, sp.index, capacity=len(flag))
+            newborn.add(*(out[key] for key in ("z", "y", "u0", "u1", "u2", "w")))
+            self._account(newborn, flag)
+            newborn.keep(flag == 0)
+            sp.add(newborn.z, newborn.y, newborn.u0, newborn.u1, newborn.u2, newborn.w)
+        for sp, out, _ in () if open_cut else see_births:
             # secondaries whose free-flight sub-step would leave the vacuum start at the surface
             tmp = Species(sp.spec, self.ev, sp.index, capacity=len(out["z"]))
             tmp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
@@ -1173,6 +1326,8 @@ class Simulation:
             self._j_dirty = True
         for s in self.sources:
             s.apply(yee, t + 0.5 * dt)
+            if self.open_cut is not None:
+                yee.particle_current = True         # the cut-cell update has a current to apply
         if self.j_filter and self._j_dirty:
             from ..fields.fdtd import filter_current
             filter_current(yee, self.j_filter, (g.nz,) if g.dim == 1 else (g.nz, g.ny),

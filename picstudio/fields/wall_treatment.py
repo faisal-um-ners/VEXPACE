@@ -5,9 +5,10 @@
 staircase                 the original solver (default): cells are metal or vacuum
 conformal                 cut cells; ``resolve`` picks the solver that fits the geometry
 
-``resolve`` returns ``conformal`` for an open structure (rectangles / polygons, SIBC), and for a
-vacuum region inside a metal block ``conformal cavity`` (convex) or ``conformal grating cavity``
-(grooved floor, flat ceiling).  Those two names, and ``aligned`` (stair-step fields, particles stop
+``resolve`` returns ``conformal``, the general solver (any metal, dielectric and vacuum shapes, 2D-ZY
+and 2D-RZ), except for one vacuum region inside one metal block with preloaded particles only, which
+has the older closed solvers ``conformal cavity`` (convex) and ``conformal grating cavity`` (grooved
+floor, flat ceiling).  Those two names, and ``aligned`` (stair-step fields, particles stop
 exactly on the cell faces), are also accepted in model files.
 
 The JSON switches ``conformal_cavity`` / ``conformal_open`` / ``conformal_grating`` that came
@@ -28,6 +29,7 @@ CHOICES = ("staircase", "conformal")            # offered in the GUI; the others
 TREATMENTS = tuple(LABELS)
 CUT_CELL = ("conformal", "conformal cavity", "conformal grating cavity")
 METALS = ("conductor", "surface_impedance")
+OPEN_MATERIALS = METALS + ("vacuum", "dielectric", "absorber", "lossy", "macroscopic")
 
 
 def migrate(sim, objects):
@@ -46,11 +48,14 @@ def migrate(sim, objects):
 
 
 def active(model):
-    """The treatment that applies to this model (the selector exists for planar EM only)."""
+    """The treatment that applies to this model (the selector exists for 2D EM only)."""
     sim = model["simulation"]
-    if sim["solver"] != "electromagnetic" or sim["geometry"] != "2D-ZY":
+    kind = sim.get("wall_treatment", "staircase")
+    if sim["solver"] != "electromagnetic" or sim["geometry"] not in ("2D-ZY", "2D-RZ"):
         return "staircase"
-    return sim.get("wall_treatment", "staircase")
+    if sim["geometry"] == "2D-RZ" and kind != "conformal":
+        return "staircase"
+    return kind
 
 
 def resolve(model, ev):
@@ -58,6 +63,9 @@ def resolve(model, ev):
     kind = active(model)
     cavity = next((o for o in model["objects"] if o["material"] == "vacuum"), None)
     if kind != "conformal" or cavity is None:
+        return kind
+    from .conformal_cavity import model_error
+    if model_error(model):
         return kind
     if cavity["shape"] == "polygon":
         from ..geometry.shapes import parse_points
@@ -67,6 +75,11 @@ def resolve(model, ev):
         turn = side[:, 0] * after[:, 1] - side[:, 1] * after[:, 0]
         small = 1e-9 * np.abs(turn).max()
         if (turn > small).any() and (turn < -small).any():
+            from ..particles.grating_wall import GratingWall
+            try:
+                GratingWall(np.array([-np.inf, np.inf]), np.array([-np.inf, np.inf]), p)
+            except ValueError:
+                return kind
             return "conformal grating cavity"
     return "conformal cavity"
 
@@ -80,45 +93,58 @@ def problems(model, ev):
         return [f"unknown wall treatment {kind!r}."]
     sim, objects, sides = model["simulation"], model["objects"], model["boundaries"]
     out = []
-    if sim.get("em_conductors") != "pec only":
+    if kind == "conformal":
+        if sim.get("em_conductors") == "floating":
+            out.append("set EM conductor / bias model to 'No voltage (PEC only)', 'DC bias, RF free' or "
+                       "'Held at set voltages'.")
+    elif sim.get("em_conductors") != "pec only":
         out.append("set EM conductor / bias model to 'No voltage (PEC only)'.")
     if sim.get("em_coupling", "legacy") != "legacy":
         out.append("set EM particle-field coupling to 'Legacy explicit'.")
     if model["diagnostics"].get("energy_enabled", False):
         out.append("switch off the energy diagnostics.")
-    if any(s.get("see_enabled", False) for s in list(sides.values()) + objects):
+    if kind != "conformal" and any(s.get("see_enabled", False) for s in list(sides.values()) + objects):
         out.append("secondary electron emission is not available; use the stair-step walls for it.")
     if model["parallel"].get("mode") == "mpi":
         out.append("it runs in a single process; set Parallel mode to threads or serial.")
     if kind in CUT_CELL:
-        if sim.get("initial_field") != "none":
+        if kind != "conformal" and sim.get("initial_field") != "none":
             out.append("set Initial self-field to 'none'.")
         if sim.get("smoothing", 0) or sim.get("current_filter", 0):
             out.append("set Binomial smoothing passes and Current filter passes to 0.")
         if sim.get("field_gathering", "auto") not in ("auto", "energy-conserving"):
             out.append("set Field gathering to 'auto' or 'energy-conserving'.")
     if kind in ("aligned", "conformal"):
+        axis = sim["geometry"] == "2D-RZ" and ev.num(model["domain"]["y_min"]) == 0
         for side, b in sides.items():
-            if b["particles"] != "absorb" or b["field"] not in ("absorbing", "surface_impedance", "conductor"):
+            if axis and side == "y_min":
+                continue
+            if sim["geometry"] == "2D-RZ" and b["field"] == "surface_impedance":
+                out.append(f"boundary {side}: in RZ, use an object for a surface-impedance wall.")
+            if kind == "aligned" and (b["particles"] != "absorb" or
+                                      b["field"] not in ("absorbing", "surface_impedance", "conductor")):
                 out.append(f"boundary {side} must absorb particles and be absorbing, conductor or "
                            "surface impedance.")
-        if any(e["model"] != "beam" for e in model["emitters"]):
+        if kind == "aligned" and any(e["model"] != "beam" for e in model["emitters"]):
             out.append("only emitters with Emission model 'beam' are supported.")
-        if model["sources"] and kind == "conformal":
-            out.append("EM sources / ports are not supported.")
     if kind == "aligned" and any(o["material"] not in METALS or o["shape"] != "rectangle" for o in objects):
         out.append("every object must be a conductor or surface-impedance rectangle.")
     if kind == "conformal":
-        if not objects or any(o["material"] != "surface_impedance" or o["shape"] not in ("rectangle", "polygon")
-                              for o in objects):
-            out.append("every object must be a rectangle or polygon of material 'Surface impedance (SIBC)'.")
-        else:
-            try:
-                sigma = np.array([ev.num(o["surface_sigma"]) for o in objects])
-                if not np.isfinite(sigma).all() or sigma[0] <= 0 or np.any(sigma != sigma[0]):
-                    out.append("all objects need the same positive wall conductivity.")
-            except Exception as exc:  # noqa: BLE001 - reported to the user
-                out.append(f"wall conductivity: {exc}")
+        if not objects:
+            out.append("it needs at least one object.")
+        for o in objects:
+            name = o.get("name", "object")
+            if o["material"] not in OPEN_MATERIALS:
+                out.append(f"object '{name}': material '{o['material']}' is not available.")
+            if o["material"] == "macroscopic" and sim["geometry"] != "2D-ZY":
+                out.append(f"object '{name}': macroscopic materials need the 2D-ZY geometry.")
+            if o["material"] == "surface_impedance":
+                try:
+                    sigma = ev.num(o["surface_sigma"])
+                    if not np.isfinite(sigma) or sigma <= 0:
+                        out.append(f"object '{name}': the wall conductivity must be positive and finite.")
+                except Exception as exc:  # noqa: BLE001 - reported to the user
+                    out.append(f"wall conductivity: {exc}")
         try:
             import shapely
             ok = tuple(int(v) for v in shapely.__version__.split(".")[:2]) >= (2, 1)
@@ -160,10 +186,10 @@ def preview(model, ev):
             np.stack((np.c_[g.z[k], g.y[l]], np.c_[g.z[k + 1], g.y[l]]), axis=1)))
     elif kind == "conformal":
         # Building the field solver reports everything that the mesh cannot represent.
-        from .open_conformal import OpenConformal2D
-        track = OpenConformal2D(g, mats, model["boundaries"], ev.num(model["objects"][0]["surface_sigma"])
-                                ).wall_trajectory
-        walls = np.array([s for cell in track.walls.values() for s in cell]).reshape(-1, 2, 2)
+        from .open_conformal import from_model
+        track = from_model(g, mats, model["boundaries"], model["objects"], ev).wall_trajectory
+        walls = np.array([s for cell in track.walls.values() for s in cell]
+                         + [s for cell in track.faces.values() for s, _ in cell]).reshape(-1, 2, 2)
         size = (1 - 1e-9) * g.dz * g.dy         # full cells with a split side are not cut
         cut = [points for cell, points in track.cut.items() if track.area[cell] < size]
     else:

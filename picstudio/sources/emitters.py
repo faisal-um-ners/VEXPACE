@@ -53,7 +53,8 @@ def richardson_J(T, W, E=0.0, A=C.A_RICHARDSON, schottky=True):
 
 
 class Emitter:
-    def __init__(self, spec, species, grid, mats, ev, solver="electrostatic", objects=None):
+    def __init__(self, spec, species, grid, mats, ev, solver="electrostatic", objects=None, walls=None):
+        """``walls``: the ``conformal_static.SurfaceField`` of a run with conformal walls."""
         self.spec = spec
         self.name = spec["name"]
         self.sp = species
@@ -79,8 +80,11 @@ class Emitter:
         self.hmin = g.hmin
         self.eps = 1e-6 * self.hmin
         self.react_idx = None
+        self.wall_field = None
         surface = spec.get("surface", "segment")
-        if surface == "object" and g.dim == 2:
+        if walls is not None and self._panels_walls(walls, surface, objects or []):
+            pass
+        elif surface == "object" and g.dim == 2:
             self._panels_object(spec.get("object", ""), objects or [])
         else:
             self._panels_segment(spec)
@@ -173,6 +177,74 @@ class Emitter:
         self.node_area = np.maximum(area, 1e-300)
         self.pan_nodes = (np.arange(npan), np.arange(1, npan + 1))
 
+    def _panels_walls(self, walls, surface, objects):
+        """Panels on the true walls of the conformal solver, one per wall piece of a cell.  Returns False
+        for a prescribed current from a straight grid-aligned segment, which needs no wall."""
+        g, ev, spec = self.g, self.ev, self.spec
+        pieces, owner = walls.pieces()
+        h = min(g.dz, g.dy)
+        if surface == "object":
+            names = [o.get("name", "") for o in objects]
+            if spec.get("object", "") not in names:
+                raise ValueError(f"Emitter '{self.name}': unknown object '{spec.get('object', '')}'")
+            use = owner == names.index(spec["object"])
+            if not use.any():
+                raise ValueError(f"Emitter '{self.name}': object '{spec['object']}' has no surface facing vacuum")
+            a, b = pieces[use, 0], pieces[use, 1]
+        else:
+            p0 = np.array([ev.num(spec["z0"]), ev.num(spec["y0"])])
+            p1 = np.array([ev.num(spec["z1"]), ev.num(spec["y1"])])
+            L = np.hypot(*(p1 - p0))
+            if L <= 0:
+                raise ValueError(f"Emitter '{self.name}': zero-length segment")
+            d = (p1 - p0) / L
+            if self.model in ("beam", "photo") and min(abs(d)) < 1e-12:
+                return False
+            # the parts of the walls that lie on the segment
+            a, b = pieces[:, 0], pieces[:, 1]
+            off = np.maximum(*(abs((q - p0) @ np.array([-d[1], d[0]])) for q in (a, b)))
+            s, t = (a - p0) @ d, (b - p0) @ d
+            lo, hi = np.clip(np.minimum(s, t), 0, L), np.clip(np.maximum(s, t), 0, L)
+            use = (off < 1e-3 * h) & (hi - lo > 1e-9 * h)
+            if not use.any():
+                raise ValueError(f"Emitter '{self.name}': the segment does not lie on a conformal wall; "
+                                 "use Surface = object, or put its ends on the wall.")
+            a, b, s, t, lo, hi = (v[use] for v in (a, b, s, t, lo, hi))
+            line = lambda x: a + ((x - s) / (t - s))[:, None] * (b - a)     # noqa: E731
+            a, b = np.where((s < t)[:, None], line(lo), line(hi)), np.where((s < t)[:, None], line(hi), line(lo))
+        ds = np.linalg.norm(b - a, axis=1)
+        keep = ds > 1e-6 * h
+        a, b, ds = a[keep], b[keep], ds[keep]
+        self.start, self.ds = a, ds
+        self.centers = (a + b) / 2
+        self.tvec = (b - a) / ds[:, None]
+        self.nvec = np.c_[-self.tvec[:, 1], self.tvec[:, 0]]
+        self.area = 2 * np.pi * np.abs(self.centers[:, 1]) * ds if g.rz else ds.copy()
+        self.h = np.full(len(ds), 0.5 * h)
+        self.eps = np.minimum(1e-6 * h, 1e-3 * ds)
+        self.wall_field = walls
+        self.wall_matrix = None
+        if surface == "object" and objects[names.index(spec["object"])].get("material") not in (
+                "conductor", "surface_impedance"):
+            if self.model == "scl":
+                raise ValueError(f"Emitter '{self.name}': space-charge-limited emission needs a metal object")
+        else:
+            self.wall_matrix = walls.at(self.centers, self.nvec)
+        return True
+
+    def wall_surface_field(self, static_E=None, charge=None):
+        """E.n on conformal wall panels: Maxwell and electrode field, minus the charge at the wall."""
+        if self.wall_matrix is None:            # dielectric: the field just outside its face
+            z, y = (self.centers + self.eps[:, None] * self.nvec).T
+            En = np.sum(self.wall_field.yee.gather_near(z, y) * self.nvec.T, axis=0)
+        else:
+            En = self.wall_matrix @ self.wall_field.components(charge)
+        if static_E is not None:
+            c = self.centers + self.h[:, None] * self.nvec
+            for k in (0, 1):
+                En = En + self.g.interp(static_E[k], c[:, 0], c[:, 1]) * self.nvec[:, k]
+        return En
+
     def _panels_object(self, objname, objects):
         """Panels on every cell face between a solid cell of the object and vacuum."""
         g, mats = self.g, self.mats
@@ -230,6 +302,8 @@ class Emitter:
         effect of the charge it emitted on the previous step (no lag, no overshoot)."""
         g = self.g
         self.yee_idx = None
+        if self.wall_field is not None:
+            return
         n = self.nvec
         A = self.start
         B = self.start + self.ds[:, None] * self.tvec
@@ -352,6 +426,8 @@ class Emitter:
         from ..particles.kernels import interp_1d, interp_2d
         c = self.centers
         n = self.nvec
+        if self.wall_field is not None:
+            return self.wall_surface_field(static_E, qnodes)
         if yee is not None and self.yee_idx is not None:
             return self.yee_surface_field(yee, static_E, qnodes)
         if reaction is not None and self.react_idx is not None:
@@ -422,6 +498,10 @@ class Emitter:
         w = Q[pan] / (abs(q) * npc)
         g = self.g
         s = rng.random(N)
+        eps = self.eps
+        if self.wall_field is not None:
+            s = 0.01 + 0.98 * s                # clear of the neighbouring wall at a corner
+            eps = eps[pan]
         base = self.start[pan] + (s * self.ds[pan])[:, None] * self.tvec[pan]
         if g.rz:
             rc = np.abs(self.centers[pan, 1])
@@ -477,8 +557,8 @@ class Emitter:
         a = accel[pan]
         nv = self.nvec[pan]
         tv = self.tvec[pan]
-        disp_n = np.maximum(un * tau + 0.5 * a * tau ** 2, 0.0) + self.eps
-        birth = base + self.eps * nv
+        disp_n = np.maximum(un * tau + 0.5 * a * tau ** 2, 0.0) + eps
+        birth = base + (eps if np.ndim(eps) == 0 else eps[:, None]) * nv
         pos = base + disp_n[:, None] * nv + (ut * tau)[:, None] * tv
         # Normal velocity at the half step: chosen so that the leapfrog invariant u(-dt/2) u(+dt/2) equals
         # v(tau)^2.  With the plain extrapolation v(tau) - a dt/2 the discrete orbit carries

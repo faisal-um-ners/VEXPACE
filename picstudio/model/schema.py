@@ -153,16 +153,14 @@ SIMULATION = [
                "DC bias, RF free: adds the static field of constant voltages to the particles and leaves the "
                "RF field alone; use it for biased RF structures.  It is not a circuit model.  "
                "No voltage: ignores conductor voltages; use it for gratings and waveguides, and for "
-               "surface-impedance or conformal walls."),
+               "surface-impedance walls."),
     Field("wall_treatment", "choice", "staircase", "Wall treatment", choices=WALL_CHOICES,
-          choice_labels=WALL_TREATMENTS, show_if={"solver": ["electromagnetic"], "geometry": ["2D-ZY"]},
+          choice_labels=WALL_TREATMENTS, show_if={"solver": ["electromagnetic"], "geometry": ["2D-ZY", "2D-RZ"]},
           help="Stair-step: every cell is metal or vacuum.  Use it when the walls lie on grid lines.  "
-               "Conformal (experimental): cells are cut along the true wall, for sloped or off-grid walls.  "
-               "It works for rectangles and polygons of one surface-impedance metal, and for one vacuum "
-               "region inside a metal block; the program picks the method from the geometry.  Conformal runs "
-               "on the CPU in one process and needs the bias model 'No voltage (PEC only)', Initial "
-               "self-field = none and no smoothing.  Check model lists what to change, and the Geometry tab "
-               "draws the walls in use."),
+               "Conformal (experimental): the true surface is used, for curved, sloped or off-grid walls.  It "
+               "works with every shape and object material, and with secondary emission, emitters and wave "
+               "sources.  Macroscopic materials need 2D-ZY.  Conformal runs on the CPU in one process, without "
+               "smoothing.  Check model lists what to change, and the Geometry tab draws the walls in use."),
     Field("current_filter", "int", 0, "Current filter passes (EM)", "",
           help="WarpX-style bilinear 1-2-1 filter of the deposited current J, this many passes along every "
                "axis before the field update (WarpX warpx.use_filter, default 1 pass in Cartesian WarpX).  "
