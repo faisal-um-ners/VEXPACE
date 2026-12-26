@@ -444,18 +444,34 @@ attenuation, wall loss, and mesh convergence before using beam predictions. The
 good-conductor approximation also requires skin depth small relative to wall curvature
 and thickness.
 
-#### Experimental open cut-cell walls
+#### Wall treatment: stair-step, grid-aligned or conformal
 
-Install the optional geometry support with `pip install -e '.[conformal]'`.
-Set `simulation.conformal_cavity` and `simulation.conformal_open` to `true`
-in the model JSON to enable the single-rank CPU path. It clips a union of
-rectangular and polygonal walls with a uniform surface conductivity. The
-planar TM channel uses the open edge lengths and the copper interface inside
-each cut cell. The TE channel retains the standard Yee surface condition.
-Built-in prescribed emitters, particle absorption, and graded field absorbers
-at the domain edges are supported. An external surface-impedance face must
-be backed by metal. Cells with disconnected vacuum fragments or unsupported
-shared apertures are rejected during geometry setup.
+**Study / Solver > Wall treatment** (2D-ZY electromagnetic) chooses how metal meets the grid:
+
+| Choice | `simulation.wall_treatment` | Use it for |
+|---|---|---|
+| Stair-step (default) | `staircase` | every model; cells are metal or vacuum |
+| Grid-aligned, exact particle hits | `aligned` | rectangles on grid lines; particles stop exactly on the metal face |
+| Conformal cut cells, open structure | `conformal` | rectangles and polygons off the grid lines, beams, absorbing ends |
+| Conformal cut cells, closed convex cavity | `conformal cavity` | one convex vacuum region in a metal block |
+| Conformal cut cells, closed grooved cavity | `conformal grating cavity` | a grooved floor under a flat ceiling |
+
+The **Geometry** tab draws the walls that the solver uses in magenta and shades the cut cells; add
+**Show painted cells (staircase)** to compare them with the stair-step walls. **Check model** lists any
+setting that the chosen treatment cannot run with, and reports the number of cut cells.
+
+The conformal choices are experimental. All choices except stair-step run on the CPU in one process (a GPU
+setting is ignored, with a note in the log), need **PEC only**, and exclude secondary electron emission.
+The open structure needs Shapely 2.1 or later: `python -m pip install "shapely>=2.1"` (part of the `gui` and
+`conformal` extras). Its walls are a union of rectangles and polygons with one surface conductivity. The
+planar TM channel uses the open edge lengths and the metal interface inside each cut cell. The TE channel
+retains the standard Yee surface condition. Built-in prescribed (beam) emitters, particle loading, particle
+absorption, and graded field absorbers at the domain edges are supported. An external surface-impedance
+face must be backed by metal. Cells with disconnected vacuum fragments or unsupported shared apertures are
+rejected, with the reason shown in the Geometry tab.
+
+Older files with `conformal_cavity`, `conformal_open` and `conformal_grating` still work; they are read as
+the matching wall treatment.
 
 Run `python benchmarks/open_conformal_ends.py` to verify field absorption
 and particle exit at both ends on a 10 µm grid. The opt-in mode supports

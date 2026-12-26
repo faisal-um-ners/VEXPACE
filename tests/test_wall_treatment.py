@@ -1,0 +1,204 @@
+"""Wall-treatment selector: old switches, model check, geometry view, loading and collection."""
+import copy
+
+import numpy as np
+import pytest
+
+from picstudio.constants import c, e, me
+from picstudio.core.simulation import Simulation
+from picstudio.fields import wall_treatment as W
+from picstudio.model import model as M, schema as S
+
+SLOPE = "0,0; 400e-6,0; 400e-6,33e-6; 250e-6,33e-6; 220e-6,71e-6; 150e-6,71e-6; 120e-6,33e-6; 0,33e-6"
+
+
+def open_model(treatment="conformal", shape="polygon"):
+    m = M.new_model("2D-ZY", "electromagnetic")
+    m["simulation"].update(em_conductors="pec only", initial_field="none", wall_treatment=treatment)
+    m["parallel"].update(mode="serial")
+    m["domain"].update(z_min="0", z_max="400e-6", nz="40", y_min="0", y_max="200e-6", ny="20")
+    m["objects"] = [dict(name="Metal", shape=shape, material="surface_impedance", surface_sigma="5.8e7",
+                         points=SLOPE, z0="0", z1="400e-6", y0="0", y1="30e-6", record_current=True)]
+    for side in ("z_min", "z_max", "y_max"):
+        m["boundaries"][side].update(field="absorbing", particles="absorb")
+    m["species"] = [{"name": "electrons", "preset": "electron"}]
+    return m
+
+
+def errors(m):
+    return [text for level, text in M.validate(m) if level == "error"]
+
+
+def test_selector_is_shown_for_planar_em_only():
+    field = next(f for f in S.SIMULATION if f.name == "wall_treatment")
+    assert field.default == "staircase" and set(field.choice_labels) == set(field.choices)
+    assert S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-ZY"})
+    assert not S.is_visible(field, {"solver": "electromagnetic", "geometry": "2D-RZ"})
+    assert not S.is_visible(field, {"solver": "electrostatic", "geometry": "2D-ZY"})
+    m = open_model()
+    m["simulation"]["solver"] = "electrostatic"
+    assert W.active(m) == "staircase"
+
+
+@pytest.mark.parametrize("flags, vacuum, expected", [
+    ({"conformal_cavity": True, "conformal_open": True, "conformal_grating": True}, False, "conformal"),
+    ({"conformal_cavity": True}, False, "aligned"),
+    ({"conformal_cavity": True}, True, "conformal cavity"),
+    ({"conformal_cavity": True, "conformal_grating": True}, True, "conformal grating cavity"),
+    ({"conformal_cavity": False, "conformal_open": True}, False, "staircase"),
+])
+def test_older_json_switches_become_the_selector(flags, vacuum, expected):
+    m = open_model("conformal")
+    m["simulation"].update(flags)
+    if vacuum:
+        m["objects"].append(dict(name="Cavity", shape="circle", material="vacuum"))
+    done = M.complete(m)["simulation"]
+    assert done["wall_treatment"] == expected
+    assert not any(k.startswith("conformal_") for k in done)
+    del m["simulation"]["wall_treatment"]
+    assert M.complete(m)["simulation"]["wall_treatment"] == expected
+
+
+def test_model_check_names_what_to_change():
+    pytest.importorskip("shapely", "2.1")
+    assert not errors(open_model())
+    changes = [("simulation", "em_conductors", "floating", "PEC only"),
+               ("simulation", "initial_field", "poisson", "Initial self-field"),
+               ("simulation", "smoothing", 1, "smoothing"),
+               ("parallel", "mode", "mpi", "single process")]
+    for section, key, value, text in changes:
+        m = open_model()
+        m[section][key] = value
+        assert any("Wall treatment" in v and text in v for v in errors(m)), key
+        with pytest.raises(ValueError, match="Wall treatment"):
+            Simulation(m, write_output=False, log=lambda _: None)
+    for kind in ("aligned", "conformal"):
+        m = open_model(kind, "rectangle")
+        m["objects"][0]["see_enabled"] = True
+        assert any("secondary electron emission" in v for v in errors(m))
+    assert any("between Yee grid faces" in v for v in errors(
+        dict(open_model("aligned", "rectangle"), domain=dict(open_model()["domain"], ny="21"))))
+
+
+def test_gpu_setting_falls_back_to_the_cpu():
+    pytest.importorskip("shapely", "2.1")
+    lines = []
+    sim = Simulation(open_model(), backend="gpu", write_output=False, log=lines.append)
+    assert sim.gpu is None and any("CPU only" in v for v in lines)
+
+
+def test_geometry_view_draws_the_solver_walls():
+    pytest.importorskip("shapely", "2.1")
+    from matplotlib.figure import Figure
+    from picstudio.post.plotting import plot_geometry
+    m = M.complete(open_model())
+    shown = W.preview(m, M.evaluator(m))
+    d = np.linalg.norm(shown["walls"][:, 1] - shown["walls"][:, 0], axis=1)
+    slopes = 2 * np.hypot(30e-6, 38e-6)
+    assert d.sum() == pytest.approx(120e-6 + 70e-6 + 150e-6 + slopes, rel=1e-9)
+    assert shown["cut"] and 0 < shown["smallest"] < 1
+
+    def drawn(model):
+        ax = Figure().add_subplot()
+        plot_geometry(ax, model)
+        return ([v.get_gid() for v in ax.collections], [t.get_text() for t in ax.texts],
+                [t.get_text() for t in ax.get_legend().get_texts()])
+    gids, _, legend = drawn(m)
+    assert {"vexpace-cut-cells", "vexpace-conformal-walls"} <= set(gids)
+    assert any(f"{len(shown['cut'])} cut cells" in v for v in legend)
+    plain = copy.deepcopy(m)
+    plain["simulation"]["wall_treatment"] = "staircase"
+    assert "vexpace-conformal-walls" not in drawn(plain)[0]
+    m["simulation"]["em_conductors"] = "floating"
+    assert any("Walls not shown" in v for v in drawn(m)[1])
+    gids, _, legend = drawn(open_model("aligned", "rectangle"))
+    assert "vexpace-conformal-walls" in gids and "grid-aligned walls" in legend
+
+
+def test_closed_cavity_preview_matches_the_solver_mesh():
+    m = open_model("conformal cavity", "rectangle")
+    m["objects"][0].update(y1="200e-6")
+    m["objects"].append(dict(name="Cavity", shape="circle", material="vacuum", zc="203e-6", yc="98e-6",
+                             radius="71e-6"))
+    for b in m["boundaries"].values():
+        b["field"] = "conductor"
+    m = M.complete(m)
+    assert not errors(m)
+    shown = W.preview(m, M.evaluator(m))
+    length = np.linalg.norm(shown["walls"][:, 1] - shown["walls"][:, 0], axis=1).sum()
+    assert length == pytest.approx(2 * np.pi * 71e-6, rel=1e-5)
+    assert shown["cut"]
+
+
+def test_loaded_particles_fill_exactly_the_vacuum_and_run():
+    """Painted cells and the true wall differ: particles loaded inside the metal stopped the run."""
+    pytest.importorskip("shapely", "2.1")
+    m = open_model()
+    m["loaders"] = [dict(name="cloud", species="electrons", z0="0", z1="400e-6", y0="0", y1="200e-6",
+                         density="1e14", ppc="4", temperature="2000")]
+    sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+    beam = sim.species[0]
+    assert sim.yee.wall_trajectory.contains(beam.z, beam.y).all()
+    vacuum = 400e-6 * 200e-6 - (400e-6 * 33e-6 + 38e-6 * (70e-6 + 130e-6) / 2)
+    assert beam.w.sum() == pytest.approx(1e14 * vacuum, rel=0.02)
+    start = beam.w.sum()
+    for _ in range(25):
+        sim.step()
+    collected = (sim.coll_side[1:].sum() + sim.coll_obj.sum()) / beam.q
+    assert beam.w.sum() + collected == pytest.approx(start, rel=1e-10)
+
+
+def test_beam_is_collected_on_the_sloped_wall():
+    pytest.importorskip("shapely", "2.1")
+    m = open_model()
+    sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+    beam = sim.species[0]
+    gamma = 1 + 50e3 * e / (me * c * c)
+    n = 20
+    beam.add(np.full(n, 60e-6), np.linspace(37e-6, 68e-6, n), np.full(n, c * np.sqrt(gamma ** 2 - 1)),
+             np.zeros(n), np.zeros(n), np.ones(n))
+    hits = []
+    deposit = sim.yee.deposit_cut
+
+    def record(*args):
+        out = deposit(*args)
+        if out["collected"]:
+            hits.append(out["end"])
+        return out
+    sim.yee.deposit_cut = record
+    for _ in range(80):
+        sim.step()
+    hits = np.array(hits)
+    assert not beam.n and len(hits) == n
+    np.testing.assert_allclose(hits[:, 0], 120e-6 + (hits[:, 1] - 33e-6) * 30 / 38, atol=1e-12)
+    assert sim.coll_obj[0] == pytest.approx(-n * e, rel=1e-12)
+
+
+def test_tooth_top_on_a_grid_line_is_metal_up_to_its_corner():
+    """The top (y = 70 um) ends inside a cell; its last few um used to be neither wall nor collector."""
+    pytest.importorskip("shapely", "2.1")
+    m = open_model()
+    m["objects"][0]["points"] = ("0,0; 400e-6,0; 400e-6,30e-6; 250e-6,30e-6; 221e-6,70e-6; 153e-6,70e-6; "
+                                 "120e-6,30e-6; 0,30e-6")
+    sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+    wall = 120e-6 + np.hypot(33e-6, 40e-6) + 68e-6 + np.hypot(29e-6, 40e-6) + 150e-6
+    assert sim.yee.wall_trajectory.perimeter.sum() == pytest.approx(wall, rel=1e-9)
+    beam = sim.species[0]
+    n = 34
+    beam.add(np.linspace(154e-6, 220e-6, n), np.full(n, 95e-6), np.zeros(n), np.full(n, -0.4 * c),
+             np.zeros(n), np.ones(n))
+    for _ in range(20):
+        sim.step()
+    assert not beam.n
+    assert sim.coll_obj[0] == pytest.approx(-n * e, rel=1e-12)
+    # The closed-cavity mesh has no node for this corner: Check model must refuse it, not pass it on to Run.
+    closed = open_model("conformal grating cavity", "rectangle")
+    closed["objects"][0]["y1"] = "200e-6"
+    closed["objects"].append(dict(name="Vacuum", shape="polygon", material="vacuum", points=(
+        "25e-6,35e-6; 120e-6,35e-6; 153e-6,70e-6; 221e-6,70e-6; 250e-6,35e-6; 375e-6,35e-6; "
+        "375e-6,175e-6; 25e-6,175e-6")))
+    for b in closed["boundaries"].values():
+        b["field"] = "conductor"
+    assert any("Wall treatment" in v for v in errors(closed))
+    with pytest.raises(ValueError):
+        Simulation(closed, backend="cpu", write_output=False, log=lambda _: None)

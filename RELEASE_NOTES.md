@@ -1,5 +1,18 @@
 # Unreleased
 
+- **Wall treatment** selector in Study / Solver (2D-ZY electromagnetic): stair-step (default, unchanged),
+  grid-aligned, and the experimental conformal cut-cell walls, which could only be set in the JSON file before.
+- The Geometry tab draws the conformal (or grid-aligned) walls and the cut cells that the solver uses, or
+  says why the mesh cannot represent them.
+- Fixes for conformal walls:
+  - A metal top on a grid line that ends inside a cell is now wall up to its corner. Its last few micrometres
+    carried no wall loss, and a particle that hit them stopped the run.
+  - Particles loaded near a sloped wall are placed by the true wall instead of the painted cells; some
+    started inside the metal and stopped the run.
+  - A GPU setting falls back to the CPU, with a note in the log, instead of stopping the run.
+  - Check model reports unsupported settings and geometry before the run. Secondary emission is refused in
+    closed cavities too.
+  - Shapely, which the open structure needs, is installed with the GUI.
 - Secondary electron emission from domain walls and objects (conductor, surface impedance, dielectric,
   absorber): elastic reflection, inelastic backscattering and true secondaries with the Vaughan yield and
   EDIPIC's elastic peak (or constant coefficients), and ion-induced emission with a constant gamma, set per

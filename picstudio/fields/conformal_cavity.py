@@ -126,6 +126,11 @@ def _grating_mesh(grid, trajectory):
             area[i,j] = abs(np.sum((points[:,0]-grid.z[i]) *
                                    (np.roll(points[:,1],-1)-np.roll(points[:,1],1))))/2
             if regular:
+                # A full cell beside a partly metal grid edge has no node at the end of the opening.
+                if (any(0<v<(1-1e-9)*grid.dz for v in l0[i,j:j+2]) or
+                        any(0<v<(1-1e-9)*grid.dy for v in l1[i:i+2,j])):
+                    raise ValueError("A groove corner lies on a grid line inside a cell; "
+                                     "shift the mesh or the profile slightly.")
                 l0[i,j:j+2] = grid.dz
                 l1[i:i+2,j] = grid.dy
                 continue
@@ -283,6 +288,11 @@ class ConformalCavity2D(Yee2D):
         inside[inside] = self.particle_cells[i[inside],j[inside]]
         return inside
 
+    def vacuum(self, z, y):
+        """Whether points lie in the vacuum bounded by the exact (not the painted) walls."""
+        exact = self.cavity_shape is None or self.offgrid_grating
+        return (self.wall_trajectory if exact else self.cavity_shape).contains(z, y)
+
     def check_particles(self, sp, old=None):
         z,y,u2 = sp.z,sp.y,sp.u2
         if np.any(u2!=0):
@@ -290,8 +300,7 @@ class ConformalCavity2D(Yee2D):
         if old is not None and (np.any(abs(z-old[0])>=self.g.dz) or
                                 np.any(abs(y-old[1])>=self.g.dy)):
             raise ValueError("Conformal PIC motion exceeded one grid cell in a time step.")
-        shape = self.wall_trajectory if self.offgrid_grating else self.cavity_shape
-        if old is None and not np.all(shape.contains(z,y)):
+        if old is None and not np.all(self.vacuum(z,y)):
             raise ValueError("Conformal PIC particle starts outside the cavity.")
 
     def _grid_edge(self,a,b):

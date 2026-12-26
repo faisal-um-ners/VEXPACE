@@ -21,8 +21,8 @@ def main():
 
     model = load(args.model)
     ev = evaluator(model)
-    model["simulation"].update(t_end=str(args.duration_ps*1e-12), conformal_cavity=not args.staircase_control,
-                               conformal_grating=not args.staircase_control, conformal_open=not args.staircase_control)
+    model["simulation"].update(t_end=str(args.duration_ps*1e-12),
+                               wall_treatment="staircase" if args.staircase_control else "conformal")
     domain = model["domain"]
     for axis in ("z", "y"):
         width = ev.num(domain[f"{axis}_max"]) - ev.num(domain[f"{axis}_min"])
