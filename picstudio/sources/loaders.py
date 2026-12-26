@@ -6,7 +6,8 @@ import numpy as np
 from .. import constants as C
 
 
-def load_particles(spec, species, grid, mats, ev, rng, rank=0, size=1):
+def load_particles(spec, species, grid, mats, ev, rng, rank=0, size=1, vacuum=None):
+    """Load a species; ``vacuum(z, y)`` replaces the painted solid cells (conformal walls)."""
     g = grid
     z0 = max(ev.num(spec["z0"]), g.z_min)
     z1 = min(ev.num(spec["z1"]), g.z_max)
@@ -60,7 +61,10 @@ def load_particles(spec, species, grid, mats, ev, rng, rank=0, size=1):
         dV = area * (2 * np.pi * Y if g.rz else np.ones_like(Y))
     Z, Y, dV, slot = Z[keep], Y[keep], dV[keep], slot[keep]
     # remove particles inside solid cells
-    if mats is not None and mats.solid_cells.any():
+    if vacuum is not None:
+        ok = vacuum(Z, Y)
+        Z, Y, dV, slot = Z[ok], Y[ok], dV[ok], slot[ok]
+    elif mats is not None and mats.solid_cells.any():
         ic = g.cell_iz(Z)
         if g.dim == 1:
             ok = ~mats.solid_cells[ic]

@@ -17,6 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..fields.wall_treatment import LABELS as WALL_TREATMENTS
+
 
 @dataclass
 class Field:
@@ -155,6 +157,17 @@ SIMULATION = [
                "supply or floating-electrode model. "
                "PEC only: advances the Yee field with PEC boundaries and ignores configured electrode voltages. "
                "For a physical external circuit or time-dependent electrode drive, use a validated circuit model."),
+    Field("wall_treatment", "choice", "staircase", "Wall treatment", choices=tuple(WALL_TREATMENTS),
+          choice_labels=WALL_TREATMENTS, show_if={"solver": ["electromagnetic"], "geometry": ["2D-ZY"]},
+          help="How metal walls meet the grid.  Stair-step: a cell is metal or vacuum (as before).  "
+               "Grid-aligned: rectangles that lie on grid lines; the same fields, but particles stop exactly "
+               "on the metal face.  Conformal, open structure (experimental): the grid cells are cut along "
+               "the true wall of rectangles and polygons of one surface-impedance metal, for beams, gratings "
+               "and absorbing ends.  Conformal, closed cavity: a metal block holding one convex vacuum "
+               "region, or one grooved floor with a flat ceiling.  Every choice other than Stair-step runs "
+               "on the CPU in one process and needs 'PEC only'; conformal walls also need Initial "
+               "self-field = none and no smoothing.  Check model lists what to change, and the Geometry "
+               "tab draws the walls in use."),
     Field("current_filter", "int", 0, "Current filter passes (EM)", "",
           help="WarpX-style bilinear 1-2-1 filter of the deposited current J, this many passes along every "
                "axis before the field update (WarpX warpx.use_filter, default 1 pass in Cartesian WarpX).  "

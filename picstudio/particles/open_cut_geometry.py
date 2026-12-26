@@ -66,18 +66,30 @@ class OpenCutGeometry(WallTrajectory):
         active = self.area > 0
         self.open_z[:,1:-1] = grid.dz*(active[:,:-1]&active[:,1:])
         self.open_y[1:-1,:] = grid.dy*(active[:-1,:]&active[1:,:])
-        for (i,j),points in self.cut.items():
-            for component,face in ((0,j),(0,j+1),(1,i),(1,i+1)):
-                axis = 1-component
-                coordinate = (self.y,self.z)[component][face]
-                along = points[:,component]
-                on_face = abs(points[:,axis]-coordinate)<1e-12
-                edges = on_face & np.roll(on_face,-1)
-                length = np.sum(abs(along-np.roll(along,-1))[edges])
-                if component==0:
-                    self.open_z[i,face] = min(length,self.open_z[i,face])
-                else:
-                    self.open_y[face,j] = min(length,self.open_y[face,j])
+        # A grid edge can be open over part of its length only, e.g. where a tooth top on a
+        # grid line ends inside a cell. The cells on both sides then get a node at the end of
+        # the opening, and the rest of that edge is metal.
+        self.metal_faces = defaultdict(list)
+        faces = {(c,i,j+k) if c==0 else (c,i+k,j) for i,j in self.cut for c in (0,1) for k in (0,1)}
+        for c,m,n in sorted(faces):
+            if (n in (0,grid.ny)) if c==0 else (m in (0,grid.nz)):
+                continue
+            cells = ((m,n-1),(m,n)) if c==0 else ((m-1,n),(m,n))
+            spans = [self._face_span(cell,c,m,n) for cell in cells]
+            opening = (0.,0.)
+            if None not in spans:
+                opening = max(s[0] for s in spans),min(s[1] for s in spans)
+            length = opening[1]-opening[0]
+            if length<=1e-12:
+                length = 0.
+            (self.open_z,self.open_y)[c][m,n] = length
+            if not length:
+                continue
+            for cell,span in zip(cells,spans):
+                for lo,hi,end in ((span[0],opening[0],0),(opening[1],span[1],1)):
+                    if hi-lo>1e-12:
+                        self._split_edge(cell,c,m,n,opening[end])
+                        self.metal_faces[c,m,n].append((lo,hi))
 
         self.walls = defaultdict(list)
         self.perimeter = np.zeros_like(self.area)
@@ -101,7 +113,7 @@ class OpenCutGeometry(WallTrajectory):
                     if (c==0 and n in (0,grid.ny)) or (c==1 and m in (0,grid.nz)):
                         continue
                     aperture = (self.open_z,self.open_y)[c][m,n]
-                    if aperture>1e-12:
+                    if aperture>1e-12 and not self.metal_part(face,a,b):
                         if abs(aperture-length)>1e-11:
                             # A side subdivided at a collinear wall vertex needs
                             # separate electric degrees of freedom.
@@ -109,6 +121,42 @@ class OpenCutGeometry(WallTrajectory):
                         continue
                 self.walls[i,j].append((a,b))
                 self.perimeter[i,j] += length
+
+    def _face_span(self,cell,c,m,n):
+        """Interval over which the vacuum of a cell touches grid edge (c, m, n), or None."""
+        if not self.area[cell]:
+            return None
+        if cell not in self.cut:
+            return (self.z[m],self.z[m+1]) if c==0 else (self.y[n],self.y[n+1])
+        points = self.cut[cell]
+        on_face = abs(points[:,1-c]-(self.y[n] if c==0 else self.z[m]))<1e-12
+        ends = [sorted((points[k-1,c],points[k,c])) for k in range(len(points)) if on_face[k-1] and on_face[k]]
+        ends = sorted(e for e in ends if e[1]-e[0]>1e-13)
+        if not ends:
+            return None
+        if any(b[0]-a[1]>1e-12 for a,b in zip(ends,ends[1:])):
+            raise ValueError(f"Two separate openings on one side of open cut cell {cell}.")
+        return ends[0][0],ends[-1][1]
+
+    def _split_edge(self,cell,c,m,n,where):
+        """Add the end of a partial opening to the vacuum polygon of a cell."""
+        if cell not in self.cut:
+            i,j = cell
+            l,r,b,t = self.z[i],self.z[i+1],self.y[j],self.y[j+1]
+            self.cut[cell] = np.array([[l,b],[r,b],[r,t],[l,t]])
+        points = self.cut[cell]
+        node = np.array([where,self.y[n]] if c==0 else [self.z[m],where])
+        for k in range(len(points)):
+            a,b = points[k-1],points[k]
+            if (max(abs(a[1-c]-node[1-c]),abs(b[1-c]-node[1-c]))<1e-12 and
+                    min(a[c],b[c])+1e-13<where<max(a[c],b[c])-1e-13):
+                self.cut[cell] = np.insert(points,k,node,axis=0)
+                return
+
+    def metal_part(self,face,a,b):
+        """Whether the segment a-b lies on the metal part of a partly open grid edge."""
+        middle = (a[face[0]]+b[face[0]])/2
+        return any(lo<middle<hi for lo,hi in self.metal_faces.get(face,()))
 
     def grid_face(self,a,b,i,j):
         for f in (j,j+1):
