@@ -59,6 +59,8 @@ Identical problems were run with WarpX 26.12 (1D, 2D and RZ executables; the tra
 | single-particle pushers (Boris, Vay, Higuera–Cary) | trajectories in gyration, E×B, relativistic E×B (γ = 20) | 1e-8 … 1e-15 of the path |
 | planar smooth-bore magnetron gap (2D, B = 0.6 and 1.3 B_H) | potential across the gap, electrons in the gap | ≤ 1.2e-4 of V, ≤ 0.02 % |
 | cylindrical (coaxial) smooth-bore magnetron gap (RZ, B = 0.6 and 1.3 B*) | potential across the gap, electrons in the gap | ≤ 1e-6 of V, ≤ 0.01 % |
+| planar vane magnetron (2D EM, 170 kV, 0.16 T; `benchmarks/warpx_relativistic`) | frequency, gap charge, emitted current, anode current, cavity field | 0.0 %, 0.2 %, 1.6 %, 2.2 %, 3.8 % |
+| relativistic coaxial diode (RZ EM, 300 kV; 20 to 60 cells in the gap) | anode current, gap charge | 2.6 to 1.5 %, 4.4 to 2.3 % |
 
 In the crossed-field comparisons (benchmarks 30, 31) WarpX's RZ solver needs r_min = 0, so its inner cathode is an embedded boundary held at −V; VEXPACE uses an annular domain. Both codes inject the same electron flux, use linear shape functions, the Boris pusher, energy-conserving gather and the same time step.
 

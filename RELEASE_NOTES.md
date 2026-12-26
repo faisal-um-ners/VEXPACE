@@ -6,6 +6,7 @@
   magnetron changes (averages by less than 1 %); the A6 magnetron does not.
 - The relativistic diode example now uses *No voltage (PEC only)*. It held the cathode stalk at 0 V, which cancelled
   the 300 kV pulse from its TEM port. *Check model* warns when a TEM port is combined with held voltages.
+- New comparison with WarpX: the relativistic diode and the planar magnetron (`benchmarks/warpx_relativistic`).
 - The particle pushers, field gathering, charge and current deposition and the current filter are new code,
   written from the published equations (Boris 1970, Vay 2008, Higuera and Cary 2017, Esirkepov 2001, Birdsall and
   Langdon 1985; see docs/THEORY.md). They replace the routines that were adapted from WarpX. The numerical methods
