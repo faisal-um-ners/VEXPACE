@@ -1,0 +1,71 @@
+{
+  "name": "40_see_multipactor_edipic",
+  "title": "Two-surface multipactor: VEXPACE vs EDIPIC",
+  "rows": [
+    {
+      "case": "V0 = 120 V, true secondaries only, dt = 1 ps: growth factor per RF period",
+      "value": 1.4356998310924916,
+      "reference": 1.4244705862577451,
+      "unit": "",
+      "error": 0.007883100530876597,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 200 V, true secondaries only, dt = 1 ps: growth factor per RF period",
+      "value": 2.020764199768029,
+      "reference": 2.0600604698639513,
+      "unit": "",
+      "error": -0.019075299327750983,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 200 V, true secondaries only, dt = 0.25 ps: growth factor per RF period",
+      "value": 2.023310700502613,
+      "reference": 2.0347999131162195,
+      "unit": "",
+      "error": -0.0056463598900056144,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 200 V, all three emission types, dt = 1 ps: growth factor per RF period",
+      "value": 1.718205876839362,
+      "reference": 1.7462345310428933,
+      "unit": "",
+      "error": -0.01605091051932861,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 200 V, all three emission types, dt = 0.25 ps: growth factor per RF period",
+      "value": 1.714344232170228,
+      "reference": 1.724301711771804,
+      "unit": "",
+      "error": -0.005774789605320407,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 80 V, all three emission types, dt = 1 ps: dies out, N(end)/N(0) VEXPACE - EDIPIC",
+      "value": -0.004081906249999934,
+      "reference": 0.0,
+      "unit": "",
+      "error": -0.004081906249999934,
+      "tol": 0.02,
+      "passed": true
+    },
+    {
+      "case": "V0 = 300 V, all three emission types, dt = 1 ps: dies out, N(end)/N(0) VEXPACE - EDIPIC",
+      "value": 0.0,
+      "reference": 0.0,
+      "unit": "",
+      "error": 0.0,
+      "tol": 0.02,
+      "passed": true
+    }
+  ],
+  "notes": "The same two-plate multipactor in both codes: gap 1.5 mm, one plate driven with V0 sin wt at 1 GHz, Vaughan yield (delta_max = 2 at 300 eV), true secondaries with EDIPIC's emission law and a mean energy of 2 eV; 'all three emission types' adds elastic and inelastic backscattering. Space charge is negligible. Means of 4 independent runs in each code, 12800 initial electrons per run. EDIPIC's RF voltage is a small addition to its source (benchmarks/edipic_compare/README.md). The figure shows the 1 ps runs. With a four times smaller time step (and mesh in EDIPIC) the difference between the codes shrinks, mostly because EDIPIC's result changes.",
+  "passed": true
+}

@@ -106,8 +106,8 @@ further emission in the step they are born (they can on their next impact).
 
 ## Validation
 
-Five benchmarks (`python benchmarks/run_all.py see_yields see_ion see_multipactor see_sheath see_coax`,
-about 30 minutes on 4 cores; results in
+Six benchmarks (`python benchmarks/run_all.py see_yields see_ion see_multipactor see_sheath see_coax see_multipactor_edipic`,
+about 40 minutes on 4 cores, plus a few hours for the coaxial charts; results in
 [benchmarks/results/VALIDATION_REPORT.md](../benchmarks/results/VALIDATION_REPORT.md)). Each is also an
 example project (below).
 
@@ -115,20 +115,28 @@ example project (below).
 |---|---|---|---|
 | 35 | PIC beams of 10⁶ electrons at 10 energies (5 eV–2 keV) and 0°, 45°, 70° | EDIPIC's own yield functions (tabulated by EDIPIC 1D every 1 eV); exact moments of the emission laws | yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 % |
 | 36 | ion beam on a wall with γ = 0.35 above 100 eV | current balance I_wall = I_ion (1 + γ) | within 0.7 % |
-| 37 | two-surface multipactor, 1.5 mm gap at 1 GHz | Hatch–Williams / Vaughan resonance theory: growth δ(E_i)² per RF period | 0.00 % / +0.16 % at 120 / 200 V; no growth where theory has no stable resonance |
-| 38 | collisionless H plasma slab with a secondary-emitting wall, γ = 0, 0.5, 0.75, 0.9 | EDIPIC 1D on the same problem, 8 runs (random seeds) in each code; Hobbs–Wesson critical yield (virtual cathode above γ_c = 0.81) | potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75 |
+| 37 | two-surface multipactor, 1.5 mm gap at 1 GHz | Hatch–Williams / Vaughan resonance theory: growth δ(E_i)² per RF period | −0.09 % / +0.01 % at 120 / 200 V; no growth where theory has no stable resonance |
+| 38 | collisionless H plasma slab with a secondary-emitting wall, γ = 0, 0.5, 0.75, 0.9 | EDIPIC 1D on the same problem, 8 runs (random seeds) in each code, 20 at γ = 0.75; Hobbs–Wesson critical yield (virtual cathode above γ_c = 0.81) | potentials within 1.1 %, ion flux within 1.1 %, electron flux within 1.7 % |
 | 39 | coaxial multipactor, 2–3 mm vacuum annulus, PEC and with an ε_r = 4.6 dielectric annulus | Iqbal, Mashrafi & Zhang, Phys. Plasmas 33, 123508 (2026), Fig. 2(a,b); an independent implementation of their sheet model; the dielectric threshold factor 1 + 1/ε_r | lower threshold within 1.4 % of the paper's sheet model, dielectric factor 1 + 1/ε_r within 1.2 %, 39 of 40 chart columns on the paper's threshold within one grid step |
+| 40 | the plates of benchmark 37 with EDIPIC's emission law, 80–300 V, true secondaries only and all three emission types | EDIPIC 1D on the same problem, 4 runs in each code; electron number growth factor per RF period | within 2.0 % at a 1 ps step, 0.6 % at 0.25 ps; dies out in both codes at 80 and 300 V |
 
 **Why ensembles for the sheath.** The slab of benchmark 38 decays and carries ion-acoustic fluctuations:
 one run of either code scatters by 2–4 % in the sheath potential and 1–2 % in the wall fluxes from one
 random seed to the next. A single-run comparison therefore cannot be tighter than a few per cent; the
-benchmark compares the means of 8 runs per code. The potential near the wall, which itself goes to zero
-(and below zero above γ_c), is compared as a fraction of the plasma-to-wall potential drop. Open point:
-at γ = 0.5 and 0.75 VEXPACE's incident electron flux is 2.2 % and 2.4 % below EDIPIC's (about three
-standard errors of the 8-run means), while the potentials, the ion flux and the emission ratio agree within
-1.5 %. Both codes use the same emission algorithm and spectrum; they differ in where a secondary's charge
-goes in its first step (EDIPIC puts the electron on the wall node, VEXPACE flies it for a random fraction of
-the step into the first cell).
+benchmark compares the means of 8 runs per code, and of 20 at γ = 0.75. The potential near the wall, which itself goes to zero
+(and below zero above γ_c), is compared as a fraction of the plasma-to-wall potential drop.
+
+The electron flux needs the most runs. At a steady floating wall it is Γ_i / (1 − γ), so at γ = 0.75 a small
+change of the emission ratio changes it four times as much. With 20 runs per code it is 1.6 % ± 0.6 % below
+EDIPIC's. Part of that is EDIPIC's time step: against 7 EDIPIC runs with a three times smaller step the
+difference is 0.5 % ± 0.6 %. The codes differ in where a secondary's charge goes in its first step (EDIPIC
+puts the electron on the wall node, VEXPACE flies it for a random fraction of the step into the first cell).
+
+**Two-plate multipactor against EDIPIC (40).** The growth factor per RF period is compared, not the electron
+number, because a small difference per period adds up over the periods. At 200 V EDIPIC's growth factor drops
+by about 1 % when its step goes from 1 to 0.25 ps, while VEXPACE's changes by 0.2 %; the two codes approach
+each other as the step gets smaller. EDIPIC has no RF voltage as an input; the small change that adds it is
+described with the reference data.
 
 **Coaxial multipactor (39).** The paper computes susceptibility charts with a multi-sheet Monte Carlo
 model: electron sheets in the quasi-static coaxial field V0 sin(ωt) / (r (D_v + D_d/ε_r)), with the revised
@@ -159,3 +167,4 @@ Made by `examples/make_see_examples.py`, one for each benchmark:
 | `see_sheath_virtual_cathode_1d.pic.json` | plasma sheath with γ = 0.9 emission and a virtual cathode, the EDIPIC problem (38) |
 | `see_coax_multipactor_pec_rz.pic.json` | coaxial multipactor, PEC line, f·d = 3 GHz mm (39, Iqbal et al. Fig. 2a) |
 | `see_coax_multipactor_dielectric_rz.pic.json` | the same with the ε_r = 4.6 dielectric annulus (39, Fig. 2b) |
+| `see_multipactor_edipic_1d.pic.json` | two-surface multipactor at 200 V with all three emission types, the EDIPIC problem (40) |

@@ -1,5 +1,8 @@
 # Unreleased
 
+- New benchmark 40: the two-plate multipactor against EDIPIC (growth factor per RF period within 2 %), also as
+  the example `see_multipactor_edipic_1d.pic.json`. The sheath benchmark 38 averages 20 runs per code at a yield
+  of 0.75 instead of 8, and its electron flux is now within 1.7 % of EDIPIC for every yield.
 - 1D-Z: thermal emission (beam with a temperature, thermionic, space-charge-limited, photo) now gives electrons
   their thermal velocity along y too. It was zero, which matters when an applied B along x turns y into z.
 - Secondary electrons now start with the velocity half a step behind the position, like all other particles, and

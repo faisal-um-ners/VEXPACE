@@ -3,7 +3,7 @@
     python examples/make_see_examples.py
 
 Each project is the model that the benchmark runs (benchmarks/bench_see.py and
-benchmarks/bench_see_coax.py, numbers 35-39), with ordinary diagnostics so that it can be opened,
+benchmarks/bench_see_coax.py, numbers 35-40), with ordinary diagnostics so that it can be opened,
 run and inspected in the GUI.  See docs/SEE.md.
 """
 import copy
@@ -91,6 +91,14 @@ def main():
             "during the first period. Benchmark 39 sweeps f d and V to reproduce the paper's Fig. 2"
             + ("." if eps is None else "; the dielectric raises the voltage threshold by 1 + 1/eps_r."),
             every=dict(history_every=10, field_every=400, particle_every=400, live_every=100))
+    # 40: the plates of benchmark 37 with all three emission types, compared with EDIPIC
+    m, n = B.mp_edipic_model(200.0, True, 5, ppc=32)
+    out(m, "see_multipactor_edipic_1d.pic.json", "SEE: two-surface multipactor at 200 V, compared with EDIPIC",
+        "Parallel plates 1.5 mm apart, one driven at 1 GHz with V0 = 200 V. Both have the full EDIPIC-type "
+        "yield (true secondaries with delta_max = 2 at 300 eV, elastic and inelastic backscattering) and "
+        "emit true secondaries with EDIPIC's Maxwellian law at a mean energy of 2 eV. After the first period "
+        "the electron number grows about 1.7 times per RF period. Benchmark 40 compares it with EDIPIC.",
+        every=dict(history_every=10, field_every=500, particle_every=500, live_every=100))
 
 
 if __name__ == "__main__":
