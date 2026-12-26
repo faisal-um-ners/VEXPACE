@@ -57,6 +57,7 @@ SUITE = {
     "see_multipactor": bench_see.multipactor,
     "see_sheath": bench_see.sheath,
     "see_coax": bench_see_coax.coax_iqbal,
+    "see_multipactor_edipic": bench_see.multipactor_edipic,
 }
 # not in the default run (long): WarpX code-to-code runs (warpx_compare/compare_warpx.py and
 # warpx_compare/compare_crossed_field.py, need WarpX),

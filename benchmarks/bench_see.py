@@ -9,8 +9,9 @@
     the Hatch-Williams / Vaughan single-particle resonance theory with the Vaughan yield.
 38  Plasma sheath with secondary emission: VEXPACE against EDIPIC on the same collisionless slab
     (wall potential, wall fluxes, emitted fraction) and the Hobbs-Wesson sheath theory.
+40  Two-surface multipactor: electron number per RF period, VEXPACE against EDIPIC.
 
-    python benchmarks/run_all.py see_yields see_ion see_multipactor see_sheath
+    python benchmarks/run_all.py see_yields see_ion see_multipactor see_sheath see_multipactor_edipic
 """
 from __future__ import annotations
 
@@ -449,6 +450,9 @@ def sheath_run(gamma, ref, dt_factor=1, seed=7):
 
 
 SHEATH_SEEDS = (7, 11, 23, 31, 43, 59, 71, 97)
+# At gamma = 0.75 the electron flux Gamma_i / (1 - yield) amplifies the sampling noise of the yield four times,
+# so both codes average 12 more runs there.
+SHEATH_EXTRA_SEEDS = {0.75: tuple(range(1017, 1205, 17))}
 
 
 def _edipic_ensemble(c, t0):
@@ -475,7 +479,8 @@ def sheath(seeds=SHEATH_SEEDS, workers=None):
     ref = json.load(open(os.path.join(REF, "edipic_see_sheath.json")))
     s = ref["params"]
     workers = workers or min(4, os.cpu_count() or 1)
-    jobs = [(g, sd) for g in s["gammas"] for sd in seeds]
+    seeds_of = {g: tuple(seeds) + SHEATH_EXTRA_SEEDS.get(g, ()) for g in s["gammas"]}
+    jobs = [(g, sd) for g in s["gammas"] for sd in seeds_of[g]]
     if workers > 1:
         # spawn: the parent may already run Numba's OpenMP threads, which must not be forked
         with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:
@@ -490,13 +495,13 @@ def sheath(seeds=SHEATH_SEEDS, workers=None):
     for j, g in enumerate(s["gammas"]):
         c = ref["cases"][f"{g:.2f}"]
         Fe_s, Ge_s = _edipic_ensemble(c, t0)
-        runs = [allruns[(g, sd)] for sd in seeds]
+        runs = [allruns[(g, sd)] for sd in seeds_of[g]]
         o = runs[0]
         sv = o["t_ns"] > t0
         Fv_s = np.array([r["phi"][sv].mean(0) for r in runs])
         Gv_s = np.array([[r[k][sv].mean() for k in ("rate_e", "rate_i", "rate_emit")] for r in runs])
         Fe, Fv, Ge, Gv = Fe_s.mean(0), Fv_s.mean(0), Ge_s.mean(0), Gv_s.mean(0)
-        nv, ne = len(seeds), len(Fe_s)
+        ne = len(Fe_s)
         tag = f"gamma = {g:.2f}"
         rows.append(row(f"{tag}: midplane potential (V)", Fv[i_mid], Fe[i_mid], 0.02))
         # near the wall the potential itself goes to zero (and to a minimum below zero above gamma_c), so its
@@ -561,7 +566,8 @@ def sheath(seeds=SHEATH_SEEDS, workers=None):
              "per cell) between a symmetry plane (zero field, specular reflection) and a grounded absorbing wall "
              "that emits true secondaries with a constant yield gamma (T = 1 eV, EDIPIC emission law). The slab "
              "decays as ions reach the wall; values are averaged over 200-300 ns (EDIPIC: its 1.8 ns diagnostic "
-             f"windows) and then over {len(seeds)} independent runs (random seeds) in each code, because a single "
+             f"windows) and then over {len(seeds)} independent runs (random seeds) in each code, "
+             f"{len(seeds_of[0.75])} at gamma = 0.75, because a single "
              "run scatters by 2-4 % in the sheath potential and 1-2 % in the wall fluxes. Curves show the "
              "ensemble means. Above the critical yield of Hobbs & Wesson (Plasma Phys. 9, 85, 1967), gamma_c = "
              "1 - 8.3 sqrt(me/mi) = 0.81 for hydrogen, emission becomes space-charge limited and a potential minimum "
@@ -571,3 +577,84 @@ def sheath(seeds=SHEATH_SEEDS, workers=None):
              "the effective emission ratio.")
     return record("38_see_sheath_edipic", "Plasma sheath with secondary emission: VEXPACE vs EDIPIC (+ Hobbs-Wesson)",
                   rows, fig, notes)
+
+
+# ---------------------------------------------------------------------------------------------
+# 40. two-surface multipactor: VEXPACE vs EDIPIC
+# ---------------------------------------------------------------------------------------------
+def mp_edipic_model(V0, all_types, periods, refine=1, ref=None, ppc=None, seed=3):
+    """The plates of benchmark 37 with EDIPIC's emission law, as in the EDIPIC reference runs."""
+    p = (ref or json.load(open(os.path.join(REF, "edipic_see_multipactor.json"))))["params"]
+    m, n = mp_model(V0, periods=periods, n0=p["cells"] * (ppc or p["ppc"]), seed=seed)
+    m["loaders"][0].update(z0="0", z1=str(p["d"]), density=repr(p["n"]), temperature=repr(p["T0"]))
+    m["simulation"].update(dt=repr(p["dt_ps"] * 1e-12 / refine), n_steps=str(n * refine))
+    for side in ("z_min", "z_max"):
+        m["boundaries"][side].update(see_emission_law="edipic", see_true_T=repr(p["T_see"]))
+        if all_types:
+            m["boundaries"][side].update(see_elastic_peak="0.55", see_elastic_fraction="0.03",
+                                         see_inelastic_fraction="0.07")
+    return m, n * refine
+
+
+def _mp_edipic_job(args):
+    V0, all_types, periods, refine, seed = args
+    m, n = mp_edipic_model(V0, all_types, periods, refine, seed=seed)
+    sim = _sim(m)
+    N = [sim.species[0].w.sum()]
+    for k in range(n):
+        sim.step()
+        if (k + 1) % (20 * refine) == 0:
+            N.append(sim.species[0].w.sum())
+    return np.array(N) / N[0]
+
+
+def multipactor_edipic(seeds=(21, 22, 23, 24), workers=None):
+    from concurrent.futures import ProcessPoolExecutor
+    ref = json.load(open(os.path.join(REF, "edipic_see_multipactor.json")))
+    cases = ref["cases"]
+    jobs = [(c["V0"], c["all_types"], c["periods"], c["refine"], sd) for c in cases for sd in seeds]
+    # spawn: the parent may already run Numba's OpenMP threads, which must not be forked
+    with ProcessPoolExecutor(workers or min(4, os.cpu_count() or 1),
+                             mp_context=multiprocessing.get_context("spawn")) as ex:
+        res = list(ex.map(_mp_edipic_job, jobs))
+    rows = []
+    fig, axs = plt.subplots(1, 3, figsize=(15, 4.4))
+    panel = {(200.0, False): 0, (200.0, True): 1}
+    for i, c in enumerate(cases):
+        Nv = np.array(res[i * len(seeds):(i + 1) * len(seeds)])
+        Ne = np.array(c["N"])
+        per, types = c["periods"], "all three emission types" if c["all_types"] else "true secondaries only"
+        tag = f"V0 = {c['V0']:.0f} V, {types}, dt = {ref['params']['dt_ps'] / c['refine']:g} ps"
+        end = [N[:, -1].mean() for N in (Nv, Ne)]
+        if min(end) > 1:
+            # mean growth factor per RF period after the first period, in which the initial electrons are lost
+            g = [np.exp(np.mean(np.log(N[:, -1] / N[:, 50])) / (per - 1)) for N in (Nv, Ne)]
+            rows.append(row(f"{tag}: growth factor per RF period", *g, 0.02))
+        else:
+            rows.append(row(f"{tag}: dies out, N(end)/N(0) VEXPACE - EDIPIC", end[0] - end[1], 0.0, 0.02,
+                            absolute=True))
+        if c["refine"] == 1:
+            ax = axs[panel.get((c["V0"], c["all_types"]), 2)]
+            t = np.arange(Ne.shape[1]) / 50.0
+            k = len(ax.lines)
+            label = f"{c['V0']:.0f} V " if ax is axs[2] else ""
+            ax.semilogy(t, np.maximum(Ne.mean(0), 1e-4), color=f"C{k // 2}", lw=3.5, alpha=0.4,
+                        label=label + "EDIPIC")
+            ax.semilogy(t, np.maximum(Nv.mean(0), 1e-4), color=f"C{k // 2}", lw=1.2, label=label + "VEXPACE")
+    for ax, title in zip(axs, ("200 V, true secondaries only", "200 V, all three emission types",
+                               "120 V (true only), 80 V and 300 V (all types)")):
+        ax.set_title(title)
+        ax.set_xlabel("time (RF periods)")
+        ax.set_ylabel("N / N(0)")
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8, loc="lower right")
+    axs[2].set_ylim(1e-2, None)
+    fig.tight_layout()
+    notes = ("The same two-plate multipactor in both codes: gap 1.5 mm, one plate driven with V0 sin wt at 1 GHz, "
+             "Vaughan yield (delta_max = 2 at 300 eV), true secondaries with EDIPIC's emission law and a mean "
+             "energy of 2 eV; 'all three emission types' adds elastic and inelastic backscattering. Space charge "
+             f"is negligible. Means of {len(seeds)} independent runs in each code, 12800 initial electrons per "
+             "run. EDIPIC's RF voltage is a small addition to its source (benchmarks/edipic_compare/README.md). "
+             "The figure shows the 1 ps runs. With a four times smaller time step (and mesh in EDIPIC) the "
+             "difference between the codes shrinks, mostly because EDIPIC's result changes.")
+    return record("40_see_multipactor_edipic", "Two-surface multipactor: VEXPACE vs EDIPIC", rows, fig, notes)

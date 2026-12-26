@@ -13,19 +13,19 @@
     },
     {
       "case": "V0 = 120 V: growth per period ln(N) (theory 2 ln delta(E_i), E_i = 80 eV)",
-      "value": 0.5410283187012854,
+      "value": 0.5405563150741328,
       "reference": 0.5410516658217329,
       "unit": "",
-      "error": -4.315136967936173e-05,
+      "error": -0.000915533171583105,
       "tol": 0.02,
       "passed": true
     },
     {
       "case": "V0 = 200 V: growth per period ln(N) (theory 2 ln delta(E_i), E_i = 156 eV)",
-      "value": 1.1484492043718293,
+      "value": 1.1467166615116462,
       "reference": 1.1465860800354744,
       "unit": "",
-      "error": 0.0016249319338477175,
+      "error": 0.00011388719821869842,
       "tol": 0.02,
       "passed": true
     },

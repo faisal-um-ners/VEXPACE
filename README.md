@@ -8,7 +8,7 @@ A Particle-in-Cell Simulation Framework for Plasma and Vacuum Electronics</p>
 <p align="center">
 <a href="LICENSE"><img alt="License: Personal and Internal Use" src="https://img.shields.io/badge/license-Personal%20%26%20Internal%20Use-blue.svg"></a>
 <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue.svg">
-<img alt="Validation: 170/172" src="https://img.shields.io/badge/validation-170%2F172%20passed-yellowgreen.svg">
+<img alt="Validation: 179/179" src="https://img.shields.io/badge/validation-179%2F179%20passed-brightgreen.svg">
 </p>
 
 VEXPACE is a particle-in-cell (PIC) code for space-charge-limited flow, electron beams, plasmas and vacuum
@@ -44,7 +44,7 @@ graphical interface, a command-line runner and a Python API.
   line), Poynting power, frequency-resolved boundary power (2D-ZY EM), field and phase-space
   snapshots, spectra, beam envelope and emittance, animations.
 - **Performance.** Numba-threaded kernels, MPI particle decomposition and parallel parametric sweeps.
-- **Validation.** 172 checks (170 passing) against analytic theory, published results and the WarpX and EDIPIC codes
+- **Validation.** 179 checks (all passing) against analytic theory, published results and the WarpX and EDIPIC codes
   ([validation report](benchmarks/results/VALIDATION_REPORT.md)).
 
 ## PIC-MCC: electrostatic PIC with Monte Carlo collisions (1D-Z, 2D-ZY, 2D-RZ)
@@ -209,11 +209,12 @@ its settings. The model is the one of the bounded-plasma code EDIPIC:
 
 It works in all geometries and meshes with the electrostatic, PIC-MCC and electromagnetic solvers. Wall and
 object currents are net of the emitted electrons, `Isee_<surface>` records the emitted current, and charged
-dielectrics keep only the net charge. Five benchmarks (35–39), each also an example project: the yield
+dielectrics keep only the net charge. Six benchmarks (35–40), each also an example project: the yield
 channels in PIC against EDIPIC's own yield functions (yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 %), ion-induced current balance (within 0.7 %),
-two-surface multipactor growth against the Hatch–Williams / Vaughan resonance theory (0.00 % / +0.16 % at 120 / 200 V), a
-secondary-emitting plasma sheath against EDIPIC on the same problem, averaged over 8 runs in each code
-(potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75, virtual cathode above the Hobbs–Wesson critical yield), and coaxial multipactor against
+two-surface multipactor growth against the Hatch–Williams / Vaughan resonance theory (−0.09 % / +0.01 % at 120 / 200 V), a
+secondary-emitting plasma sheath against EDIPIC on the same problem, averaged over 8 to 20 runs in each code
+(potentials within 1.1 %, ion flux within 1.1 %, electron flux within 1.7 %, virtual cathode above the Hobbs–Wesson critical yield), the two-plate multipactor against EDIPIC
+(growth factor per RF period within 2.0 % at a 1 ps step, 0.6 % at 0.25 ps), and coaxial multipactor against
 Iqbal, Mashrafi & Zhang, Phys. Plasmas 33, 123508 (2026) (lower threshold within 1.4 % of the paper's sheet model, dielectric factor 1 + 1/ε_r within 1.2 %, 39 of 40 chart columns on the paper's threshold within one grid step). Details: [docs/SEE.md](docs/SEE.md).
 Examples: `examples/see_*.pic.json` and `examples/multipactor_parallel_plates_1d.pic.json`.
 
@@ -571,8 +572,9 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | Crossed-field gaps vs WarpX, planar / coaxial | potential ≤ 1.2·10⁻⁴ V₀ / 10⁻⁶ V₀ |
 | A6 magnetron at 360 kV, 0.8 T (measured ≈ 2.3 GHz [[13, 14]](#references)) | π mode at 2.10 GHz, −8.7 % |
 | Secondary emission yields (3 channels, 0°–70°) vs EDIPIC | yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 % |
-| Two-surface multipactor growth vs Hatch–Williams / Vaughan theory | 0.00 % / +0.16 % at 120 / 200 V |
-| Secondary-emitting plasma sheath vs EDIPIC, γ = 0 … 0.9 (8 runs each) | potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75 |
+| Two-surface multipactor growth vs Hatch–Williams / Vaughan theory | −0.09 % / +0.01 % at 120 / 200 V |
+| Secondary-emitting plasma sheath vs EDIPIC, γ = 0 … 0.9 (8 to 20 runs each) | potentials within 1.1 %, ion flux within 1.1 %, electron flux within 1.7 % |
+| Two-plate multipactor growth vs EDIPIC, 80–300 V | growth factor per RF period within 2.0 % (0.6 % at a 0.25 ps step) |
 | Coaxial multipactor vs Iqbal et al. 2026 Fig. 2 (PEC and ε_r = 4.6) | lower threshold within 1.4 % of the paper's sheet model, dielectric factor 1 + 1/ε_r within 1.2 %, 39 of 40 chart columns on the paper's threshold within one grid step |
 
 ## References
