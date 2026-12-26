@@ -83,9 +83,10 @@ Diffuse elastic and inelastic electrons use the same angular law.
 The secondary starts at the impact point on the surface. For the domain sides this is where the
 particle's last step crossed the wall; for objects it is found by bisection along the step against the
 same cells (or triangles of a local mesh) that absorb particles, and the outward normal is that of the
-crossed cell face (local mesh: from the shape around the impact point). Each secondary then flies freely
-for a random fraction of the time step, so births spread over the step instead of all starting on the wall
-at the same instant. In electromagnetic runs its current is deposited from the wall point, so charge
+crossed cell face (local mesh: from the shape around the impact point). Each secondary then flies in the
+local field for a random fraction of the time step, so births spread over the step instead of all starting on
+the wall at the same instant. Its velocity is stored half a step behind its position, as for every other
+particle of the leapfrog scheme. In electromagnetic runs its current is deposited from the wall point, so charge
 conservation (Gauss's law) holds exactly.
 
 Secondaries go to the electron species named in *Secondary species* (default: the first electron species).

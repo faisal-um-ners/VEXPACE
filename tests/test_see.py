@@ -219,3 +219,41 @@ def test_vaughan_1993_weighted_and_planar_cosine():
     assert abs(E.mean() / 6.0 - 1) < 0.02
     # split sampling is untouched by the new option: default stays "split"
     assert SurfaceSEE({}, Evaluator(), "w").sampling == "split"
+
+
+@pytest.mark.parametrize("geometry", ["1D-Z", "2D-ZY"])
+@pytest.mark.parametrize("solver", ["electrostatic", "electromagnetic"])
+@pytest.mark.parametrize("side", ["z_min", "z_max"])
+def test_secondaries_start_with_leapfrog_velocity(geometry, solver, side):
+    """Energy and canonical momentum of a secondary, half a step after its birth step, are those of its birth."""
+    m = _beam(geometry, see=dict(see_electron="constant", see_const_true="1", see_true_T="2",
+                                 see_emission_law="normal"), side=side, solver=solver)
+    m["loaders"] = []
+    m["boundaries"]["z_max"].update(voltage="1000")                 # 1e5 V/m
+    B = 0.04
+    m["external_fields"] = [{"name": "B", "type": "uniform", "B": ["0", "0", str(B)]}]
+    m["simulation"].update(dt="2e-12", em_conductors="held at their potentials")
+    if solver == "electromagnetic":
+        m["simulation"]["initial_field"] = "poisson"
+        m["simulation"]["em_conductors"] = "rf-compatible dc bias"
+    sim = _sim(m)
+    sp, n, dt = sim.sp_by_name["e"], 4000, sim.dt
+    wall, sign = (0.0, -1.0) if side == "z_min" else (1e-2, 1.0)
+    z = np.full(n, wall - sign * 1e-9)
+    y = np.full(n, 5e-3)
+    sp.add(z, y, np.full(n, sign * 6e6), 0 * z, 0 * z, np.ones(n))
+    old = sp.z.copy(), sp.y.copy()
+    sp._z[:n] += sp.u0 * dt
+    out = sim.see.process(sp, sim._boundaries(sp), *old)[0][1]
+    # full-step velocity of the leapfrog orbit at the end of the birth step
+    a = -C.e / C.me
+    E = -1e5
+    w = sim.hand * a * B
+    u0, u1 = out["u0"], out["u1"]
+    v0 = u0 + 0.5 * dt * (a * E + w * u1)
+    v1 = u1 - 0.5 * dt * w * u0
+    energy = 0.5 * C.me * (v0 ** 2 + v1 ** 2) / C.e + E * (out["z"] - wall)
+    assert np.abs(energy - 2.0).max() < 0.004                       # was 0.08 eV without the half-step lag
+    # drift momentum: only second-order terms in dt remain (165 m/s here; first order would be 5900 m/s)
+    second_order = 0.25 * dt ** 2 * (abs(a * E * w) + w ** 2 * 8.4e5)
+    assert np.abs(v1 + w * (out["z"] - wall)).max() < second_order

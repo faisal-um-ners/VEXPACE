@@ -130,7 +130,8 @@ def test_beam_custom_distribution_keeps_charge_and_default_results():
         custom["emitters"][0].update(velocity_distribution=kind, **extra)
         sim, b = emitted(custom)
         assert b["w"].sum() == pytest.approx(a["w"].sum(), rel=1e-12)   # same charge
-        assert np.all(b["u1"] == 0)  # Existing 1D emitter constraint.
+        for u in (b["u1"], b["u2"]):  # 1D3V: both transverse components are thermal
+            assert u.std() == pytest.approx(s, rel=0.05)
         assert np.all(b["u0"] >= 0)  # normal speeds point out of the wall
         u = b["u0"]
         v = u/np.sqrt(1+(u/C.c)**2)
