@@ -538,8 +538,6 @@ class Emitter:
             st = np.sqrt(1 - ct ** 2)
             ph = 2 * np.pi * rng.random(N)
             un, ut, uo = v * ct, v * st * np.cos(ph), v * st * np.sin(ph)
-        if g.dim == 1:
-            ut[:] = 0.0
         tau = rng.random(N) * dt
         if work_centered:
             # Same charge law, temperature/energy distribution and random birth
@@ -569,7 +567,8 @@ class Emitter:
         h = 0.5 * a * dt
         u_half = -h + np.where(v_now < 0.0, -1.0, 1.0) * np.sqrt(v_now ** 2 + h ** 2)
         u0 = u_half * nv[:, 0] + ut * tv[:, 0]
-        u1 = u_half * nv[:, 1] + ut * tv[:, 1]
+        # 1D has no in-plane tangent vector: the tangential velocity is the y component itself
+        u1 = ut.copy() if g.dim == 1 else u_half * nv[:, 1] + ut * tv[:, 1]
         if g.rz:
             pos[:, 1] = np.abs(pos[:, 1])
             birth[:, 1] = np.abs(birth[:, 1])

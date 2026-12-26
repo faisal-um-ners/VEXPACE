@@ -95,6 +95,22 @@ def test_child_langmuir_1d_short():
     assert abs(J / JCL - 1) < 0.05
 
 
+@pytest.mark.parametrize("model", ["beam", "thermionic", "scl"])
+def test_1d_emission_keeps_both_transverse_velocities(model):
+    """1D3V: thermal emission has kT/2 in y as well as in x (crossed fields with B along x turn y into z)."""
+    m = M.new_model("1D-Z", "electrostatic")
+    m["domain"].update(z_min="0", z_max="1e-3", nz="20")
+    m["boundaries"]["z_max"].update(voltage="100")
+    m["species"] = [{"name": "e", "preset": "electron"}]
+    m["emitters"] = [{"name": "c", "species": "e", "model": model, "z0": "0", "current_density": "1",
+                      "velocity_distribution": "maxwellian", "velocity_version": "2", "energy": "0",
+                      "temperature": "0.1", "cathode_temperature": "0.1*e/kB", "work_function": "2",
+                      "particles_per_cell": "40000"}]
+    sp = _run(m, 1).sp_by_name["e"]
+    for u in (sp.u1, sp.u2):
+        assert abs(C.me * np.mean(u ** 2) / C.e / 0.1 - 1) < 0.03
+
+
 def test_em_charge_conservation_rz():
     from picstudio.core.simulation import Simulation
     m = M.new_model("2D-RZ", "electromagnetic")

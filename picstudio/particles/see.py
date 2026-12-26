@@ -63,6 +63,7 @@ import math
 import numpy as np
 
 from .. import constants as C
+from .species import Species
 
 EV = C.e
 
@@ -542,16 +543,38 @@ class SecondaryEmission:
         elif tgt.y_only:
             u0n[:] = 0.0
             u2n[:] = 0.0
-        # random fraction of a step of free flight (spreads the births over the step)
-        gam = np.sqrt(1.0 + (u0n ** 2 + u1n ** 2 + u2n ** 2) / C.c ** 2) if s.rel else 1.0
+        # Random birth time: each secondary flies for a time tau = frac inside the step in the local field.
+        # Its position is then at the end of the step and, as for every leapfrog particle, its velocity
+        # half a step earlier: u = u_birth + a (tau - dt/2).
         frac = rng.random(len(wn)) * s.dt
-        zz = zb + u0n / gam * frac
-        yy = yb + u1n / gam * frac if g.dim == 2 else yb
-        if g.dim == 2 and g.rz:
-            pass        # (z, r) drift in the meridional plane is adequate for the sub-step
+        a0, a1, a2 = self._acceleration(tgt, zb, yb, u0n, u1n, u2n, wn)
+        m0, m1, m2 = u0n + 0.5 * a0 * frac, u1n + 0.5 * a1 * frac, u2n + 0.5 * a2 * frac
+        gam = np.sqrt(1.0 + (m0 ** 2 + m1 ** 2 + m2 ** 2) / C.c ** 2) if s.rel else 1.0
+        # in RZ the drift in the meridional (z, r) plane is adequate for the sub-step
+        zz = zb + m0 / gam * frac
+        yy = yb + m1 / gam * frac if g.dim == 2 else yb
+        lag = frac - 0.5 * s.dt
+        u0n, u1n, u2n = u0n + a0 * lag, u1n + a1 * lag, u2n + a2 * lag
         self.emitted[slot] += tgt.q * wn.sum()
         return {"z": zz, "y": yy, "z_birth": zw, "y_birth": yw, "z_start": zb, "y_start": yb,
                 "u0": u0n, "u1": u1n, "u2": u2n, "w": wn}
+
+    def _acceleration(self, tgt, z, y, u0, u1, u2, w):
+        """du/dt of the new electrons at their birth points, with the fields the pusher gathers there."""
+        s = self.s
+        born = Species(tgt.spec, s.ev, tgt.index, capacity=len(z))
+        born.add(z, y, u0, u1, u2, w)
+        E0, E1, E2, B0, B1, B2 = s._gather(born)
+        gam = np.sqrt(1.0 + (u0 ** 2 + u1 ** 2 + u2 ** 2) / C.c ** 2) if s.rel else 1.0
+        v0, v1, v2 = (s.hand * u / gam for u in (u0, u1, u2))
+        a0 = tgt.qm * (E0 + v1 * B2 - v2 * B1)
+        a1 = tgt.qm * (E1 + v2 * B0 - v0 * B2)
+        a2 = tgt.qm * (E2 + v0 * B1 - v1 * B0)
+        if tgt.z_only:
+            a1, a2 = 0.0 * a1, 0.0 * a2
+        elif tgt.y_only:
+            a0, a2 = 0.0 * a0, 0.0 * a2
+        return a0, a1, a2
 
     def history_columns(self):
         return [f"Isee_{n}".replace(" ", "_") for n in self.names]

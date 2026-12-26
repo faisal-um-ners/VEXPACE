@@ -1,5 +1,10 @@
 # Unreleased
 
+- 1D-Z: thermal emission (beam with a temperature, thermionic, space-charge-limited, photo) now gives electrons
+  their thermal velocity along y too. It was zero, which matters when an applied B along x turns y into z.
+- Secondary electrons now start with the velocity half a step behind the position, like all other particles, and
+  are accelerated by the local field during their birth step. The energy error of each secondary was up to
+  +-0.08 eV (2 eV secondaries, 100 V/mm, 2 ps); its average was zero. Runs with secondary emission change slightly.
 - The benchmarks and WarpX comparisons were rerun with the current code. The A6 magnetron benchmark now also
   records the anode current. Figures show full axis labels and typeset symbols.
 - The help text of *Field gathering* says which option to choose for electrodes drawn as objects.
