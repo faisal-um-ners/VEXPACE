@@ -195,3 +195,42 @@ def gradient_field(phi, grid, periodic_z=False, periodic_y=False):
     if g.rz and g.on_axis:
         Ey[:, 0] = 0.0
     return [Ez, Ey]
+
+
+def electrode_field(phi, grid, metal, periodic_z=False, periodic_y=False):
+    """``gradient_field`` of the electrode voltages, with the vacuum-side value on electrode surfaces.
+
+    The central difference at a surface node averages the field in front of the electrode with the
+    zero field inside it.  At nodes with metal on one side of an axis only, the difference is taken
+    from the other side, as on the box sides.  ``metal``: conductor nodes.  A plate without
+    thickness has vacuum on both sides and keeps the central difference.  Uniform grids only."""
+    E = gradient_field(phi, grid, periodic_z, periodic_y)
+    steps = (grid.dz,) if grid.dim == 1 else (grid.dz, grid.dy)
+    for axis, (field, h, periodic) in enumerate(zip(E, steps, (periodic_z, periodic_y))):
+        p, m, f = (np.moveaxis(a, axis, 0) for a in (phi, metal, field))
+        inside = m[1:] & m[:-1] & (p[1:] == p[:-1])         # edges that run in or along the metal
+        if periodic:
+            below, above = np.concatenate((inside[-1:], inside)), np.concatenate((inside, inside[:1]))
+        else:                                               # box sides are one-sided already
+            off = np.zeros_like(inside[:1])
+            below, above = np.concatenate((off, inside)), np.concatenate((inside, off))
+            below[-1] = above[0] = False
+            below[0] = above[-1] = False
+        n = len(p) - 1
+        for side, wall in ((1, m & below & ~above), (-1, m & above & ~below)):
+            at = np.nonzero(wall)
+            if not len(at[0]):
+                continue
+            node = [at[0] + side * k for k in (0, 1, 2)]
+            if periodic:
+                node = [k % n for k in node]
+                far = np.ones(len(at[0]), dtype=bool)
+            else:
+                far = (node[2] >= 0) & (node[2] <= n)
+                node = [np.clip(k, 0, n) for k in node]
+            far &= ~m[(node[1],) + at[1:]]                  # a one-cell gap has no second vacuum node
+            a, b, c = (p[(k,) + at[1:]] for k in node)
+            f[at] = -side * np.where(far, -1.5 * a + 2 * b - 0.5 * c, b - a) / h
+    if grid.rz and grid.dim == 2 and grid.on_axis:
+        E[1][:, 0] = 0.0
+    return E

@@ -21,7 +21,7 @@ from .. import constants as C
 from ..diagnostics.output import Output
 from ..fields.external import ExternalFields
 from ..fields.fdtd import Yee1D, Yee2D, binomial_filter
-from ..fields.poisson import PoissonFEM, gradient_field
+from ..fields.poisson import PoissonFEM, electrode_field, gradient_field
 from ..mesh.grid import CONDUCTOR, DIELECTRIC, Grid, Materials, grid_from_model
 from ..model.model import complete, evaluator
 from ..particles import kernels as K
@@ -623,7 +623,7 @@ class Simulation:
                     phiL = self.poisson.laplace_field(V)
                     self.phi = phiL
                     self.bias_phi = phiL.copy()
-                    self.static_E = gradient_field(phiL, g, self.pz, self.py)
+                    self.static_E = electrode_field(phiL, g, self.mats.node_cond >= 0, self.pz, self.py)
                 for c_, Ec in enumerate(self.static_E):
                     self.F[c_] += Ec
         ext = self.ext.nodal(t)

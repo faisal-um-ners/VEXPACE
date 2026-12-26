@@ -1,5 +1,9 @@
 # Unreleased
 
+- Electromagnetic stair-step runs with voltages on electrodes drawn as objects now use the full applied field at
+  the electrode surface. It was halved there, because the field was averaged with the zero field inside the
+  metal, so space-charge-limited currents were 30 to 50 % too low. Electrodes on the domain sides, "No voltage" runs,
+  conformal walls and electrostatic runs do not change. Magnetrons with an electrode drawn as an object can change.
 - Conformal walls now work for general problems, not only for copper polygons (stair-step results are unchanged):
   - every shape (circles, ellipses, annuli and expressions too) and every object material: conductor, surface
     impedance with its own conductivity per object, dielectric, absorber, lossy, macroscopic and vacuum;
