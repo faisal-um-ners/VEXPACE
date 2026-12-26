@@ -114,7 +114,10 @@ class PoissonFEM:
         self.dir = np.where(dmask)[0]
         Kff = Kr[self.free][:, self.free].tocsc()
         self.Kfd = Kr[self.free][:, self.dir].tocsr()
-        self.lu = spla.splu(Kff)
+        # Kff is symmetric positive definite: a symmetric minimum-degree ordering without pivoting keeps
+        # the factors, and with them every solve, much smaller
+        self.lu = spla.splu(Kff, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0,
+                            options={"SymmetricMode": True})
         # lumped volumes for neutralisation (FEM units: divide RZ by 2 pi)
         vol = g.node_volume.ravel() / (2 * np.pi if g.rz else 1.0)
         self.vol_red = self.R.T @ vol

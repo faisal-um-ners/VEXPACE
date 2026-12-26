@@ -19,6 +19,35 @@ def _uniform_logical(x, x0, dx):
         out[i] = (x[i] - x0) / dx
     return out
 
+
+@njit(cache=True, nogil=True, parallel=True)
+def _graded_logical(x, nodes, h):
+    """Fractional node index on a graded axis (linear in every cell and beyond the ends)."""
+    n = len(h)
+    out = np.empty(x.size)
+    for p in prange(x.size):
+        lo, hi = 0, n                    # the cell is the largest k with nodes[k] <= x
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if nodes[mid] <= x[p]:
+                lo = mid
+            else:
+                hi = mid
+        out[p] = lo + (x[p] - nodes[lo]) / h[lo]
+    return out
+
+
+@njit(cache=True, nogil=True, parallel=True)
+def _graded_physical(l, nodes, h):
+    """Inverse of ``_graded_logical``."""
+    n = len(h)
+    out = np.empty(l.size)
+    for p in prange(l.size):
+        k = min(max(int(l[p]), 0), n - 1)
+        out[p] = nodes[k] + (l[p] - k) * h[k]
+    return out
+
+
 from ..geometry.shapes import Shape
 
 VACUUM, CONDUCTOR, DIELECTRIC, ABSORBER = 0, 1, 2, 3
@@ -99,6 +128,8 @@ class Grid:
             if x.ndim == 1 and x.size > 4096:
                 return _uniform_logical(np.ascontiguousarray(x), float(x0), float(dx))
             return (x - x0) / dx
+        if x.ndim == 1 and x.size > 512:
+            return _graded_logical(np.ascontiguousarray(x), nodes, h)
         out = np.interp(x, nodes, idx)
         lo, hi = x < nodes[0], x > nodes[-1]
         if np.any(lo):
@@ -112,6 +143,8 @@ class Grid:
         l = np.asarray(l, float)
         if uniform:
             return x0 + l * dx
+        if l.ndim == 1 and l.size > 512:
+            return _graded_physical(np.ascontiguousarray(l), nodes, h)
         out = np.interp(l, idx, nodes)
         lo, hi = l < 0, l > idx[-1]
         if np.any(lo):

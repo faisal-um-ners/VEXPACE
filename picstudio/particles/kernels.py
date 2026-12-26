@@ -269,6 +269,64 @@ def push_fields_2d(z, y, u0, u1, u2, n, P, qm, dt, hand, rz, ic2, pusher, move):
         u0[p], u1[p], u2[p] = a, b, c
 
 
+# ``gather_push_*`` do the gather and the push of a uniform grid in one pass over the particles,
+# without storing the gathered fields.  ``source`` adds the energy-conserving part to the nodal
+# fields F: 0 none, 1 the potential phi (ES), 2 the Yee fields (EM).  ``nodal`` = False skips F,
+# for F = 0.
+@njit(fastmath=True, cache=True, nogil=True, parallel=True)
+def gather_push_1d(z, u0, u1, u2, n, zmin, dz, nz, nodal, F, source, phi, hz, E0, E1, E2, B1, B2,
+                   qm, dt, hand, ic2, pusher):
+    for p in prange(n):
+        x = (z[p] - zmin) / dz
+        i = _cell_of(x, nz)
+        a = x - i
+        e0 = e1 = e2 = b0 = b1 = b2 = 0.0
+        if nodal:
+            e0, e1, e2 = (_lerp(F[0, i], F[0, i + 1], a), _lerp(F[1, i], F[1, i + 1], a),
+                          _lerp(F[2, i], F[2, i + 1], a))
+            b0, b1, b2 = (_lerp(F[3, i], F[3, i + 1], a), _lerp(F[4, i], F[4, i + 1], a),
+                          _lerp(F[5, i], F[5, i + 1], a))
+        if source == 1:
+            e0 -= (phi[i + 1] - phi[i]) / hz[i]
+        elif source == 2:
+            e0 += E0[i]
+            e1 += _lerp(E1[i], E1[i + 1], a)
+            e2 += _lerp(E2[i], E2[i + 1], a)
+            b1 += B1[i]
+            b2 += B2[i]
+        a, b, c = _momentum(u0[p], u1[p], u2[p], e0, e1, e2, b0, b1, b2, qm, dt, hand, ic2, pusher)
+        u0[p], u1[p], u2[p] = a, b, c
+        z[p] += dt * a / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
+
+
+@njit(fastmath=True, cache=True, nogil=True, parallel=True)
+def gather_push_2d(z, y, u0, u1, u2, n, zmin, ymin, dz, dy, nz, ny, nodal, F, source, phi, hz, hy,
+                   E0, E1, E2, B0, B1, B2, qm, dt, hand, rz, ic2, pusher):
+    for p in prange(n):
+        x, v = (z[p] - zmin) / dz, (y[p] - ymin) / dy
+        i, j = _cell_of(x, nz), _cell_of(v, ny)
+        a, b = x - i, v - j
+        e0 = e1 = e2 = b0 = b1 = b2 = 0.0
+        if nodal:
+            e0, e1, e2 = _bilerp(F[0], i, j, a, b), _bilerp(F[1], i, j, a, b), _bilerp(F[2], i, j, a, b)
+            b0, b1, b2 = _bilerp(F[3], i, j, a, b), _bilerp(F[4], i, j, a, b), _bilerp(F[5], i, j, a, b)
+        if source == 1:
+            p00, p01, p10, p11 = phi[i, j], phi[i, j + 1], phi[i + 1, j], phi[i + 1, j + 1]
+            e0 -= _lerp(p10 - p00, p11 - p01, b) / hz[i]
+            e1 -= _lerp(p01 - p00, p11 - p10, a) / hy[j]
+        elif source == 2:
+            f0, f1, f2, g0, g1, g2 = _yee_at(E0, E1, E2, B0, B1, B2, i, j, a, b)
+            e0, e1, e2, b0, b1, b2 = e0 + f0, e1 + f1, e2 + f2, b0 + g0, b1 + g1, b2 + g2
+        a, b, c = _momentum(u0[p], u1[p], u2[p], e0, e1, e2, b0, b1, b2, qm, dt, hand, ic2, pusher)
+        s = dt / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
+        z[p] += s * a
+        if rz:
+            y[p], b, c = _drift_rz(y[p], b, c, s)
+        else:
+            y[p] += s * b
+        u0[p], u1[p], u2[p] = a, b, c
+
+
 # ============================================================================
 #  Charge deposit (linear weighting), total charge per node
 # ============================================================================
@@ -365,35 +423,123 @@ def esirkepov_1d(zo, zn, u0, u1, u2, w, n, q, zmin, dz, NZ, G, nchunk, rel):
     return out[:NZ].copy(), out[NZ:2 * NZ].copy(), out[2 * NZ:].copy()
 
 
-@_dual
-def esirkepov_2d(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY, G, nchunk, rel):
-    """Charge through z-faces (Fz[i,j]: face i+1/2 at node row j) and y-faces (Fy[i,j]: face
-    j+1/2) during the step, and the out-of-plane moment Q2 = sum q w v2 W at the nodes.
-    Arrays include G guard nodes, which must hold the whole move."""
-    part = np.zeros((nchunk, 3, NZ, NY))
-    ic2 = INV_C2 if rel else 0.0
-    for k in prange(nchunk):
-        Fz, Fy, Q2 = part[k, 0], part[k, 1], part[k, 2]
-        for p in range(k * n // nchunk, (k + 1) * n // nchunk):
-            a, b = (zo[p] - zmin) / dz + G, (zn[p] - zmin) / dz + G
-            c, d = (yo[p] - ymin) / dy + G, (yn[p] - ymin) / dy + G
-            i0, i1 = int(min(a, b)), int(max(a, b))
-            j0, j1 = int(min(c, d)), int(max(c, d))
+@njit(inline="always", fastmath=True)
+def _short_move(a, b):
+    """For a move a -> b inside [0, 2]: charge beyond the first two faces before and after, so
+    that the weights of nodes 0, 1, 2 are 1 - n1, n1 - n2, n2."""
+    a1, b1 = min(a, 1.0), min(b, 1.0)
+    return a1, a - a1, b1, b - b1
+
+
+@njit(inline="always", fastmath=True)
+def _add_long_move_2d(Fz, Fy, Q2, a, b, c, d, qw, qv):
+    """``_add_short_move_2d`` for a move of any length."""
+    j0, j1 = int(min(c, d)), int(max(c, d))
+    for i in range(int(min(a, b)), int(max(a, b)) + 2):
+        sa, sb = _hat(a, i), _hat(b, i)
+        through = 0.5 * qw * (_beyond(b, i) - _beyond(a, i))
+        half = 0.5 * qw * (sa + sb)
+        for j in range(j0, j1 + 2):
+            sc, sd = _hat(c, j), _hat(d, j)
+            Fz[i, j] += through * (sc + sd)
+            Fy[i, j] += half * (_beyond(d, j) - _beyond(c, j))
+            Q2[i, j] += qv * _out_of_plane(sa, sb, sc, sd)
+
+
+@njit(inline="always", fastmath=True)
+def _add_short_move_2d(Fz, Fy, Q2, a, b, c, d, qw, qv):
+    """Add the fluxes of a charge qw that moves from (a, c) to (b, d), and its moment qv W.
+
+    For moves up to one cell per axis, which touch at most two faces and three nodes: the fixed
+    loops have no data-dependent branches, so the compiler can vectorise them."""
+    i0, j0 = int(min(a, b)), int(min(c, d))
+    a1, a2, b1, b2 = _short_move(a - i0, b - i0)
+    c1, c2, d1, d2 = _short_move(c - j0, d - j0)
+    sa, sb = (1.0 - a1, a1 - a2, a2), (1.0 - b1, b1 - b2, b2)
+    sc, sd = (1.0 - c1, c1 - c2, c2), (1.0 - d1, d1 - d2, d2)
+    fz = (0.5 * qw * (b1 - a1), 0.5 * qw * (b2 - a2))
+    fy = (0.5 * qw * (d1 - c1), 0.5 * qw * (d2 - c2))
+    for i in range(2):
+        for j in range(3):
+            Fz[i0 + i, j0 + j] += fz[i] * (sc[j] + sd[j])
+    for i in range(3):
+        mean = sa[i] + sb[i]
+        for j in range(2):
+            Fy[i0 + i, j0 + j] += mean * fy[j]
+        before, after = qv / 6.0 * (sa[i] + mean), qv / 6.0 * (sb[i] + mean)
+        for j in range(3):
+            Q2[i0 + i, j0 + j] += before * sc[j] + after * sd[j]
+
+
+@njit(fastmath=True, cache=True, nogil=True)
+def _add_moves_2d(Fz, Fy, Q2, p0, p1, zo, yo, zn, yn, u0, u1, u2, w, q, zmin, ymin, dz, dy, G, ic2):
+    """Deposit particles p0 ... p1-1."""
+    longest = 0.0
+    for p in range(p0, p1):
+        longest = max(longest, abs(zn[p] - zo[p]) / dz, abs(yn[p] - yo[p]) / dy)
+    if longest <= 1.0:
+        for p in range(p0, p1):
             qw = q * w[p]
             qv = qw * u2[p] / math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * ic2)
-            for i in range(i0, i1 + 2):
-                sa, sb = _hat(a, i), _hat(b, i)
-                through = 0.5 * qw * (_beyond(b, i) - _beyond(a, i))
-                mean = 0.5 * qw * (sa + sb)
-                for j in range(j0, j1 + 2):
-                    sc, sd = _hat(c, j), _hat(d, j)
-                    Fz[i, j] += through * (sc + sd)
-                    Fy[i, j] += mean * (_beyond(d, j) - _beyond(c, j))
-                    Q2[i, j] += qv * _out_of_plane(sa, sb, sc, sd)
-    out = _sum_chunks(part)
-    return out[0].copy(), out[1].copy(), out[2].copy()
+            _add_short_move_2d(Fz, Fy, Q2, (zo[p] - zmin) / dz + G, (zn[p] - zmin) / dz + G,
+                               (yo[p] - ymin) / dy + G, (yn[p] - ymin) / dy + G, qw, qv)
+    else:
+        for p in range(p0, p1):
+            qw = q * w[p]
+            qv = qw * u2[p] / math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * ic2)
+            _add_long_move_2d(Fz, Fy, Q2, (zo[p] - zmin) / dz + G, (zn[p] - zmin) / dz + G,
+                              (yo[p] - ymin) / dy + G, (yn[p] - ymin) / dy + G, qw, qv)
 
 
+@_dual
+def esirkepov_2d_add(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, G, rel, Fz, Fy, Q2, work):
+    """Add to Fz, Fy, Q2: the charge through z-faces (Fz[i,j]: face i+1/2 at node row j) and
+    y-faces (Fy[i,j]: face j+1/2) during the step, and the out-of-plane moment sum q w v2 W at
+    the nodes.  The arrays include G guard nodes, which must hold the whole move.
+
+    work: (chunks, 3, NZ, NY) private buffers of the parallel deposit; one chunk writes
+    directly into Fz, Fy, Q2.  Only the rows that a chunk touches are cleared and summed."""
+    ic2 = INV_C2 if rel else 0.0
+    nchunk = work.shape[0]
+    first, last = np.zeros(nchunk, np.int64), np.full(nchunk, -1)
+    for k in prange(nchunk):
+        p0, p1 = k * n // nchunk, (k + 1) * n // nchunk
+        if nchunk == 1:
+            _add_moves_2d(Fz, Fy, Q2, p0, p1, zo, yo, zn, yn, u0, u1, u2, w, q, zmin, ymin, dz, dy, G, ic2)
+        elif p1 > p0:
+            lo = hi = zo[p0]
+            for p in range(p0, p1):
+                lo, hi = min(lo, zo[p], zn[p]), max(hi, zo[p], zn[p])
+            first[k], last[k] = int((lo - zmin) / dz + G), int((hi - zmin) / dz + G) + 2
+            for c in range(3):
+                work[k, c, first[k]:last[k] + 1] = 0.0
+            _add_moves_2d(work[k, 0], work[k, 1], work[k, 2], p0, p1, zo, yo, zn, yn, u0, u1, u2, w, q,
+                          zmin, ymin, dz, dy, G, ic2)
+    if nchunk > 1:
+        for i in prange(first.min(), last.max() + 1):
+            for k in range(nchunk):
+                if first[k] <= i <= last[k]:
+                    for j in range(Fz.shape[1]):
+                        Fz[i, j] += work[k, 0, i, j]
+                        Fy[i, j] += work[k, 1, i, j]
+                        Q2[i, j] += work[k, 2, i, j]
+
+
+class _Esirkepov2D:
+    """``esirkepov_2d_add`` into new arrays: (Fz, Fy, Q2)."""
+
+    def __init__(self, add):
+        self.add = add
+
+    def __call__(self, zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY, G, nchunk, rel):
+        out = [np.zeros((NZ, NY)) for _ in range(3)]
+        self.add(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, G, rel, *out,
+                 np.empty((nchunk, 3, NZ, NY)))
+        return tuple(out)
+
+
+esirkepov_2d = _Esirkepov2D(esirkepov_2d_add)
+esirkepov_2d.serial = _Esirkepov2D(esirkepov_2d_add.serial)
 
 
 # ============================================================================

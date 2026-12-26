@@ -34,6 +34,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
 from ..constants import eps0
+from .fdtd_kernels import add_scaled, weighted_sum
 
 
 class ConductorCircuit:
@@ -164,6 +165,9 @@ class ConductorCircuit:
             sub = np.ix_(has, has)
             self.Cinv[sub] = np.linalg.pinv(self.C[sub])
         self.last_p = np.zeros(self.nk)
+        # charge that the Yee field implies on electrode k (Green's reciprocity): a weighted sum of E
+        self.charge_weights = [[(eps0 * (F.T @ self.phi_full[k])).reshape(s) for F, s in zip(self.F, self.shapes)]
+                               for k in range(self.nk)]
 
     # ------------------------------------------------------------------
     def node_charge(self):
@@ -174,7 +178,9 @@ class ConductorCircuit:
         return eps0 * (self.R.T @ q)
 
     def floating_potentials(self):
-        dQ = self.phi_red @ self.node_charge()
+        y = self.yee
+        E = [y.E0] if self.dim == 1 else [y.E0, y.E1]
+        dQ = np.array([sum(weighted_sum(w, e) for w, e in zip(weights, E)) for weights in self.charge_weights])
         return self.Cinv @ dQ
 
     def apply(self):
@@ -186,9 +192,11 @@ class ConductorCircuit:
         for k in range(self.nk):
             if p[k] == 0.0:
                 continue
-            y.E0 -= p[k] * self.Ek[k][0]
-            if self.dim == 2:
-                y.E1 -= p[k] * self.Ek[k][1]
+            if self.dim == 1:
+                y.E0 -= p[k] * self.Ek[k][0]
+            else:
+                add_scaled(y.E0, -p[k], self.Ek[k][0])
+                add_scaled(y.E1, -p[k], self.Ek[k][1])
         self.last_p = p
         return p
 
