@@ -1,11 +1,10 @@
 """CUDA (numba.cuda) versions of the hot particle and Yee kernels.
 
-Every kernel here is a line-for-line port of its CPU counterpart in
-``picstudio.particles.kernels`` or ``picstudio.fields.fdtd_kernels``: the same
-shape functions, pusher, Esirkepov deposit, Yee stencils and surface-impedance
-recursion, in float64.  The particle pushers (Boris, Vay, Higuera-Cary) are not
-re-typed at all: their Python source is taken from the CPU module and compiled
-for the device, so the momentum update is literally the same code.
+The particle kernels are thin loops: the per-particle mathematics (weights, Lorentz force,
+closed-form current of a move) is the Python source of the helpers in
+``picstudio.particles.kernels``, compiled here for the device, so CPU and GPU cannot drift apart.
+The Yee kernels use the stencils of ``picstudio.fields.fdtd_kernels`` point by point.  Everything
+runs in float64.
 
 What differs from the CPU path is only the order of floating-point operations
 where the CPU code sums private per-thread buffers and the GPU code uses atomic
@@ -44,11 +43,17 @@ def _device(fn, **rebind):
     return cuda.jit(device=True)(f)
 
 
-_vay = _device(K._vay)
-_higuera = _device(K._higuera)
-_momentum = _device(K._momentum, _vay=_vay, _higuera=_higuera)
-_node1 = _device(K._node1)
-_cell0 = _device(K._cell0)
+_cell_of = _device(K._cell_of)
+_lerp = _device(K._lerp)
+_bilerp = _device(K._bilerp, _lerp=_lerp)
+_yee_at = _device(K._yee_at, _lerp=_lerp, _bilerp=_bilerp)
+_magnetic_mean = _device(K._magnetic_mean)
+_implicit_gamma = _device(K._implicit_gamma)
+_momentum = _device(K._momentum, _magnetic_mean=_magnetic_mean, _implicit_gamma=_implicit_gamma)
+_drift_rz = _device(K._drift_rz)
+_beyond = _device(K._beyond)
+_hat = _device(K._hat)
+_out_of_plane = _device(K._out_of_plane)
 _g_lo = _device(FK._g_lo)
 _g_hi = _device(FK._g_hi)
 
@@ -62,281 +67,178 @@ def grid2(nx, ny):
 
 
 # ============================================================================
-#  Field gathering (same formulas as K.gather_*)
+#  Field gathering (one thread per particle)
 # ============================================================================
 @cuda.jit
 def gather_nodal_1d(F, zl, n, nz, P):
     p = cuda.grid(1)
     if p < n:
-        i, a = _node1(zl[p], nz)
-        b = 1.0 - a
+        i = _cell_of(zl[p], nz)
         for c in range(6):
-            P[c, p] = b * F[c, i] + a * F[c, i + 1]
+            P[c, p] = _lerp(F[c, i], F[c, i + 1], zl[p] - i)
 
 
 @cuda.jit
 def gather_nodal_2d(F, zl, yl, n, nz, ny, P):
     p = cuda.grid(1)
     if p < n:
-        i, a = _node1(zl[p], nz)
-        j, b = _node1(yl[p], ny)
-        w00 = (1.0 - a) * (1.0 - b)
-        w10 = a * (1.0 - b)
-        w01 = (1.0 - a) * b
-        w11 = a * b
+        i, j = _cell_of(zl[p], nz), _cell_of(yl[p], ny)
+        a, b = zl[p] - i, yl[p] - j
         for c in range(6):
-            P[c, p] = (w00 * F[c, i, j] + w10 * F[c, i + 1, j] + w01 * F[c, i, j + 1]
-                       + w11 * F[c, i + 1, j + 1])
+            P[c, p] = _lerp(_lerp(F[c, i, j], F[c, i, j + 1], b),
+                            _lerp(F[c, i + 1, j], F[c, i + 1, j + 1], b), a)
 
 
 @cuda.jit
 def gather_ec_es_1d(phi, zl, hz, n, nz, P):
     p = cuda.grid(1)
     if p < n:
-        i = _cell0(zl[p], nz)
-        P[0, p] += -(phi[i + 1] - phi[i]) / hz[i]
+        i = _cell_of(zl[p], nz)
+        P[0, p] -= (phi[i + 1] - phi[i]) / hz[i]
 
 
 @cuda.jit
 def gather_ec_es_2d(phi, zl, yl, hz, hy, n, nz, ny, P):
     p = cuda.grid(1)
     if p < n:
-        ic = _cell0(zl[p], nz)
-        jc = _cell0(yl[p], ny)
-        i, a = _node1(zl[p], nz)
-        j, b = _node1(yl[p], ny)
-        dz0 = (phi[ic + 1, j] - phi[ic, j]) / hz[ic]
-        dz1 = (phi[ic + 1, j + 1] - phi[ic, j + 1]) / hz[ic]
-        P[0, p] += -((1.0 - b) * dz0 + b * dz1)
-        dy0 = (phi[i, jc + 1] - phi[i, jc]) / hy[jc]
-        dy1 = (phi[i + 1, jc + 1] - phi[i + 1, jc]) / hy[jc]
-        P[1, p] += -((1.0 - a) * dy0 + a * dy1)
+        i, j = _cell_of(zl[p], nz), _cell_of(yl[p], ny)
+        p00, p01, p10, p11 = phi[i, j], phi[i, j + 1], phi[i + 1, j], phi[i + 1, j + 1]
+        P[0, p] -= _lerp(p10 - p00, p11 - p01, yl[p] - j) / hz[i]
+        P[1, p] -= _lerp(p01 - p00, p11 - p10, zl[p] - i) / hy[j]
 
 
 @cuda.jit
 def gather_ec_yee_1d(E0, E1, E2, B1, B2, zl, n, nz, P):
     p = cuda.grid(1)
     if p < n:
-        ic = _cell0(zl[p], nz)
-        i, a = _node1(zl[p], nz)
-        P[0, p] += E0[ic]
-        P[1, p] += (1.0 - a) * E1[i] + a * E1[i + 1]
-        P[2, p] += (1.0 - a) * E2[i] + a * E2[i + 1]
-        P[4, p] += B1[ic]
-        P[5, p] += B2[ic]
+        i = _cell_of(zl[p], nz)
+        a = zl[p] - i
+        P[0, p] += E0[i]
+        P[1, p] += _lerp(E1[i], E1[i + 1], a)
+        P[2, p] += _lerp(E2[i], E2[i + 1], a)
+        P[4, p] += B1[i]
+        P[5, p] += B2[i]
 
 
 @cuda.jit
 def gather_ec_yee_2d(E0, E1, E2, B0, B1, B2, zl, yl, n, nz, ny, P):
     p = cuda.grid(1)
     if p < n:
-        ic = _cell0(zl[p], nz)
-        jc = _cell0(yl[p], ny)
-        i, a = _node1(zl[p], nz)
-        j, b = _node1(yl[p], ny)
-        P[0, p] += (1.0 - b) * E0[ic, j] + b * E0[ic, j + 1]
-        P[1, p] += (1.0 - a) * E1[i, jc] + a * E1[i + 1, jc]
-        P[2, p] += ((1.0 - a) * (1.0 - b) * E2[i, j] + a * (1.0 - b) * E2[i + 1, j]
-                    + (1.0 - a) * b * E2[i, j + 1] + a * b * E2[i + 1, j + 1])
-        P[3, p] += (1.0 - a) * B0[i, jc] + a * B0[i + 1, jc]
-        P[4, p] += (1.0 - b) * B1[ic, j] + b * B1[ic, j + 1]
-        P[5, p] += B2[ic, jc]
+        i, j = _cell_of(zl[p], nz), _cell_of(yl[p], ny)
+        e0, e1, e2, b0, b1, b2 = _yee_at(E0, E1, E2, B0, B1, B2, i, j, zl[p] - i, yl[p] - j)
+        P[0, p] += e0
+        P[1, p] += e1
+        P[2, p] += e2
+        P[3, p] += b0
+        P[4, p] += b1
+        P[5, p] += b2
 
 
 # ============================================================================
-#  Push (same as K.push_fields_*)
+#  Push
 # ============================================================================
 @cuda.jit
 def push_fields_1d(z, u0, u1, u2, n, P, qm, dt, hand, ic2, pusher, move):
     p = cuda.grid(1)
     if p < n:
-        a0, a1, a2 = _momentum(u0[p], u1[p], u2[p], P[0, p], P[1, p], P[2, p], P[3, p], P[4, p],
-                               P[5, p], qm, dt, hand, ic2, pusher)
-        u0[p] = a0
-        u1[p] = a1
-        u2[p] = a2
+        a, b, c = _momentum(u0[p], u1[p], u2[p], P[0, p], P[1, p], P[2, p], P[3, p], P[4, p], P[5, p],
+                            qm, dt, hand, ic2, pusher)
+        u0[p] = a
+        u1[p] = b
+        u2[p] = c
         if move:
-            g = math.sqrt(1.0 + (a0 * a0 + a1 * a1 + a2 * a2) * ic2)
-            z[p] += a0 / g * dt
+            z[p] += dt * a / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
 
 
 @cuda.jit
 def push_fields_2d(z, y, u0, u1, u2, n, P, qm, dt, hand, rz, ic2, pusher, move):
     p = cuda.grid(1)
     if p < n:
-        a0, a1, a2 = _momentum(u0[p], u1[p], u2[p], P[0, p], P[1, p], P[2, p], P[3, p], P[4, p],
-                               P[5, p], qm, dt, hand, ic2, pusher)
+        a, b, c = _momentum(u0[p], u1[p], u2[p], P[0, p], P[1, p], P[2, p], P[3, p], P[4, p], P[5, p],
+                            qm, dt, hand, ic2, pusher)
         if move:
-            g = math.sqrt(1.0 + (a0 * a0 + a1 * a1 + a2 * a2) * ic2)
-            z[p] += a0 / g * dt
+            s = dt / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
+            z[p] += s * a
             if rz:
-                xx = y[p] + a1 / g * dt
-                yy = a2 / g * dt
-                rn = math.sqrt(xx * xx + yy * yy)
-                if rn > 0.0:
-                    cs = xx / rn
-                    sn = yy / rn
-                    ur = cs * a1 + sn * a2
-                    ut = -sn * a1 + cs * a2
-                    a1 = ur
-                    a2 = ut
-                y[p] = rn
+                r, b, c = _drift_rz(y[p], b, c, s)
+                y[p] = r
             else:
-                y[p] += a1 / g * dt
-        u0[p] = a0
-        u1[p] = a1
-        u2[p] = a2
+                y[p] += s * b
+        u0[p] = a
+        u1[p] = b
+        u2[p] = c
 
 
 # ============================================================================
-#  Charge deposit (same weights as K.deposit_*; atomics instead of private buffers)
+#  Deposits (atomic adds into one shared grid)
 # ============================================================================
 @cuda.jit
 def deposit_1d(z, w, n, q, zmin, dz, nz, out):
     p = cuda.grid(1)
     if p < n:
-        fz = (z[p] - zmin) / dz
-        i = int(fz)
-        if i < 0:
-            i = 0
-        elif i > nz - 1:
-            i = nz - 1
-        a = fz - i
-        qw = q * w[p]
-        cuda.atomic.add(out, i, qw * (1.0 - a))
-        cuda.atomic.add(out, i + 1, qw * a)
+        x = (z[p] - zmin) / dz
+        i = _cell_of(x, nz)
+        right = q * w[p] * (x - i)
+        cuda.atomic.add(out, i, q * w[p] - right)
+        cuda.atomic.add(out, i + 1, right)
 
 
 @cuda.jit
 def deposit_2d(z, y, w, n, q, zmin, ymin, dz, dy, nz, ny, out):
     p = cuda.grid(1)
     if p < n:
-        fz = (z[p] - zmin) / dz
-        i = int(fz)
-        if i < 0:
-            i = 0
-        elif i > nz - 1:
-            i = nz - 1
-        a = fz - i
-        fy = (y[p] - ymin) / dy
-        j = int(fy)
-        if j < 0:
-            j = 0
-        elif j > ny - 1:
-            j = ny - 1
-        b = fy - j
-        qw = q * w[p]
-        cuda.atomic.add(out, (i, j), qw * (1.0 - a) * (1.0 - b))
-        cuda.atomic.add(out, (i + 1, j), qw * a * (1.0 - b))
-        cuda.atomic.add(out, (i, j + 1), qw * (1.0 - a) * b)
-        cuda.atomic.add(out, (i + 1, j + 1), qw * a * b)
-
-
-# ============================================================================
-#  Esirkepov current deposit (same as K.esirkepov_*)
-# ============================================================================
-@cuda.jit(device=True, inline=True)
-def _linear_shape(position, node):
-    # Two-argument max can fail CUDA device-function typing in Numba.
-    weight = 1.0 - abs(position - node)
-    return weight if weight > 0.0 else 0.0
+        x, v = (z[p] - zmin) / dz, (y[p] - ymin) / dy
+        i, j = _cell_of(x, nz), _cell_of(v, ny)
+        hi = q * w[p] * (x - i)
+        lo = q * w[p] - hi
+        b = v - j
+        cuda.atomic.add(out, (i, j), lo - lo * b)
+        cuda.atomic.add(out, (i, j + 1), lo * b)
+        cuda.atomic.add(out, (i + 1, j), hi - hi * b)
+        cuda.atomic.add(out, (i + 1, j + 1), hi * b)
 
 
 @cuda.jit
 def esirkepov_1d(zo, zn, u0, u1, u2, w, n, q, zmin, dz, NZ, G, rel, Fz, Q1, Q2):
     p = cuda.grid(1)
     if p < n:
-        S0 = cuda.local.array(4, float64)
-        S1 = cuda.local.array(4, float64)
-        xo = (zo[p] - zmin) / dz + G
-        xn = (zn[p] - zmin) / dz + G
-        i0 = int(math.floor(xo))
-        for k in range(4):
-            node = i0 - 1 + k
-            S0[k] = _linear_shape(xo, node)
-            S1[k] = _linear_shape(xn, node)
+        a, b = (zo[p] - zmin) / dz + G, (zn[p] - zmin) / dz + G
+        i0, i1 = int(min(a, b)), int(max(a, b))
         qw = q * w[p]
+        half = 0.5 * qw
         if rel:
-            g = math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
-        else:
-            g = 1.0
-        acc = 0.0
-        for k in range(4):
-            node = i0 - 1 + k
-            if node < 0 or node >= NZ:
-                continue
-            acc -= qw * (S1[k] - S0[k])
-            cuda.atomic.add(Fz, node, acc)
-            sh = 0.5 * (S0[k] + S1[k])
-            cuda.atomic.add(Q1, node, qw * u1[p] / g * sh)
-            cuda.atomic.add(Q2, node, qw * u2[p] / g * sh)
+            half /= math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
+        for i in range(i0, i1 + 2):
+            if i <= i1:
+                cuda.atomic.add(Fz, i, qw * (_beyond(b, i) - _beyond(a, i)))
+            s = half * (_hat(a, i) + _hat(b, i))
+            cuda.atomic.add(Q1, i, s * u1[p])
+            cuda.atomic.add(Q2, i, s * u2[p])
 
 
 @cuda.jit
-def esirkepov_2d(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY, G, rel,
-                 Fz, Fy, Q2):
+def esirkepov_2d(zo, yo, zn, yn, u0, u1, u2, w, n, q, zmin, ymin, dz, dy, NZ, NY, G, rel, Fz, Fy, Q2):
     p = cuda.grid(1)
     if p < n:
-        S0x = cuda.local.array(4, float64)
-        S1x = cuda.local.array(4, float64)
-        S0y = cuda.local.array(4, float64)
-        S1y = cuda.local.array(4, float64)
-        xo = (zo[p] - zmin) / dz + G
-        xn = (zn[p] - zmin) / dz + G
-        yo_ = (yo[p] - ymin) / dy + G
-        yn_ = (yn[p] - ymin) / dy + G
-        i0 = int(math.floor(xo))
-        j0 = int(math.floor(yo_))
-        for k in range(4):
-            nd = i0 - 1 + k
-            S0x[k] = _linear_shape(xo, nd)
-            S1x[k] = _linear_shape(xn, nd)
-            nd = j0 - 1 + k
-            S0y[k] = _linear_shape(yo_, nd)
-            S1y[k] = _linear_shape(yn_, nd)
+        a, b = (zo[p] - zmin) / dz + G, (zn[p] - zmin) / dz + G
+        c, d = (yo[p] - ymin) / dy + G, (yn[p] - ymin) / dy + G
+        i0, i1 = int(min(a, b)), int(max(a, b))
+        j0, j1 = int(min(c, d)), int(max(c, d))
         qw = q * w[p]
+        qv = qw * u2[p]
         if rel:
-            g = math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
-        else:
-            g = 1.0
-        v2 = u2[p] / g
-        for l in range(4):
-            jj = j0 - 1 + l
-            if jj < 0 or jj >= NY:
-                continue
-            dSy = S1y[l] - S0y[l]
-            acc = 0.0
-            for k in range(4):
-                ii = i0 - 1 + k
-                dSx = S1x[k] - S0x[k]
-                acc -= qw * dSx * (S0y[l] + 0.5 * dSy)
-                if ii >= 0 and ii < NZ:
-                    cuda.atomic.add(Fz, (ii, jj), acc)
-        for k in range(4):
-            ii = i0 - 1 + k
-            if ii < 0 or ii >= NZ:
-                continue
-            dSx = S1x[k] - S0x[k]
-            acc = 0.0
-            for l in range(4):
-                jj = j0 - 1 + l
-                dSy = S1y[l] - S0y[l]
-                acc -= qw * dSy * (S0x[k] + 0.5 * dSx)
-                if jj >= 0 and jj < NY:
-                    cuda.atomic.add(Fy, (ii, jj), acc)
-        for k in range(4):
-            ii = i0 - 1 + k
-            if ii < 0 or ii >= NZ:
-                continue
-            dSx = S1x[k] - S0x[k]
-            for l in range(4):
-                jj = j0 - 1 + l
-                if jj < 0 or jj >= NY:
-                    continue
-                dSy = S1y[l] - S0y[l]
-                W = (S0x[k] * S0y[l] + 0.5 * dSx * S0y[l]
-                     + 0.5 * S0x[k] * dSy + dSx * dSy / 3.0)
-                cuda.atomic.add(Q2, (ii, jj), qw * v2 * W)
+            qv /= math.sqrt(1.0 + (u0[p] * u0[p] + u1[p] * u1[p] + u2[p] * u2[p]) * INV_C2)
+        for i in range(i0, i1 + 2):
+            sa, sb = _hat(a, i), _hat(b, i)
+            through = 0.5 * qw * (_beyond(b, i) - _beyond(a, i))
+            mean = 0.5 * qw * (sa + sb)
+            for j in range(j0, j1 + 2):
+                sc, sd = _hat(c, j), _hat(d, j)
+                if i <= i1:
+                    cuda.atomic.add(Fz, (i, j), through * (sc + sd))
+                if j <= j1:
+                    cuda.atomic.add(Fy, (i, j), mean * (_beyond(d, j) - _beyond(c, j)))
+                cuda.atomic.add(Q2, (i, j), qv * _out_of_plane(sa, sb, sc, sd))
 
 
 # ============================================================================
