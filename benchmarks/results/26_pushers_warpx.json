@@ -3,7 +3,7 @@
   "title": "Particle pushers: identical to WarpX (Boris, Vay, Higuera-Cary)",
   "rows": [
     {
-      "case": "gyro, boris: max |VEL-PIC - WarpX| / path size",
+      "case": "gyro, boris: max |VEXPACE - WarpX| / path size",
       "value": 2.3487583638454774e-08,
       "reference": 0.0,
       "unit": "",
@@ -12,7 +12,7 @@
       "passed": true
     },
     {
-      "case": "gyro, vay: max |VEL-PIC - WarpX| / path size",
+      "case": "gyro, vay: max |VEXPACE - WarpX| / path size",
       "value": 2.3487583526739304e-08,
       "reference": 0.0,
       "unit": "",
@@ -21,7 +21,7 @@
       "passed": true
     },
     {
-      "case": "gyro, higuera: max |VEL-PIC - WarpX| / path size",
+      "case": "gyro, higuera: max |VEXPACE - WarpX| / path size",
       "value": 2.348758405997782e-08,
       "reference": 0.0,
       "unit": "",
@@ -30,7 +30,7 @@
       "passed": true
     },
     {
-      "case": "exb, boris: max |VEL-PIC - WarpX| / path size",
+      "case": "exb, boris: max |VEXPACE - WarpX| / path size",
       "value": 1.3155883414363783e-09,
       "reference": 0.0,
       "unit": "",
@@ -39,7 +39,7 @@
       "passed": true
     },
     {
-      "case": "exb, vay: max |VEL-PIC - WarpX| / path size",
+      "case": "exb, vay: max |VEXPACE - WarpX| / path size",
       "value": 1.3155838500852934e-09,
       "reference": 0.0,
       "unit": "",
@@ -48,7 +48,7 @@
       "passed": true
     },
     {
-      "case": "exb, higuera: max |VEL-PIC - WarpX| / path size",
+      "case": "exb, higuera: max |VEXPACE - WarpX| / path size",
       "value": 1.3155870689592269e-09,
       "reference": 0.0,
       "unit": "",
@@ -57,7 +57,7 @@
       "passed": true
     },
     {
-      "case": "relexb, boris: max |VEL-PIC - WarpX| / path size",
+      "case": "relexb, boris: max |VEXPACE - WarpX| / path size",
       "value": 5.443967987378085e-13,
       "reference": 0.0,
       "unit": "",
@@ -66,7 +66,7 @@
       "passed": true
     },
     {
-      "case": "relexb, vay: max |VEL-PIC - WarpX| / path size",
+      "case": "relexb, vay: max |VEXPACE - WarpX| / path size",
       "value": 2.5492109611719476e-15,
       "reference": 0.0,
       "unit": "",
@@ -75,7 +75,7 @@
       "passed": true
     },
     {
-      "case": "relexb, higuera: max |VEL-PIC - WarpX| / path size",
+      "case": "relexb, higuera: max |VEXPACE - WarpX| / path size",
       "value": 2.5492109611719476e-15,
       "reference": 0.0,
       "unit": "",
@@ -120,6 +120,6 @@
       "passed": true
     }
   ],
-  "notes": "Single electron in uniform fields, WarpX 26.09 2D run (algo.particle_pusher, algo.maxwell_solver = none, ParticleExtrema reduced diagnostic every step) against VEL-PIC's push kernels with the same initial half-step push-back. The WarpX inputs and outputs are stored in benchmarks/warpx_compare/data/pushers. In the relativistic E x B case the Boris pusher drifts sideways by 1.34e-04 of the path (its known error, identical in WarpX), whereas Vay and Higuera-Cary keep the particle on a straight line.",
+  "notes": "Single electron in uniform fields, WarpX 26.09 2D run (algo.particle_pusher, algo.maxwell_solver = none, ParticleExtrema reduced diagnostic every step) against VEXPACE's push kernels with the same initial half-step push-back. The WarpX inputs and outputs are stored in benchmarks/warpx_compare/data/pushers. In the relativistic E x B case the Boris pusher drifts sideways by 1.34e-04 of the path (its known error, identical in WarpX), whereas Vay and Higuera-Cary keep the particle on a straight line.",
   "passed": true
 }

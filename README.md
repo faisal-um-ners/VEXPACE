@@ -13,8 +13,7 @@ A Particle-in-Cell Simulation Framework for Plasma and Vacuum Electronics</p>
 
 VEXPACE is a particle-in-cell (PIC) code for space-charge-limited flow, electron beams, plasmas and vacuum
 electron devices. It is written in Python with Numba-compiled kernels and comes with a model-builder
-graphical interface, a command-line runner and a Python API. (Version 1.3.0 was released under the earlier
-name VEL-PIC.)
+graphical interface, a command-line runner and a Python API.
 
 | Geometry | Electrostatic | Electromagnetic |
 |---|---|---|
@@ -570,7 +569,7 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 | Code-to-code with WarpX [[15]](#references): two-stream, Pierce diode, RZ beam, EM wake | 0.04 %, 0.05 %, 1.4 %, 0.06 % |
 | Particle pushers vs WarpX (Boris, Vay, Higuera–Cary) | 10⁻⁸ … 10⁻¹⁵ |
 | Crossed-field gaps vs WarpX, planar / coaxial | potential ≤ 1.2·10⁻⁴ V₀ / 10⁻⁶ V₀ |
-| A6 magnetron at 360 kV, 0.8 T (measured ≈ 2.3 GHz [[13, 14]](#references)) | π mode at 2.16 GHz |
+| A6 magnetron at 360 kV, 0.8 T (measured ≈ 2.3 GHz [[13, 14]](#references)) | π mode at 2.10 GHz, −8.7 % |
 | Secondary emission yields (3 channels, 0°–70°) vs EDIPIC | yield functions to 10⁻⁷; PIC channels within 0.8 %, totals within 0.1 % |
 | Two-surface multipactor growth vs Hatch–Williams / Vaughan theory | 0.00 % / +0.16 % at 120 / 200 V |
 | Secondary-emitting plasma sheath vs EDIPIC, γ = 0 … 0.9 (8 runs each) | potentials within 1.0 %, ion flux within 1.5 %; electron flux within 0.8 % at γ = 0 and 0.9, −2.2 % / −2.4 % at γ = 0.5 / 0.75 |

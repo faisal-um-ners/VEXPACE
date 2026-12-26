@@ -4,10 +4,10 @@
   "rows": [
     {
       "case": "max |a_PIC/a_WarpX - 1| over z",
-      "value": 0.014078104686605086,
+      "value": 0.014078104686608306,
       "reference": 0.0,
       "unit": "",
-      "error": 0.014078104686605086,
+      "error": 0.014078104686608306,
       "tol": 0.05,
       "passed": true
     }

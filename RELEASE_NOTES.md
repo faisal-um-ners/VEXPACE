@@ -1,5 +1,9 @@
 # Unreleased
 
+- The benchmarks and WarpX comparisons whose figures still carried the earlier name VEL-PIC were rerun with the
+  current code. The A6 magnetron benchmark now also records the anode current.
+  Figures show full axis labels and typeset symbols.
+- The help text of *Field gathering* says which option to choose for electrodes drawn as objects.
 - Electromagnetic stair-step runs with voltages on electrodes drawn as objects now use the full applied field at
   the electrode surface. It was halved there, because the field was averaged with the zero field inside the
   metal, so space-charge-limited currents were 30 to 50 % too low. Electrodes on the domain sides, "No voltage" runs,

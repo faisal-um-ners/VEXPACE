@@ -426,6 +426,6 @@
       }
     ],
     "power_lines": [],
-    "_path": "/private/tmp/vexpace_local_refinement_work/examples/local_mesh_confined_strip_zy.pic.json"
+    "_path": "examples/local_mesh_confined_strip_zy.pic.json"
   }
 }

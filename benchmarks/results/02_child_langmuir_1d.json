@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "V = 1 kV, J_anode / J_CL",
-      "value": 1.0143835695126024,
+      "value": 1.0143835695126036,
       "reference": 1.0,
       "unit": "",
-      "error": 0.014383569512602445,
+      "error": 0.014383569512603556,
       "tol": 0.03,
       "passed": true
     },
     {
       "case": "V = 100 kV, J_anode / relativistic CL (Jory-Trivelpiece)",
-      "value": 1.014923687320538,
+      "value": 1.0149236873205347,
       "reference": 1.0,
       "unit": "",
-      "error": 0.01492368732053806,
+      "error": 0.014923687320534729,
       "tol": 0.03,
       "passed": true
     }
