@@ -159,6 +159,29 @@ class Simulation:
         self.obj_mat = [o.get("material", "conductor") for o in m["objects"]]
         self.obj_collect = [bool(o.get("collect_charge", True)) for o in m["objects"]]
         self.rng = np.random.default_rng(int(sim.get("seed", 12345)) + 7919 * self.rank)
+        self.conformal_cavity = None
+        self.aligned_wall = None
+        if sim.get("conformal_cavity", False):
+            from ..fields.conformal_cavity import ConformalCavity2D, model_error
+            if self.gpu is not None or self.size != 1:
+                raise ValueError("Experimental conformal electromagnetics is single-rank CPU only.")
+            if all(o.get("material") in ("conductor", "surface_impedance") for o in m["objects"]):
+                from ..particles.aligned_wall import AlignedWall
+                self.aligned_wall = AlignedWall(g, self.mats, m)
+            else:
+                error = model_error(m)
+                if error:
+                    raise ValueError(error)
+                enclosure = self.mats.shapes[0]
+                if (enclosure.p[0] > g.z_min or enclosure.p[1] < g.z_max or
+                        enclosure.p[2] > g.y_min or enclosure.p[3] < g.y_max):
+                    raise ValueError("The conformal cavity metal enclosure must fill the grid.")
+                wall = m["objects"][0]
+                sigma = ev.num(wall["surface_sigma"]) if wall["material"]=="surface_impedance" else None
+                if sigma is not None and (not np.isfinite(sigma) or sigma<=0):
+                    raise ValueError("Conformal wall conductivity must be positive and finite.")
+                self.conformal_cavity = ConformalCavity2D(
+                    g, self.mats, bnd, sigma, offgrid_grating=sim.get("conformal_grating", False))
         # time step -------------------------------------------------------------
         self.t_end = ev.num(sim["t_end"])
         self.dt = self._choose_dt()
@@ -218,7 +241,9 @@ class Simulation:
             self.vol_density[:, 0] *= 2
             self.vol_density[:, -1] *= 2
         if self.em:
-            if g.dim == 1:
+            if self.conformal_cavity is not None:
+                self.yee = self.conformal_cavity
+            elif g.dim == 1:
                 self.yee = Yee1D(g, self.mats, bnd)
             elif self.gpu is not None:
                 from ..gpu.fdtd import GPUYee2D
@@ -301,6 +326,8 @@ class Simulation:
         self.see = see if see.active else None
         self._see_stick = []
         if self.see is not None:
+            if self.aligned_wall is not None:
+                raise ValueError("Secondary electron emission is unavailable for aligned wall collection.")
             self.log("Secondary electron emission on: " + ", ".join(self.see.names))
 
     # ==========================================================================
@@ -324,6 +351,16 @@ class Simulation:
         m, ev, g = self.model, self.ev, self.grid
         sim = m["simulation"]
         cfl = ev.num(sim.get("cfl", 0.95))
+        if self.conformal_cavity is not None:
+            if not 0<cfl<=1:
+                raise ValueError("Conformal cut-cell CFL fraction must lie in (0, 1].")
+            limit = cfl*self.conformal_cavity.dt_limit
+            if str(sim.get("dt","auto")).strip().lower() in ("auto",""):
+                return limit
+            dt = ev.num(sim["dt"])
+            if not 0<dt<=limit*(1+1e-12):
+                raise ValueError("Time step exceeds conformal cut-cell CFL limit.")
+            return dt
         if self.mats.macro_cell.any():
             # Bound the staggered update using the maximum neighboring B permeability
             # and the averaged E permittivity, including mixed-material interfaces.
@@ -610,6 +647,17 @@ class Simulation:
                     K.gather_ec_yee_1d(y_.E0, y_.E1, y_.E2, y_.B1, y_.B2, zl, n, g.nz, P)
                 else:
                     K.gather_ec_yee_2d(y_.E0, y_.E1, y_.E2, y_.B0, y_.B1, y_.B2, zl, yl, n, g.nz, g.ny, P)
+        if self.conformal_cavity is not None:
+            y_ = self.yee
+            near = np.flatnonzero(~y_.interior(sp.z,sp.y))
+            if len(near):
+                self_field = np.zeros((6,len(near)))
+                K.gather_ec_yee_2d(y_.E0,y_.E1,y_.E2,y_.B0,y_.B1,y_.B2,
+                                   zl[near],yl[near],len(near),g.nz,g.ny,self_field)
+                for k,i in enumerate(near):
+                    field = y_.wall_trajectory.gather(np.array([sp.z[i],sp.y[i]]),y_.edge_voltage)
+                    if field is not None:
+                        P[:2,i] += field-self_field[:2,k]
         return P
 
     def _interp(self, A, z, y):
@@ -921,7 +969,11 @@ class Simulation:
         for sp in self.species:
             if sp.n:
                 old[sp.name] = (sp.z.copy(), sp.y.copy())
+                if self.conformal_cavity is not None:
+                    yee.check_particles(sp)
                 self._push(sp)
+                if self.conformal_cavity is not None:
+                    yee.check_particles(sp, old[sp.name])
         self.timers["push"] += time.perf_counter() - tm
         td = time.perf_counter()
         if g.dim == 1:
@@ -970,10 +1022,27 @@ class Simulation:
             if not sp.n:
                 continue
             zo, yo = old[sp.name]
-            flag = self._boundaries(sp, wrap=False)
+            if self.conformal_cavity is not None:
+                z,y,u0,u1,u2,w = (a[:sp.n] for a in sp.arrays())
+                interior = yee.interior(zo,yo) & yee.interior(z,y)
+                flag = np.zeros(sp.n,dtype=np.int64)
+                dep(zo[interior],yo[interior],z[interior],y[interior],
+                    u0[interior],u1[interior],u2[interior],w[interior],int(interior.sum()),sp.q)
+                for i in np.flatnonzero(~interior):
+                    result=yee.deposit_cut((zo[i],yo[i]),(z[i],y[i]),sp.q*w[i],Fz,Fy,GUARD)
+                    self._deposited = True
+                    if result["collected"]:
+                        z[i],y[i] = result["end"]
+                        flag[i] = 10
+                flags[sp.name] = flag
+                continue
+            if self.aligned_wall is not None:
+                flag = self.aligned_wall.clip(zo, yo, sp.z, sp.y)
+            else:
+                flag = self._boundaries(sp, wrap=False)
             flags[sp.name] = flag
             z, y, u0, u1, u2, w = sp.arrays()
-            if (flag != 0).any() and ((flag >= 1) & (flag <= 4)).any():
+            if self.aligned_wall is None and (flag != 0).any() and ((flag >= 1) & (flag <= 4)).any():
                 if g.dim == 1:
                     K.clip_to_box_1d(zo, z, flag, sp.n, g.z_min, g.z_max)
                 else:
@@ -999,8 +1068,18 @@ class Simulation:
             n = len(out["w"])
             yb = out["y_birth"] if g.dim == 2 else out["z_birth"] * 0
             yy = out["y"] if g.dim == 2 else out["z"] * 0
+            flag = None
+            if self.aligned_wall is not None:
+                flag = self.aligned_wall.clip(out["z_birth"], yb, out["z"], yy)
             dep(out["z_birth"], yb, out["z"], yy, out["u0"], out["u1"], out["u2"], out["w"], n, sp.q)
-            sp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
+            if flag is not None and flag.any():
+                newborn = Species(sp.spec, self.ev, sp.index, capacity=n)
+                newborn.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
+                self._account(newborn, flag)
+                keep = flag == 0
+                sp.add(*(out[key][keep] for key in ("z", "y", "u0", "u1", "u2", "w")))
+            else:
+                sp.add(out["z"], out["y"], out["u0"], out["u1"], out["u2"], out["w"])
         for sp, out, _ in see_births:
             # secondaries whose free-flight sub-step would leave the vacuum start at the surface
             tmp = Species(sp.spec, self.ev, sp.index, capacity=len(out["z"]))
