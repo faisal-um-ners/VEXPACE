@@ -40,8 +40,8 @@ def _dual(func):
     fser = types.FunctionType(func.__code__, func.__globals__, func.__name__ + "_serial",
                               func.__defaults__, func.__closure__)
     fser.__qualname__ = func.__qualname__ + "_serial"
-    par = njit(parallel=True, fastmath=True, cache=True, nogil=True)(func)
-    par.serial = njit(parallel=False, fastmath=True, cache=True, nogil=True)(fser)
+    par = njit(parallel=True, fastmath=True, cache=True, nogil=True, error_model="numpy")(func)
+    par.serial = njit(parallel=False, fastmath=True, cache=True, nogil=True, error_model="numpy")(fser)
     return par
 
 
@@ -269,62 +269,179 @@ def push_fields_2d(z, y, u0, u1, u2, n, P, qm, dt, hand, rz, ic2, pusher, move):
         u0[p], u1[p], u2[p] = a, b, c
 
 
-# ``gather_push_*`` do the gather and the push of a uniform grid in one pass over the particles,
-# without storing the gathered fields.  ``source`` adds the energy-conserving part to the nodal
-# fields F: 0 none, 1 the potential phi (ES), 2 the Yee fields (EM).  ``nodal`` = False skips F,
-# for F = 0.
-@njit(fastmath=True, cache=True, nogil=True, parallel=True)
+# ``gather_push_*`` do the gather and the push of a uniform grid in one pass over the particles.
+# ``source`` adds the energy-conserving part to the nodal fields F: 0 none, 1 the potential phi (ES),
+# 2 the Yee fields (EM).  ``nodal`` = False skips F, for F = 0.
+#
+# The particles are handled in blocks that stay in the processor cache.  Every step of a block is a
+# short loop without branches or range checks, which the compiler turns into vector instructions.
+# The rows of the block buffer W are u0 u1 u2, E0 E1 E2 B0 B1 B2, dt/gamma, and the positions in
+# the cell along both axes.
+BLOCK = 256
+
+
+def _vector(**options):
+    return njit(fastmath=True, cache=True, nogil=True, error_model="numpy", **options)
+
+
+@njit(inline="always", fastmath=True)
+def _momentum_loop(W, qm, dt, hand, ic2, pusher):
+    u0, u1, u2, e0, e1, e2, b0, b1, b2, s = W[0], W[1], W[2], W[3], W[4], W[5], W[6], W[7], W[8], W[9]
+    for k in range(BLOCK):
+        a, b, c = _momentum(u0[k], u1[k], u2[k], e0[k], e1[k], e2[k], b0[k], b1[k], b2[k],
+                            qm, dt, hand, ic2, pusher)
+        u0[k], u1[k], u2[k] = a, b, c
+        s[k] = dt / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
+
+
+@_vector()
+def _momentum_block(W, qm, dt, hand, ic2, pusher):
+    if pusher == BORIS:                  # one loop per scheme, each without a branch
+        _momentum_loop(W, qm, dt, hand, ic2, BORIS)
+    elif pusher == VAY:
+        _momentum_loop(W, qm, dt, hand, ic2, VAY)
+    else:
+        _momentum_loop(W, qm, dt, hand, ic2, HIGUERA_CARY)
+
+
+@_vector()
+def _locate_block(x, xmin, dx, cells, cell, frac):
+    """Cell of every particle and its position in the cell."""
+    for k in range(len(x)):
+        v = (x[k] - xmin) / dx
+        i = min(max(int(v), 0), cells - 1)
+        cell[k] = i
+        frac[k] = v - i
+
+
+@_vector()
+def _add_line(A, cell, step, frac, out):
+    """Add the linear value between the entries ``cell`` and ``cell + step`` of the flat array A."""
+    st = np.uint64(step)
+    for k in range(len(cell)):
+        m = np.uint64(cell[k])
+        v = A[m]
+        out[k] += v + frac[k] * (A[m + st] - v)
+
+
+@_vector()
+def _add_square(A, cell, row, a, b, out):
+    """Add the bilinear value of the flat nodal array A with ``row`` nodes along y."""
+    one, up = np.uint64(1), np.uint64(row)
+    for k in range(len(cell)):
+        m = np.uint64(cell[k])
+        lo, hi = A[m], A[m + up]
+        lo += b[k] * (A[m + one] - lo)
+        hi += b[k] * (A[m + up + one] - hi)
+        out[k] += lo + a[k] * (hi - lo)
+
+
+@_vector()
+def _load_block(W, u0, u1, u2):
+    m = len(u0)
+    W[0, :m] = u0
+    W[1, :m] = u1
+    W[2, :m] = u2
+    W[3:9] = 0.0
+
+
+@_vector()
+def _gather_push_block_1d(z, u0, u1, u2, zmin, dz, nz, nodal, F, source, phi, hz, E0, E1, E2, B1, B2,
+                          qm, dt, hand, ic2, pusher, W, cell):
+    m = len(z)
+    a = W[10, :m]
+    _locate_block(z, zmin, dz, nz, cell, a)
+    _load_block(W, u0, u1, u2)
+    if nodal:
+        for f in range(6):
+            _add_line(F[f], cell, 1, a, W[3 + f, :m])
+    if source == 1:
+        for k in range(m):
+            i = cell[k]
+            W[3, k] -= (phi[i + 1] - phi[i]) / hz[i]
+    elif source == 2:
+        for k in range(m):
+            i = cell[k]
+            W[3, k] += E0[i]
+            W[7, k] += B1[i]
+            W[8, k] += B2[i]
+        _add_line(E1, cell, 1, a, W[4, :m])
+        _add_line(E2, cell, 1, a, W[5, :m])
+    _momentum_block(W, qm, dt, hand, ic2, pusher)
+    u0[:], u1[:], u2[:] = W[0, :m], W[1, :m], W[2, :m]
+    s = W[9]
+    for k in range(m):
+        z[k] += s[k] * u0[k]
+
+
+@_vector(parallel=True)
 def gather_push_1d(z, u0, u1, u2, n, zmin, dz, nz, nodal, F, source, phi, hz, E0, E1, E2, B1, B2,
                    qm, dt, hand, ic2, pusher):
-    for p in prange(n):
-        x = (z[p] - zmin) / dz
-        i = _cell_of(x, nz)
-        a = x - i
-        e0 = e1 = e2 = b0 = b1 = b2 = 0.0
-        if nodal:
-            e0, e1, e2 = (_lerp(F[0, i], F[0, i + 1], a), _lerp(F[1, i], F[1, i + 1], a),
-                          _lerp(F[2, i], F[2, i + 1], a))
-            b0, b1, b2 = (_lerp(F[3, i], F[3, i + 1], a), _lerp(F[4, i], F[4, i + 1], a),
-                          _lerp(F[5, i], F[5, i + 1], a))
-        if source == 1:
-            e0 -= (phi[i + 1] - phi[i]) / hz[i]
-        elif source == 2:
-            e0 += E0[i]
-            e1 += _lerp(E1[i], E1[i + 1], a)
-            e2 += _lerp(E2[i], E2[i + 1], a)
-            b1 += B1[i]
-            b2 += B2[i]
-        a, b, c = _momentum(u0[p], u1[p], u2[p], e0, e1, e2, b0, b1, b2, qm, dt, hand, ic2, pusher)
-        u0[p], u1[p], u2[p] = a, b, c
-        z[p] += dt * a / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
+    blocks = (n + BLOCK - 1) // BLOCK
+    batch = min(max(blocks // 16, 1), 32)        # blocks that share one buffer
+    for t in prange((blocks + batch - 1) // batch):
+        W, cell = np.zeros((11, BLOCK)), np.empty(BLOCK, np.int64)
+        for q in range(t * batch, min((t + 1) * batch, blocks)):
+            c = slice(q * BLOCK, min((q + 1) * BLOCK, n))
+            _gather_push_block_1d(z[c], u0[c], u1[c], u2[c], zmin, dz, nz, nodal, F, source, phi, hz,
+                                  E0, E1, E2, B1, B2, qm, dt, hand, ic2, pusher, W,
+                                  cell[:c.stop - c.start])
 
 
-@njit(fastmath=True, cache=True, nogil=True, parallel=True)
+@_vector()
+def _gather_push_block_2d(z, y, u0, u1, u2, zmin, ymin, dz, dy, nz, ny, nodal, F, source, phi, hz, hy,
+                          E0, E1, E2, B0, B1, B2, qm, dt, hand, rz, ic2, pusher, W, cell, cell_y):
+    m = len(z)
+    a, b, row = W[10, :m], W[11, :m], ny + 1
+    _locate_block(z, zmin, dz, nz, cell, a)
+    _locate_block(y, ymin, dy, ny, cell_y, b)
+    _load_block(W, u0, u1, u2)
+    if source == 1:
+        for k in range(m):
+            i, j = cell[k], cell_y[k]
+            p00, p01, p10, p11 = phi[i, j], phi[i, j + 1], phi[i + 1, j], phi[i + 1, j + 1]
+            W[3, k] -= _lerp(p10 - p00, p11 - p01, b[k]) / hz[i]
+            W[4, k] -= _lerp(p01 - p00, p11 - p10, a[k]) / hy[j]
+    elif source == 2:
+        for k in range(m):
+            f0, f1, f2, g0, g1, g2 = _yee_at(E0, E1, E2, B0, B1, B2, cell[k], cell_y[k], a[k], b[k])
+            W[3, k] += f0
+            W[4, k] += f1
+            W[5, k] += f2
+            W[6, k] += g0
+            W[7, k] += g1
+            W[8, k] += g2
+    if nodal:
+        for k in range(m):
+            cell[k] = cell[k] * row + cell_y[k]
+        for f in range(6):
+            _add_square(F[f].reshape(-1), cell, row, a, b, W[3 + f, :m])
+    _momentum_block(W, qm, dt, hand, ic2, pusher)
+    s = W[9]
+    for k in range(m):
+        z[k] += s[k] * W[0, k]
+    if rz:
+        for k in range(m):
+            y[k], W[1, k], W[2, k] = _drift_rz(y[k], W[1, k], W[2, k], s[k])
+    else:
+        for k in range(m):
+            y[k] += s[k] * W[1, k]
+    u0[:], u1[:], u2[:] = W[0, :m], W[1, :m], W[2, :m]
+
+
+@_vector(parallel=True)
 def gather_push_2d(z, y, u0, u1, u2, n, zmin, ymin, dz, dy, nz, ny, nodal, F, source, phi, hz, hy,
                    E0, E1, E2, B0, B1, B2, qm, dt, hand, rz, ic2, pusher):
-    for p in prange(n):
-        x, v = (z[p] - zmin) / dz, (y[p] - ymin) / dy
-        i, j = _cell_of(x, nz), _cell_of(v, ny)
-        a, b = x - i, v - j
-        e0 = e1 = e2 = b0 = b1 = b2 = 0.0
-        if nodal:
-            e0, e1, e2 = _bilerp(F[0], i, j, a, b), _bilerp(F[1], i, j, a, b), _bilerp(F[2], i, j, a, b)
-            b0, b1, b2 = _bilerp(F[3], i, j, a, b), _bilerp(F[4], i, j, a, b), _bilerp(F[5], i, j, a, b)
-        if source == 1:
-            p00, p01, p10, p11 = phi[i, j], phi[i, j + 1], phi[i + 1, j], phi[i + 1, j + 1]
-            e0 -= _lerp(p10 - p00, p11 - p01, b) / hz[i]
-            e1 -= _lerp(p01 - p00, p11 - p10, a) / hy[j]
-        elif source == 2:
-            f0, f1, f2, g0, g1, g2 = _yee_at(E0, E1, E2, B0, B1, B2, i, j, a, b)
-            e0, e1, e2, b0, b1, b2 = e0 + f0, e1 + f1, e2 + f2, b0 + g0, b1 + g1, b2 + g2
-        a, b, c = _momentum(u0[p], u1[p], u2[p], e0, e1, e2, b0, b1, b2, qm, dt, hand, ic2, pusher)
-        s = dt / math.sqrt(1.0 + (a * a + b * b + c * c) * ic2)
-        z[p] += s * a
-        if rz:
-            y[p], b, c = _drift_rz(y[p], b, c, s)
-        else:
-            y[p] += s * b
-        u0[p], u1[p], u2[p] = a, b, c
+    blocks = (n + BLOCK - 1) // BLOCK
+    batch = min(max(blocks // 16, 1), 32)        # blocks that share one buffer
+    for t in prange((blocks + batch - 1) // batch):
+        W, cell = np.zeros((12, BLOCK)), np.empty((2, BLOCK), np.int64)
+        for q in range(t * batch, min((t + 1) * batch, blocks)):
+            c = slice(q * BLOCK, min((q + 1) * BLOCK, n))
+            m = c.stop - c.start
+            _gather_push_block_2d(z[c], y[c], u0[c], u1[c], u2[c], zmin, ymin, dz, dy, nz, ny, nodal, F,
+                                  source, phi, hz, hy, E0, E1, E2, B0, B1, B2, qm, dt, hand, rz, ic2,
+                                  pusher, W, cell[0, :m], cell[1, :m])
 
 
 # ============================================================================

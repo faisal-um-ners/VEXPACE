@@ -28,6 +28,7 @@ from skfem import (Basis, BilinearForm, ElementLineP1, ElementQuad1, MeshLine,
 from skfem.helpers import dot, grad
 
 from ..constants import eps0
+from .fast_poisson import FastPoisson
 
 
 class PoissonFEM:
@@ -118,6 +119,10 @@ class PoissonFEM:
         # the factors, and with them every solve, much smaller
         self.lu = spla.splu(Kff, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0,
                             options={"SymmetricMode": True})
+        if g.dim == 2:                   # same solution, faster, where the unknowns form a rectangle
+            nodes = (g.nz + (not periodic_z), g.ny + 1 - self.periodic_y)
+            self.lu = FastPoisson.build(g, ~dmask.reshape(nodes), eps0 * eps_el, Kff,
+                                        self.lu.L.nnz + self.lu.U.nnz, periodic_z, self.periodic_y) or self.lu
         # lumped volumes for neutralisation (FEM units: divide RZ by 2 pi)
         vol = g.node_volume.ravel() / (2 * np.pi if g.rz else 1.0)
         self.vol_red = self.R.T @ vol
