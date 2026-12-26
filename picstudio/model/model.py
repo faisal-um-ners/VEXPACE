@@ -55,6 +55,8 @@ def complete(model: dict) -> dict:
     for side in S.SIDES:
         b[side].update((m.get("boundaries", {}) or {}).get(side, {}) or {})
     m["boundaries"] = b
+    from ..fields.wall_treatment import migrate as _migrate_walls
+    _migrate_walls(m["simulation"], m.get("objects", []) or [])
     _migrate_line_probes(m)
     _migrate_emitter_velocities(m)
     _migrate_pulses(m)
@@ -270,6 +272,19 @@ def validate(model: dict) -> list[tuple[str, str]]:
             msgs.append(("error", f"Boundaries: {a} and {c} must both be periodic"))
     if geom == "2D-RZ" and ev.num(dom["y_min"]) == 0 and b["y_min"]["field"] != "axis":
         msgs.append(("warning", "RZ with r_min = 0: y_min boundary treated as axis"))
+    from ..fields import wall_treatment as walls
+    if sim["wall_treatment"] != "staircase" and walls.active(m) == "staircase":
+        msgs.append(("info", "Wall treatment applies to the planar 2D-ZY electromagnetic solver only; "
+                             "this model runs with stair-step walls."))
+    msgs += [("error", text) for text in walls.problems(m, ev)]
+    if walls.active(m) != "staircase" and not any(level == "error" for level, _ in msgs):
+        try:
+            shown = walls.preview(m, ev)
+            if shown["kind"] in walls.CUT_CELL:
+                msgs.append(("info", f"Conformal walls: {len(shown['cut']):,} cut cells; smallest open "
+                                     f"fraction {100 * shown['smallest']:.2g} %."))
+        except Exception as exc:  # noqa: BLE001
+            msgs.append(("error", f"Wall treatment '{walls.LABELS[walls.active(m)]}': {exc}"))
     names = [s["name"] for s in m["species"]]
     if len(set(names)) != len(names):
         msgs.append(("error", "Species names must be unique"))

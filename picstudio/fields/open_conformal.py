@@ -29,6 +29,8 @@ class OpenConformal2D(ConformalCavity2D):
         full = np.isclose(trajectory.area,grid.dz*grid.dy,rtol=0,atol=1e-10*grid.dz*grid.dy)
         self.particle_cells = (full & self.edge0[:,:-1] & self.edge0[:,1:] &
                                self.edge1[:-1,:] & self.edge1[1:,:])
+        for cell in trajectory.cut:         # also full cells beside a partly metal grid edge
+            self.particle_cells[cell] = False
         self.particle_current = False
         self._conformal_dt = None
 
@@ -51,7 +53,7 @@ class OpenConformal2D(ConformalCavity2D):
         face = self.wall_trajectory.grid_face(a,b,i,j)
         if face is not None:
             k,i,j = face
-            if (self.edge0,self.edge1)[k][i,j]:
+            if (self.edge0,self.edge1)[k][i,j] and not self.wall_trajectory.metal_part(face,a,b):
                 return k,i,j,float(np.sign(b[k]-a[k]))
         return None
 

@@ -4,6 +4,7 @@ scikit-fem>=8.0
 numba>=0.56
 matplotlib>=3.5
 PySide6>=6.4
+shapely>=2.1; python_version >= "3.10"   # conformal walls (open structures)
 # optional: MPI parallel runs (also needs an MPI library, e.g. 'pip install mpich' or OpenMPI)
 # mpi4py>=3.1
 pytest
