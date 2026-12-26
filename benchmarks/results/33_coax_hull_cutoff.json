@@ -4,10 +4,10 @@
   "rows": [
     {
       "case": "B = 0.95 B*: anode current / B = 0 current (conducting, > 0.3)",
-      "value": 0.7459101563811334,
+      "value": 0.7459101563753844,
       "reference": 1.0,
       "unit": "",
-      "error": -0.25408984361886655,
+      "error": -0.2540898436246156,
       "tol": 0.7,
       "passed": true
     },

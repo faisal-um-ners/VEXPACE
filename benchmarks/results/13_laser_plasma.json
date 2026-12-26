@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "underdense n = 0.5 n_c: group velocity / c",
-      "value": 0.7092618178560356,
+      "value": 0.7092636094137292,
       "reference": 0.7071067811865476,
       "unit": "",
-      "error": 0.003047682085401293,
+      "error": 0.0030502157305893896,
       "tol": 0.02,
       "passed": true
     },
     {
       "case": "overdense n = 4 n_c: reflected / incident energy",
-      "value": 0.999681569023568,
+      "value": 0.9996815690235721,
       "reference": 1.0,
       "unit": "",
-      "error": -0.000318430976432027,
+      "error": -0.0003184309764279192,
       "tol": 0.03,
       "passed": true
     }

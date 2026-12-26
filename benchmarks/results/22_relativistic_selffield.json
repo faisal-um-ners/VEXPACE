@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "EM: max |a/a_envelope - 1| (z < 15 cm)",
-      "value": 0.08981898636654229,
+      "value": 0.09198373490724387,
       "reference": 0.0,
       "unit": "",
-      "error": 0.08981898636654229,
+      "error": 0.09198373490724387,
       "tol": 0.1,
       "passed": true
     },
     {
       "case": "ES+self-B: max |a/a_envelope - 1| (z < 15 cm)",
-      "value": 0.014358178860643833,
+      "value": 0.01459608304247939,
       "reference": 0.0,
       "unit": "",
-      "error": 0.014358178860643833,
+      "error": 0.01459608304247939,
       "tol": 0.05,
       "passed": true
     }

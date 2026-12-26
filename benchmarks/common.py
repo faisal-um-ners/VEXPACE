@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 
@@ -10,6 +11,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.text  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -80,6 +82,24 @@ def fit_growth(t, y, lo, hi):
     return p[0], sel
 
 
+# plain-text symbols in figure labels -> typeset symbols
+_SYMBOLS = [
+    (r"\bsqrt\(2<r\^2>\)", r"$\\sqrt{2\\langle r^2\\rangle}$"), (r"\bsqrt\(W_field\)", r"$\\sqrt{W_{field}}$"),
+    (r"\(z/d\)\^\{4/3\}", r"$(z/d)^{4/3}$"), (r"\(beta gamma\)\^3", "(βγ)³"), (r"\bgamma\^2", "γ²"),
+    (r"\bw_pb\b", r"$\\omega_{pb}$"), (r"\bw_p\b", r"$\\omega_p$"), (r"\blambda_(\w)\b", r"$\\lambda_\1$"),
+    (r"\bdelta_ens\b", r"$\\delta_{ens}$"), (r"\bz_head\b", r"$z_{head}$"),
+    (r"\b([EJWB])_(CL|anode|theory|max|field|linear|lin|H|z)\b", r"$\1_{\2}$"), (r"\b([nvk])_([bpcg])\b", r"$\1_\2$"),
+    (r"\b([Vv])0\b", r"$\1_0$"), (r"\b([mh])\^2(?!\d)", r"\1²"), (r"\bm\^-2 s\^-1", "m⁻² s⁻¹"), (r"\bw = ", "ω = "),
+    (r"(\d)\*gamma\b", r"\1γ"), (r"\balpha\b", "α"), (r"\bbeta\b", "β"), (r"\bgamma\b", "γ"), (r"\bdelta\b", "δ"),
+    (r"\bDelta\b", "Δ"), (r"\blambda\b", "λ"), (r"\bphi\b", "φ"), (r"\bpi\b", "π")]
+
+
+def typeset(text):
+    for pattern, symbol in _SYMBOLS:
+        text = re.sub(pattern, symbol, text)
+    return text
+
+
 def record(name, title, rows, fig=None, notes=""):
     """rows: list of dicts with keys case, value, reference, unit, error (rel), passed."""
     data = {"name": name, "title": title, "rows": rows, "notes": notes,
@@ -87,7 +107,10 @@ def record(name, title, rows, fig=None, notes=""):
     with open(os.path.join(RESULTS, f"{name}.json"), "w") as fh:
         json.dump(data, fh, indent=2, default=float)
     if fig is not None:
-        fig.savefig(os.path.join(RESULTS, f"{name}.png"), dpi=130)
+        for t in fig.findobj(matplotlib.text.Text):
+            if "$" not in t.get_text():
+                t.set_text(typeset(t.get_text()))
+        fig.savefig(os.path.join(RESULTS, f"{name}.png"), dpi=130, bbox_inches="tight")
         plt.close(fig)
     print(f"== {title}")
     for r in rows:

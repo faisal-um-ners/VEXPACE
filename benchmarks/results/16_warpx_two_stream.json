@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "growth rate gamma/w_pb  (WarpX reference)",
-      "value": 0.4987736476970955,
-      "reference": 0.49857953404370026,
+      "value": 0.4987736476970967,
+      "reference": 0.49857953404369926,
       "unit": "",
-      "error": 0.0003893333764040108,
+      "error": 0.0003893333764086737,
       "tol": 0.03,
       "passed": true
     },
     {
       "case": "saturated field energy (WarpX reference)",
-      "value": 3.118968626325288e-07,
-      "reference": 2.98850541272462e-07,
+      "value": 3.118968626325065e-07,
+      "reference": 2.98850541272188e-07,
       "unit": "",
-      "error": 0.0436550032819667,
+      "error": 0.04365500328284866,
       "tol": 0.1,
       "passed": true
     }

@@ -886,7 +886,7 @@
  ],
  "mcc": {
   "gas": "He",
-  "gas_folder": "/Users/mdarifuzzamanfaisal/VEXPACE/picstudio/mcc/gases/He",
+  "gas_folder": "picstudio/mcc/gases/He",
   "source": "github.com/BLAST-WarpX/warpx-data MCC_cross_sections/He (see README.md); the set used in the Turner et al. (2013) CCP benchmark",
   "pressure_Pa": 3.992836908,
   "temperature_K": 300.0,

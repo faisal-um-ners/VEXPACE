@@ -4,10 +4,10 @@
   "rows": [
     {
       "case": "EM wave in plasma, ck = 1 w_p: w / sqrt(w_p^2 + c^2 k^2)",
-      "value": 1.0000305922671768,
+      "value": 1.000030592267058,
       "reference": 1.0,
       "unit": "",
-      "error": 3.0592267176832166e-05,
+      "error": 3.05922670580383e-05,
       "tol": 0.01,
       "passed": true
     },

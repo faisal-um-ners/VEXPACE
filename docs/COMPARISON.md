@@ -49,7 +49,7 @@ VEXPACE is not a complete translation of WarpX. The software architectures diffe
 
 ## Code-to-code results (benchmarks 16–19, 26)
 
-Identical problems were run with WarpX 26.09, built from source with the 1D, 2D and RZ dimensions:
+Identical problems were run with WarpX 26.12 (1D, 2D and RZ executables; the trajectories of benchmark 26 are from WarpX 26.09):
 
 | Problem | Compared quantity | Difference |
 |---|---|---|
@@ -68,7 +68,7 @@ XOOPIC and MAGIC are compared through published laws that those codes are common
 * Child–Langmuir (1D, relativistic), Lau's 2D strip law, and Langmuir–Blodgett coaxial flow;
 * Hull cutoff;
 * cavity eigenfrequencies;
-* the A6 magnetron: π-mode cold test 2.313 GHz. The hot test at the experimental point (360 kV, 0.8 T; Bekefi & Orzechowski 1976) oscillates in the π mode at 2.16 GHz, 6 % below the measured ~2.3 GHz;
+* the A6 magnetron: π-mode cold test 2.313 GHz. The hot test at the experimental point (360 kV, 0.8 T; Bekefi & Orzechowski 1976) oscillates in the π mode at 2.10 GHz, 9 % below the measured ~2.3 GHz;
 * Hull (planar; cylindrical after Lovelace & Ott) and Buneman–Hartree thresholds: the planar vane magnetron oscillates inside the Hull–BH window and stays quiet above the BH field;
 * the Pierce diode instability: exact dispersion roots, as reproduced by XPDP1/XOOPIC.
 

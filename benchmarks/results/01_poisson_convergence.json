@@ -13,28 +13,28 @@
     },
     {
       "case": "2D-ZY: convergence order",
-      "value": 2.0022332057440164,
+      "value": 2.0022332056054633,
       "reference": 2.0,
       "unit": "",
-      "error": 0.00111660287200821,
+      "error": 0.0011166028027316255,
       "tol": 0.1,
       "passed": true
     },
     {
       "case": "2D-RZ: convergence order",
-      "value": 1.9315479742742536,
+      "value": 1.931547974128924,
       "reference": 2.0,
       "unit": "",
-      "error": -0.03422601286287319,
+      "error": -0.03422601293553795,
       "tol": 0.1,
       "passed": true
     },
     {
       "case": "coax RZ: convergence order",
-      "value": 1.9955245589946184,
+      "value": 1.9955245596628952,
       "reference": 2.0,
       "unit": "",
-      "error": -0.0022377205026907765,
+      "error": -0.002237720168552393,
       "tol": 0.1,
       "passed": true
     },

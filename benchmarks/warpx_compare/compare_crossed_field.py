@@ -281,7 +281,7 @@ def main(which=("planar", "coax")):
                 res, prm, "z (mm)", "B_H",
                 f"V = 10 kV, d = 5 mm, Hull field B_H = {prm['BH'] * 1e3:.2f} mT (relativistic planar). Electrons "
                 f"injected at J = 0.25 J_CL with 2 eV normal energy, periodic 8-cell strip along the cathode. "
-                f"WarpX 26.09 2D (XZ, ES labframe, use_filter = 0) vs VEXPACE 2D-ZY, same dt, shape, pusher and "
+                f"WarpX 26.12 2D (XZ, ES labframe, use_filter = 0) vs VEXPACE 2D-ZY, same dt, shape, pusher and "
                 f"energy-conserving gather. Above B_H all electrons return to the cathode (twice the charge in "
                 f"the gap, the potential depressed near the cathode). Compared after the start-up, t = 1-2.2 ns, while the "
                 f"insulated hub is still laminar (later it develops the 2D diocotron/turbulent hub in both codes).")
@@ -292,7 +292,7 @@ def main(which=("planar", "coax")):
                 res, prm, "r (mm)", "B*",
                 f"Coaxial gap, inner cathode a = 5 mm, anode b = 10 mm, V = 10 kV, axial B. Hull field "
                 f"B* = (m c / e d_e) sqrt(gamma^2 - 1), d_e = (b^2 - a^2)/(2b) (Lovelace & Ott 1974) = "
-                f"{prm['Bs'] * 1e3:.2f} mT. Electrons injected radially at J = 0.25 J_CL(b - a), 2 eV. WarpX 26.09 RZ "
+                f"{prm['Bs'] * 1e3:.2f} mT. Electrons injected radially at J = 0.25 J_CL(b - a), 2 eV. WarpX 26.12 RZ "
                 f"(r_min = a, ES labframe) vs VEXPACE 2D-RZ (annular domain).")
 
 

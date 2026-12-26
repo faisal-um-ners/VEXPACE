@@ -4,19 +4,19 @@
   "rows": [
     {
       "case": "max |phi_PIC - phi_WarpX| / V",
-      "value": 0.0005487801745358069,
+      "value": 0.0005508498378663944,
       "reference": 0.0,
       "unit": "",
-      "error": 0.0005487801745358069,
+      "error": 0.0005508498378663944,
       "tol": 0.02,
       "passed": true
     },
     {
       "case": "max |phi_PIC - phi_theory| / V",
-      "value": 0.0028253152164908783,
+      "value": 0.002827394173942821,
       "reference": 0.0,
       "unit": "",
-      "error": 0.0028253152164908783,
+      "error": 0.002827394173942821,
       "tol": 0.02,
       "passed": true
     }

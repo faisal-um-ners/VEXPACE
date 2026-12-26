@@ -67,6 +67,9 @@ def run_case(key):
     m = load(os.path.join(ROOT, "examples", c["file"]))
     m["parameters"].update(c["params"])
     m["simulation"]["t_end"] = c["t_end"]
+    for o in m["objects"]:
+        if o["name"] == "anode block":
+            o["record_current"] = True
     m["diagnostics"].update(field_every="5000", particle_every="5000", live_every="100000000")
     out = os.path.join(WORK, "magnetron_" + key)
     Simulation(m, out_dir=out).run()

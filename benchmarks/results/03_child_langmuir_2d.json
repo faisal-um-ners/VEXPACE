@@ -4,46 +4,46 @@
   "rows": [
     {
       "case": "strip W/d = 1: J/J_CL vs Lau (2001)",
-      "value": 1.3168020190725847,
+      "value": 1.3168020190725869,
       "reference": 1.3141,
       "unit": "",
-      "error": 0.002056174623380702,
+      "error": 0.0020561746233824785,
       "tol": 0.04,
       "passed": true
     },
     {
       "case": "strip W/d = 2: J/J_CL vs Lau (2001)",
-      "value": 1.1718259929924824,
+      "value": 1.171825992992472,
       "reference": 1.15715,
       "unit": "",
-      "error": 0.012682878617709337,
+      "error": 0.012682878617700455,
       "tol": 0.04,
       "passed": true
     },
     {
       "case": "strip W/d = 4: J/J_CL vs Lau (2001)",
-      "value": 1.0990789708186273,
+      "value": 1.0990789708186224,
       "reference": 1.0786,
       "unit": "",
-      "error": 0.01898662230542114,
+      "error": 0.0189866223054167,
       "tol": 0.04,
       "passed": true
     },
     {
       "case": "disk R/d = 1: J/J_CL vs Lau 1+d/4R (approx.)",
-      "value": 1.3325147140511204,
+      "value": 1.3325147140510802,
       "reference": 1.25,
       "unit": "",
-      "error": 0.0660117712408963,
+      "error": 0.0660117712408641,
       "tol": 0.1,
       "passed": true
     },
     {
       "case": "disk R/d = 4: J/J_CL vs Lau 1+d/4R (approx.)",
-      "value": 1.1001709201898995,
+      "value": 1.1001709201898826,
       "reference": 1.0625,
       "unit": "",
-      "error": 0.0354549837081406,
+      "error": 0.03545498370812483,
       "tol": 0.1,
       "passed": true
     }
