@@ -64,6 +64,11 @@ class Simulation:
             from ..diagnostics.energy import EnergyDiagnostics
             EnergyDiagnostics.validate(m)
         self.ev = ev = evaluator(m)
+        from ..fields import wall_treatment
+        self.wall_treatment = wall_treatment.active(m)
+        errors = wall_treatment.problems(m, ev)
+        if errors:
+            raise ValueError("\n".join(errors))
         self.log_fn = log
         self.comm = comm if comm is not None else get_comm(m["parallel"]["mode"])
         self.rank, self.size = self.comm.rank, self.comm.size
@@ -74,6 +79,11 @@ class Simulation:
         if backend is None:
             configured = m["parallel"].get("backend", "default")
             backend = None if configured == "default" else configured
+        if self.wall_treatment != "staircase":
+            from ..gpu import requested
+            if requested(backend) != "cpu":
+                self.log("WARNING: this wall treatment runs on the CPU only; the GPU setting is ignored.")
+            backend = "cpu"
         self.gpu = select_backend(backend, self.rank, self.log)
         self.K = self.gpu.kernels() if self.gpu is not None else K
         sim, dom = m["simulation"], m["domain"]
@@ -161,47 +171,28 @@ class Simulation:
         self.rng = np.random.default_rng(int(sim.get("seed", 12345)) + 7919 * self.rank)
         self.conformal_cavity = None
         self.aligned_wall = None
-        if sim.get("conformal_cavity", False):
-            from ..fields.conformal_cavity import ConformalCavity2D, model_error
-            if self.gpu is not None or self.size != 1:
-                raise ValueError("Experimental conformal electromagnetics is single-rank CPU only.")
-            if sim.get("conformal_open", False):
-                from ..fields.open_conformal import OpenConformal2D
-                if ((self.geometry,sim["solver"],self.em_conductors) !=
-                        ("2D-ZY","electromagnetic","pec only") or self.work_centered or
-                        self.smooth or self.j_filter or sim.get("initial_field") != "none" or
-                        sim.get("field_gathering","auto") not in ("auto","energy-conserving") or
-                        m["diagnostics"].get("energy_enabled",False) or m["sources"]):
-                    raise ValueError("Open conformal PIC requires unfiltered planar PEC/SIBC electromagnetics.")
-                if any(b["particles"] != "absorb" or b["field"] not in
-                       ("absorbing","surface_impedance","conductor") for b in bnd.values()):
-                    raise ValueError("Open conformal PIC requires absorbing particle ends.")
-                if any(e["model"] != "beam" for e in m["emitters"]):
-                    raise ValueError("Open conformal PIC supports prescribed beam emitters.")
-                if not m["objects"] or any(o["material"] != "surface_impedance" or
-                       o["shape"] not in ("rectangle","polygon") for o in m["objects"]):
-                    raise ValueError("Open conformal PIC requires rectangular or polygonal SIBC metal.")
-                sigma = np.array([ev.num(o["surface_sigma"]) for o in m["objects"]])
-                if not np.isfinite(sigma).all() or sigma[0]<=0 or np.any(sigma!=sigma[0]):
-                    raise ValueError("Open conformal PIC requires a uniform positive wall conductivity.")
-                self.conformal_cavity = OpenConformal2D(g,self.mats,bnd,sigma[0])
-            elif all(o.get("material") in ("conductor", "surface_impedance") for o in m["objects"]):
-                from ..particles.aligned_wall import AlignedWall
-                self.aligned_wall = AlignedWall(g, self.mats, m)
-            else:
-                error = model_error(m)
-                if error:
-                    raise ValueError(error)
-                enclosure = self.mats.shapes[0]
-                if (enclosure.p[0] > g.z_min or enclosure.p[1] < g.z_max or
-                        enclosure.p[2] > g.y_min or enclosure.p[3] < g.y_max):
-                    raise ValueError("The conformal cavity metal enclosure must fill the grid.")
-                wall = m["objects"][0]
-                sigma = ev.num(wall["surface_sigma"]) if wall["material"]=="surface_impedance" else None
-                if sigma is not None and (not np.isfinite(sigma) or sigma<=0):
-                    raise ValueError("Conformal wall conductivity must be positive and finite.")
-                self.conformal_cavity = ConformalCavity2D(
-                    g, self.mats, bnd, sigma, offgrid_grating=sim.get("conformal_grating", False))
+        if self.wall_treatment != "staircase":
+            if self.size != 1:
+                raise ValueError("Conformal and grid-aligned wall treatments run in a single process (no MPI).")
+            self.log(f"Wall treatment: {wall_treatment.LABELS[self.wall_treatment]}")
+        if self.wall_treatment == "aligned":
+            from ..particles.aligned_wall import AlignedWall
+            self.aligned_wall = AlignedWall(g, self.mats, m)
+        elif self.wall_treatment == "conformal":
+            from ..fields.open_conformal import OpenConformal2D
+            self.conformal_cavity = OpenConformal2D(g, self.mats, bnd, ev.num(m["objects"][0]["surface_sigma"]))
+        elif self.wall_treatment != "staircase":
+            from ..fields.conformal_cavity import ConformalCavity2D
+            enclosure = self.mats.shapes[0]
+            if (enclosure.p[0] > g.z_min or enclosure.p[1] < g.z_max or
+                    enclosure.p[2] > g.y_min or enclosure.p[3] < g.y_max):
+                raise ValueError("The conformal cavity metal enclosure must fill the grid.")
+            wall = m["objects"][0]
+            sigma = ev.num(wall["surface_sigma"]) if wall["material"]=="surface_impedance" else None
+            if sigma is not None and (not np.isfinite(sigma) or sigma<=0):
+                raise ValueError("Conformal wall conductivity must be positive and finite.")
+            self.conformal_cavity = ConformalCavity2D(
+                g, self.mats, bnd, sigma, offgrid_grating=self.wall_treatment == "conformal grating cavity")
         # time step -------------------------------------------------------------
         self.t_end = ev.num(sim["t_end"])
         self.dt = self._choose_dt()
@@ -217,7 +208,10 @@ class Simulation:
                 from ..fields.local_es import load_local_particles
                 n = load_local_particles(ld, sp, self.local_es, ev, self.rng, self.rank, self.size)
             else:
-                n = load_particles(ld, sp, g, self.mats, ev, self.rng, self.rank, self.size)
+                vacuum = None
+                if self.conformal_cavity is not None:
+                    vacuum = self.conformal_cavity.vacuum
+                n = load_particles(ld, sp, g, self.mats, ev, self.rng, self.rank, self.size, vacuum=vacuum)
             self.log(f"Loaded {self.comm.allsum(n)} macro-particles of '{sp.name}' ({ld['name']})")
         if self.local_es is not None:
             from ..fields.local_es import LocalEmitter
@@ -346,8 +340,6 @@ class Simulation:
         self.see = see if see.active else None
         self._see_stick = []
         if self.see is not None:
-            if self.aligned_wall is not None or getattr(self.conformal_cavity,"open_conformal",False):
-                raise ValueError("Secondary electron emission is unavailable for open conformal collection.")
             self.log("Secondary electron emission on: " + ", ".join(self.see.names))
 
     # ==========================================================================
@@ -379,7 +371,8 @@ class Simulation:
                 return limit
             dt = ev.num(sim["dt"])
             if not 0<dt<=limit*(1+1e-12):
-                raise ValueError("Time step exceeds conformal cut-cell CFL limit.")
+                raise ValueError(f"Time step {dt:.4g} s exceeds the conformal cut-cell limit {limit:.4g} s "
+                                 "(use dt = auto or a smaller step).")
             return dt
         if self.mats.macro_cell.any():
             # Bound the staggered update using the maximum neighboring B permeability

@@ -24,6 +24,30 @@ def _lbl(geometry):
     return ("z (m)", "r (m)") if geometry == "2D-RZ" else ("z (m)", "y (m)")
 
 
+WALL_COLOR = "#d100b8"          # walls of the conformal / grid-aligned wall treatments
+_WALLS = {}                     # last wall preview: redrawing after a selection change must not rebuild it
+
+
+def wall_preview(model, ev):
+    """``wall_treatment.preview`` of a completed model, remembered until its geometry changes."""
+    import json
+    from ..fields.wall_treatment import active, preview
+    if active(model) == "staircase":
+        return None
+    key = json.dumps([model[k] for k in ("parameters", "simulation", "domain", "boundaries", "objects",
+                                         "emitters", "sources", "mesh_refinements", "diagnostics",
+                                         "parallel")], sort_keys=True, default=str)
+    if _WALLS.get("key") != key:
+        try:
+            result = preview(model, ev)
+        except Exception as exc:  # noqa: BLE001 - shown in the plot
+            result = str(exc)
+        _WALLS.update(key=key, result=result)
+    if isinstance(_WALLS["result"], str):
+        raise ValueError(_WALLS["result"])
+    return _WALLS["result"]
+
+
 def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
     """Draw the model set-up: domain, boundaries, objects, emitters, loaders, sources, probes.
 
@@ -155,6 +179,24 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
                         color=col, zorder=20)
         except Exception as exc:  # noqa: BLE001
             ax.text(0.5, 0.05, f"cannot build mesh: {exc}", transform=ax.transAxes, ha="center", fontsize=8)
+    # walls that the solver uses when they are not the painted cells
+    wall_label = None
+    try:
+        walls = wall_preview(m, ev)
+        if walls is not None:
+            from matplotlib.collections import LineCollection, PolyCollection
+            if walls["cut"]:
+                ax.add_collection(PolyCollection(walls["cut"], facecolors=WALL_COLOR, alpha=0.25, lw=0,
+                                                 zorder=2.6, gid="vexpace-cut-cells"), autolim=False)
+            ax.add_collection(LineCollection(walls["walls"], colors=WALL_COLOR, linewidths=1.8, zorder=6.5,
+                                             capstyle="round", gid="vexpace-conformal-walls"), autolim=False)
+            wall_label = ("grid-aligned walls" if walls["kind"] == "aligned" else
+                          f"conformal walls ({len(walls['cut']):,} cut cells)")
+    except Exception as exc:  # noqa: BLE001
+        import textwrap
+        ax.text(0.5, 0.97, "\n".join(textwrap.wrap(f"Walls not shown.  {exc}", 80)),
+                transform=ax.transAxes, ha="center", va="top", fontsize=8, color="#b00020", zorder=20,
+                bbox=dict(fc="#ffffff", ec="#b00020", alpha=0.9, lw=0.8))
     # boundaries
     b = m["boundaries"]
     segs = {"z_min": ([z0, z0], [y0, y1]), "z_max": ([z1, z1], [y0, y1]),
@@ -262,6 +304,9 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
             used.add(f)
             st = dict(BND_STYLE.get(f, {}))
             handles.append(Line2D([], [], label=f"{f} boundary", **st))
+    if wall_label:
+        handles.append(Line2D([], [], color=WALL_COLOR, lw=1.8, label=wall_label))
+
     def _lab(kind, default):
         items = _names.get(kind, [])
         if not items:
