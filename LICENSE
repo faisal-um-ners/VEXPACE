@@ -5,8 +5,9 @@ Copyright (c) 2026 Md Arifuzzaman Faisal. All rights reserved.
 
 This license applies to original VEXPACE contributions for which Md
 Arifuzzaman Faisal holds the necessary licensing rights, in copies offered
-under these terms. Third-party components, including code adapted from
-WarpX, are governed by their own licenses and are not relicensed here.
+under these terms. Third-party components, including the argon and helium
+cross-section tables from the WarpX project, are governed by their own
+licenses and are not relicensed here.
 See THIRD_PARTY_NOTICES.md and third_party/warpx/NOTICE.txt.
 
 2. PERMITTED USE

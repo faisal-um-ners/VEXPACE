@@ -11,11 +11,6 @@ abstract: >-
   vacuum electron devices in 1D-Z, 2D-ZY and 2D-RZ geometry, with finite-element electrostatic and Yee
   FDTD electromagnetic solvers, a model-builder graphical interface, a command-line runner and a Python API.
 version: "1.3.0"
-doi: "10.5281/zenodo.23512471"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.23512471"
-    description: "Version-specific Zenodo DOI for the archived v1.3.0 release"
 date-released: "2026-10-20"
 license: LicenseRef-VEXPACE-Personal-Internal-Use
 repository-code: "https://github.com/faisal-um-ners/VEXPACE"
@@ -34,7 +29,4 @@ preferred-citation:
     - family-names: "Faisal"
       given-names: "Md Arifuzzaman"
   year: 2026
-  publisher:
-    name: "Zenodo"
-  doi: "10.5281/zenodo.23512471"
-  url: "https://doi.org/10.5281/zenodo.23512471"
+  url: "https://github.com/faisal-um-ners/VEXPACE"

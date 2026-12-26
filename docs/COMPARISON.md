@@ -19,10 +19,9 @@ The entries for the other codes reflect their public documentation as generally 
 
 ## Algorithm-by-algorithm comparison with WarpX
 
-WarpX is distributed under BSD-3-Clause-LBNL. Selected VEXPACE particle
-routines are translated or adapted from WarpX; other components implement
-established numerical methods with a different architecture. See
-[third-party notices](../THIRD_PARTY_NOTICES.md) for provenance and licensing.
+WarpX is a benchmark reference. VEXPACE implements the published numerical
+methods in its own code; only the Ar and He cross-section tables come from the
+WarpX project ([third-party notices](../THIRD_PARTY_NOTICES.md)).
 This table compares numerical formulations in the specified configurations,
 not literal source identity. Benchmark agreement is not proof of identical
 behavior in every configuration.
@@ -34,10 +33,10 @@ behavior in every configuration.
 | RZ on-axis E_z | 4·B_θ/dr with the π·dr²/3 axis volume | 3·B_θ/dr with the same volume (Verboncoeur 2001, exact discrete Gauss law on the axis); 4 if *RZ axis volume correction* is off | **different, documented**: VEXPACE keeps the Gauss-consistent factor |
 | Loop order | push, deposit, filter J, B½, E, B½ (`OneStep_nosub`) | push, boundaries, emission, deposit, (filter J), B½, E, B½ | **similar numerical method, with noted differences**. WarpX applies particle boundaries/injection after the field solve, VEXPACE before deposition, so absorbed particles deposit up to the wall. |
 | Time step, EM | `ComputeDt`, RZ uses the 1.2105/dr² limit, cfl 0.999 | same formulas (RZ 1.2105/dr² term), default cfl 0.95 | **same stated numerical formulation** formula; VEXPACE's default CFL is more conservative |
-| Esirkepov current deposition (1D, 2D, RZ) | `doEsirkepovDepositionShapeN` + RZ volume scaling | `kernels.esirkepov_*` | **same stated numerical formulation** for linear shape (VEXPACE: linear/CIC only) |
+| Esirkepov current deposition (1D, 2D, RZ) | `doEsirkepovDepositionShapeN` + RZ volume scaling | `kernels.esirkepov_*` (closed form) | **same stated numerical formulation** for linear shape (VEXPACE: linear/CIC only) |
 | J filter | bilinear 1-2-1, on by default in Cartesian EM (`warpx.use_filter`) | *Current filter passes* (`current_filter`), default 0 | **same stated numerical formulation** when enabled (benchmark 29; Gauss law exact for the filtered charge, unit test) |
 | Field gather | `doGatherShapeN`, energy-conserving (Galerkin) by default | `gather_ec_yee_*` (EM default), `gather_nodal_*` | **same stated numerical formulation** in EM. ES default is momentum-conserving: the Gauss-law SCL emitter is 2–4 % more accurate with it (see THEORY §3); EC is available. |
-| Pushers Boris / Vay / Higuera–Cary, −dt/2 start, RZ rotation | `UpdateMomentum*.H`, `UpdatePosition.H`, `PushP(-dt/2)` | `kernels._momentum`, `push_fields_*` | **same stated numerical formulation** (benchmark 26: 1e-8…1e-15) |
+| Pushers Boris / Vay / Higuera–Cary, −dt/2 start, RZ rotation | `UpdateMomentum*.H`, `UpdatePosition.H`, `PushP(-dt/2)` | `kernels._momentum`, `push_fields_*`, `gather_push_*` | **same stated numerical formulation** (benchmark 26: 1e-8…1e-15) |
 | Field boundaries | PEC (`WarpX_PEC.cpp`), periodic, split-field PML outside the domain (not in RZ FDTD), Silver–Müller | PEC, PMC, periodic; graded matched-loss absorbing layer inside the domain (also in RZ) | PEC/periodic **similar numerical method, with noted differences**; absorber **different** (more reflection at oblique incidence than a PML; benchmark 11) |
 | Particle boundaries | absorb, reflect, periodic, thermal (`ParticleBoundaries_K.H`) | absorb (with the current deposited up to the wall), reflect, periodic | **similar numerical method, with noted differences** (no thermal reflection in VEXPACE) |
 | Laser antenna | antenna macro-particles depositing J (`LaserParticleContainer`), Gaussian profile with 1/e field duration, cos phase | current sheet J = −2ε0·c·E at a node (`sources/em_sources.py`), FWHM-intensity duration, sin phase | **different implementation**, same emitted sheet strength. Convert τ_WarpX = τ_FWHM/√(2 ln 2) when comparing. |
@@ -45,7 +44,7 @@ behavior in every configuration.
 | Emission | flux injection only (`AddPlasmaFlux`) | Gauss-law SCL, Fowler–Nordheim, thermionic + Schottky, photo, beam (charge-conserving) | **VEXPACE only** |
 | Initial fields | zero unless `initialize_self_fields` | ES: Poisson; EM: Poisson-initialised by default (`initial_field = none` for WarpX-like start) | **different default**, selectable |
 
-VEXPACE is not a complete translation of WarpX. The software architectures differ; reported benchmark agreement applies to the tested configurations only.
+The software architectures differ; reported benchmark agreement applies to the tested configurations only.
 
 ## Code-to-code results (benchmarks 16–19, 26)
 
