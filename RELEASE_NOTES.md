@@ -1,5 +1,13 @@
 # Unreleased
 
+- The particle pushers, field gathering, charge and current deposition and the current filter are new code,
+  written from the published equations (Boris 1970, Vay 2008, Higuera and Cary 2017, Esirkepov 2001, Birdsall and
+  Langdon 1985; see docs/THEORY.md). They replace the routines that were adapted from WarpX. The numerical methods
+  are the same, and results agree with the previous code to round-off. The argon and helium cross sections still
+  come from WarpX's data repository and keep their credit.
+- Faster runs. The largest gains are in 2D electromagnetic runs (field update, current deposition and smoothing in
+  parallel compiled loops) and in 2D electrostatic runs without inner electrodes (new separable Poisson solver).
+  Particles are pushed in vectorised blocks. Small 1D runs gain little.
 - New benchmark 40: the two-plate multipactor against EDIPIC (growth factor per RF period within 2 %), also as
   the example `see_multipactor_edipic_1d.pic.json`. The sheath benchmark 38 averages 20 runs per code at a yield
   of 0.75 instead of 8, and its electron flux is now within 1.7 % of EDIPIC for every yield.
