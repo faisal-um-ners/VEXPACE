@@ -63,8 +63,11 @@ def test_supported_surfaces(walls):
     block_model(FLAT, walls=walls).step()
     block_model(SQUARE, walls=walls).step()
     for shape in (ROUND, TILTED):
-        with pytest.raises(ValueError, match="flat cathodes"):
-            block_model(shape, walls=walls)
+        if walls == "conformal":
+            block_model(shape, walls=walls).step()
+        else:
+            with pytest.raises(ValueError, match="Conformal"):
+                block_model(shape, walls=walls)
 
 
 def test_inner_cathode_needs_energy_conserving_gathering():
