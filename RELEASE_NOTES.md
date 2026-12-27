@@ -1,8 +1,13 @@
 # Unreleased
 
+- Conformal walls: the field on the grid edge between a very small cut cell and the neighbour it is merged with is
+  now correct. Electrons fell back to a round space-charge-limited cathode at these places and left empty stripes in
+  the beam; emission is now even. Results with conformal walls change where such cells exist: the test pulse in an
+  elliptical cavity is within 0.1 % of WarpX on the finest mesh (it was 1.5 %), and frequency errors of metal cavities
+  now fall with the square of the cell size. Stair-step runs do not change.
 - New option for space-charge-limited emission: *Coarse-mesh current correction*, off by default. For flat cathodes
   and coaxial cylinders it brings the current within about 1 % of theory at 13 cells across the gap, instead of 7 to
-  14 % too high. Round and tilted cathodes are not supported. Results with the option off do not change
+  14 % too high. Round and tilted cathodes need conformal walls. Results with the option off do not change
   (benchmark 41, docs/THEORY.md section 4).
 - Electromagnetic stair-step runs with electrodes held at set voltages: the voltage clamp no longer amplifies
   round-off when nothing but the electrodes fixes the potential (for example a periodic magnetron, or a coaxial

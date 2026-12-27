@@ -295,17 +295,20 @@ def diode(sizes=(24, 48)):
     for geometry in ("2D-ZY", "2D-RZ"):
         exact = scl_current(b / a, V, geometry == "2D-RZ") / (a if geometry == "2D-ZY" else 1.0)
         for n in sizes:
-            m = diode_model(geometry, n)
-            sim = simulation(m)
-            collected = []
-            for _ in range(sim.n_steps):
-                sim.coll_obj[:] = 0
-                sim.step()
-                collected.append(-sim.coll_obj[0] / sim.dt)          # electrons that reach the anode
-            late = slice(int(.5 * len(collected)), None)
-            net = np.mean(collected[late])
-            rows.append(dict(test="diode", geometry=geometry, cells_per_gap=(b - a) / sim.grid.dz, exact=exact,
-                             current=net, error_percent=100 * (net / exact - 1), particles=int(sim.species[0].n)))
+            for correction in (False, True):
+                m = diode_model(geometry, n)
+                m["emitters"][0]["near_cathode_correction"] = correction
+                sim = simulation(m)
+                collected = []
+                for _ in range(sim.n_steps):
+                    sim.coll_obj[:] = 0
+                    sim.step()
+                    collected.append(-sim.coll_obj[0] / sim.dt)      # electrons that reach the anode
+                late = slice(int(.5 * len(collected)), None)
+                net = np.mean(collected[late])
+                rows.append(dict(test="diode", geometry=geometry, cells_per_gap=(b - a) / sim.grid.dz,
+                                 correction=correction, exact=exact, current=net,
+                                 error_percent=100 * (net / exact - 1), particles=int(sim.species[0].n)))
     return rows
 
 

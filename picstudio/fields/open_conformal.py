@@ -1,5 +1,7 @@
 """Open conformal TM update coupled to the native TE Yee channel."""
 import numpy as np
+from scipy import sparse
+from scipy.sparse.linalg import splu
 
 from ..constants import c, eps0, mu0
 from ..particles import cut_kernels
@@ -56,6 +58,7 @@ class OpenConformal2D(ConformalCavity2D):
         self._metric()
         self._media(mats)
         self._set_loss(np.broadcast_to(np.asarray(conductivity,dtype=float),(len(mats.shapes),)))
+        self._join_small_cells()
         self.dt_limit = min(self.dt_limit,1/(c*np.hypot(1/grid.dz,(1.2105**.5 if rz else 1)/grid.dy)))
         self.dt_limit *= self.slowest
         self._b_rate = np.bincount(
@@ -131,7 +134,7 @@ class OpenConformal2D(ConformalCavity2D):
             reference = lossy[0]
             finite = np.isfinite(sigma)
             self.wall_ratio[finite] = np.sqrt(reference/sigma[finite])
-        length = track.perimeter.copy()
+        length = self.wall_length = track.perimeter.copy()
         if not np.all(self.wall_ratio==1):
             length[:] = 0.
             for cell,pieces in track.walls.items():
@@ -144,6 +147,67 @@ class OpenConformal2D(ConformalCavity2D):
         if self.cell_mu is not None:
             self.wall_rate = self.wall_rate/self.cell_mu[self.wall_cells]
         self.wall_state = np.zeros((len(self.wall_weights),len(self.wall_cells)))
+
+    def _join_small_cells(self):
+        """Faraday's law inside merged cells.
+
+        A small cut cell shares one B with its neighbour, so the grid edge between them has no curl of
+        its own.  B stays equal in both only if circulation / area is equal too: G e = 0, one row per small
+        cell.  ``_equalize`` projects E onto that condition, orthogonally in the electric energy.  The
+        change M^-1 G^T x is the curl of loop currents x around the cells: it adds no charge at any
+        vacuum node, does no net work, and cannot raise the highest frequency (the time step stays)."""
+        g,track = self.g,self.wall_trajectory
+        shape = self.active.shape
+        flat = np.where(self.active,np.arange(self.active.size).reshape(shape),-1)
+        i0,j0 = np.nonzero(self.b_edge0)
+        i1,j1 = np.nonzero(self.b_edge1)
+        upper,lower = np.r_[flat[i0,j0],flat[i1-1,j1]],np.r_[flat[i0,j0-1],flat[i1,j1]]
+        length = self.electric_area/self.distance
+        # a box-side edge bounds one cell, or the cells at both ends of a periodic axis (as in _box_sides)
+        m = self.x_comp==0
+        def cells_at(end):
+            return np.where(m,flat[np.minimum(self.x_i,g.nz-1),end],flat[end,np.minimum(self.x_j,g.ny-1)])
+        near = np.where(np.where(m,self.x_j,self.x_i)==0,cells_at(0),cells_at(-1))
+        other = np.where((self.x_ca>0)&(self.x_cb>0),cells_at(-1),near)
+        xa,xb = np.where(m,near,other),np.where(m,other,near)
+        n = len(length)
+        k = np.arange(n)
+        xk = n+np.arange(len(self.x_i))
+        a,b = self.x_ca>0,self.x_cb>0
+        loops = sparse.csr_matrix((np.r_[length,-length,self.x_length[a],-self.x_length[b]],
+                                   (np.r_[upper,lower,xa[a],xb[b]],np.r_[k,k,xk[a],xk[b]])),
+                                  shape=(flat.size,n+len(self.x_i)))
+        cells = flat[self.active]
+        area = np.zeros(flat.size)
+        area[cells] = self._initial_area
+        host = np.full(len(self.area),-1)
+        order = np.argsort(self._initial_area,kind="stable")
+        host[self.cell_ids[order]] = cells[order]           # the largest cell of every merged group
+        small = np.flatnonzero(host[self.cell_ids]!=cells)
+        self.join = None
+        if not len(small):
+            return
+        s,h = cells[small],host[self.cell_ids[small]]
+        G = sparse.diags(1/area[s])@loops[s]-sparse.diags(1/area[h])@loops[h]
+        wall = self.wall_length.ravel()
+        around = 2*np.pi if g.rz else 1.
+        pick = lambda v0,v1: np.r_[v0[self.b_edge0],v1[self.b_edge1],self._pick(m,v0,v1)]       # noqa: E731
+        face = pick(np.broadcast_to(np.asarray(self.Az)[None,:],self.E0.shape),np.asarray(self.Ay))
+        weight = eps0*around*face*pick(self.eps0_edge,self.eps1_edge)*np.r_[length,self.x_length]
+        back = sparse.diags(1/weight)@G.T
+        self.join = (G.tocsr(),back.tocsr(),splu((G@back).tocsc()),self.cell_ids[small],
+                     wall[s]/area[s]-wall[h]/area[h])
+
+    def _equalize(self):
+        if self.join is None:
+            return
+        G,back,solver,group,wall = self.join
+        m = self.x_comp==0
+        e = np.r_[self.E0[self.b_edge0],self.E1[self.b_edge1],self._box_field()]
+        e -= back@solver.solve(G@e+wall*self.wall_e[group])
+        n = len(e)-len(m)
+        self.E0[self.b_edge0],self.E1[self.b_edge1] = e[:self.n_e0],e[self.n_e0:n]
+        self.E0[self.x0],self.E1[self.x1] = e[n:][m],e[n:][~m]
 
     def _metric(self):
         """Radial weights of the RZ update, and the time-step limit with the box-side edges."""
@@ -451,6 +515,7 @@ class OpenConformal2D(ConformalCavity2D):
         self.E0[self.b_edge0] = e[:self.n_e0]
         self.E1[self.b_edge1] = e[self.n_e0:]
         if box is None:
+            self._equalize()
             return
         m = self.x_comp==0
         pick = lambda v0,v1: self._pick(m,v0,v1)        # noqa: E731
@@ -462,6 +527,7 @@ class OpenConformal2D(ConformalCavity2D):
             ea,eb = ea*factor,eb*factor
         box = ea*box+eb*rate/pick(self.eps0_edge,self.eps1_edge)
         self.E0[self.x0],self.E1[self.x1] = box[m],box[~m]
+        self._equalize()
         if self.seam0:
             self.E0[:,-1] = self.E0[:,0]
         if self.seam1:

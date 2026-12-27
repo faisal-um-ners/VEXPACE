@@ -89,7 +89,7 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": 0.07730001978651924,
+  "f_error_percent": -0.06730742688191294,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -100,7 +100,7 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": 0.01688994526833909,
+  "f_error_percent": -0.0191241791901553,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -111,7 +111,7 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": 0.01945831830409972,
+  "f_error_percent": -0.005075498340167961,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -155,10 +155,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": 0.07760996567904854,
-  "Q": 319.1112426993349,
+  "f_error_percent": -0.06706267783084252,
+  "Q": 318.65843660621766,
   "Q_exact": 315.94785888262254,
-  "Q_error_percent": 1.0012360355597716
+  "Q_error_percent": 0.8579193203528401
  },
  {
   "test": "cavity_zy",
@@ -166,10 +166,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": 0.017460941482005943,
-  "Q": 318.1335404708512,
+  "f_error_percent": -0.018568078216962824,
+  "Q": 317.8872225639397,
   "Q_exact": 315.94785888262254,
-  "Q_error_percent": 0.6917855357394975
+  "Q_error_percent": 0.61382396708618
  },
  {
   "test": "cavity_zy",
@@ -177,10 +177,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": 0.019916037750089544,
-  "Q": 317.7836529053402,
+  "f_error_percent": -0.00467746765266952,
+  "Q": 317.6790063460767,
   "Q_exact": 315.94785888262254,
-  "Q_error_percent": 0.5810433497508427
+  "Q_error_percent": 0.5479218848250866
  },
  {
   "test": "cavity_zy",
@@ -221,8 +221,8 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.21517245990173572,
-  "Q": 31172.990156695654,
+  "f_error_percent": -0.21921471772330392,
+  "Q": 116724.7521037754,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -232,7 +232,7 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.06845954026043488,
+  "f_error_percent": -0.06864384991275285,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -243,7 +243,7 @@
   "wall": "lossless",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": -0.0180228012464978,
+  "f_error_percent": -0.018090168143336527,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -287,10 +287,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.2150607543050298,
-  "Q": 640.3942274066826,
+  "f_error_percent": -0.2190716251622815,
+  "Q": 641.1226718864026,
   "Q_exact": 646.7591206391724,
-  "Q_error_percent": -0.9841211402166983
+  "Q_error_percent": -0.8714911893626498
  },
  {
   "test": "cavity_zy",
@@ -298,10 +298,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.06812240427443994,
-  "Q": 651.5883654980132,
+  "f_error_percent": -0.0683276408821154,
+  "Q": 650.8419715653131,
   "Q_exact": 646.7591206391724,
-  "Q_error_percent": 0.746683688676586
+  "Q_error_percent": 0.6312784460010157
  },
  {
   "test": "cavity_zy",
@@ -309,10 +309,10 @@
   "wall": "copper-like",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": -0.01773369744156872,
-  "Q": 649.7404027411251,
+  "f_error_percent": -0.017796031344607943,
+  "Q": 649.6023229387926,
   "Q_exact": 646.7591206391724,
-  "Q_error_percent": 0.4609571023917569
+  "Q_error_percent": 0.43960760797780996
  },
  {
   "test": "cavity_zy",
@@ -353,10 +353,10 @@
   "wall": "half copper-like",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.215128076352189,
-  "Q": 1257.048180371194,
+  "f_error_percent": -0.21909878710938413,
+  "Q": 1273.1437936630007,
   "Q_exact": 1293.768168829596,
-  "Q_error_percent": -2.8382201188038803
+  "Q_error_percent": -1.5941322149897408
  },
  {
   "test": "cavity_zy",
@@ -364,10 +364,10 @@
   "wall": "half copper-like",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.06827208807680396,
-  "Q": 1306.4151408760433,
+  "f_error_percent": -0.06848077889020088,
+  "Q": 1306.7171229202622,
   "Q_exact": 1293.768168829596,
-  "Q_error_percent": 0.9775300050772096
+  "Q_error_percent": 1.0008712845656298
  },
  {
   "test": "cavity_zy",
@@ -375,10 +375,10 @@
   "wall": "half copper-like",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": -0.017857101832319255,
-  "Q": 1302.0873897152517,
+  "f_error_percent": -0.017921145281996065,
+  "Q": 1302.1843401092256,
   "Q_exact": 1293.768168829596,
-  "Q_error_percent": 0.6430225357284547
+  "Q_error_percent": 0.6505161807500048
  },
  {
   "test": "cavity_zy",
@@ -386,10 +386,10 @@
   "wall": "two conductivities",
   "treatment": "conformal",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.21482243761447029,
-  "Q": 320.76156435752563,
+  "f_error_percent": -0.21911178830424927,
+  "Q": 320.03422396125245,
   "Q_exact": 323.25463276832494,
-  "Q_error_percent": -0.7712398085214955
+  "Q_error_percent": -0.9962452137168731
  },
  {
   "test": "cavity_zy",
@@ -397,10 +397,10 @@
   "wall": "two conductivities",
   "treatment": "conformal",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.06777000777741238,
-  "Q": 324.1246253199567,
+  "f_error_percent": -0.06802711597617694,
+  "Q": 323.89556914919507,
   "Q_exact": 323.25463276832494,
-  "Q_error_percent": 0.2691353699036503
+  "Q_error_percent": 0.1982760077964496
  },
  {
   "test": "cavity_zy",
@@ -408,17 +408,17 @@
   "wall": "two conductivities",
   "treatment": "conformal",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": -0.017464703686287386,
-  "Q": 323.706606471864,
+  "f_error_percent": -0.017534703253874184,
+  "Q": 323.6309354368707,
   "Q_exact": 323.25463276832494,
-  "Q_error_percent": 0.13981971415797378
+  "Q_error_percent": 0.1164106034067025
  },
  {
   "test": "cavity_rz",
   "wall": "lossless",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.04115638858637194,
-  "Q": 168243.0707001931,
+  "f_error_percent": -0.21267873116191938,
+  "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -426,7 +426,7 @@
   "test": "cavity_rz",
   "wall": "lossless",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.024985058792148518,
+  "f_error_percent": -0.06510944536581853,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -435,7 +435,7 @@
   "test": "cavity_rz",
   "wall": "lossless",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": 0.01344490906058926,
+  "f_error_percent": -0.016037901850862735,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -444,28 +444,28 @@
   "test": "cavity_rz",
   "wall": "copper-like",
   "cells_per_radius": 10.619469026548673,
-  "f_error_percent": -0.04080091848145395,
-  "Q": 402.1364229962155,
+  "f_error_percent": -0.21314332529475122,
+  "Q": 398.71320012042116,
   "Q_exact": 401.7908733217399,
-  "Q_error_percent": 0.0860023702427215
+  "Q_error_percent": -0.7659888279379246
  },
  {
   "test": "cavity_rz",
   "wall": "copper-like",
   "cells_per_radius": 21.238938053097346,
-  "f_error_percent": -0.024448809073163158,
-  "Q": 402.78790002548317,
+  "f_error_percent": -0.06479776277172888,
+  "Q": 402.1516333318367,
   "Q_exact": 401.7908733217399,
-  "Q_error_percent": 0.248145682230283
+  "Q_error_percent": 0.08978800516652452
  },
  {
   "test": "cavity_rz",
   "wall": "copper-like",
   "cells_per_radius": 42.47787610619469,
-  "f_error_percent": 0.013766634160883306,
-  "Q": 402.5857866770565,
+  "f_error_percent": -0.0158637320866184,
+  "Q": 402.1118066545359,
   "Q_exact": 401.7908733217399,
-  "Q_error_percent": 0.19784256141628376
+  "Q_error_percent": 0.07987571498144774
  },
  {
   "test": "materials",
@@ -474,8 +474,8 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 66453313123.4952,
-  "f_error_percent": -0.20289486449717176,
-  "Q": 68782.14904661122,
+  "f_error_percent": -0.4164541255346488,
+  "Q": 198671.0539269604,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -486,8 +486,8 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 66453313123.4952,
-  "f_error_percent": -0.14386197469831163,
-  "Q": 248655.1871184249,
+  "f_error_percent": -0.19706997361881307,
+  "Q": 289224.11333847843,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -498,7 +498,7 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 66453313123.4952,
-  "f_error_percent": -0.06212554817150995,
+  "f_error_percent": -0.09843702423535383,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -546,8 +546,8 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 110930330475.19861,
-  "f_error_percent": 0.3493035979453607,
-  "Q": Infinity,
+  "f_error_percent": 0.3488609289177713,
+  "Q": 169790063.78111458,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -558,7 +558,7 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 110930330475.19861,
-  "f_error_percent": 0.23792079116051745,
+  "f_error_percent": 0.23788098366128718,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -570,7 +570,7 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 110930330475.19861,
-  "f_error_percent": 0.15221384473480537,
+  "f_error_percent": 0.152202496190168,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -618,8 +618,8 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 59659103658.73727,
-  "f_error_percent": -0.6949157074830792,
-  "Q": 444896.6550070152,
+  "f_error_percent": -0.9360733655282227,
+  "Q": 230779.24028270296,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -630,8 +630,8 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 59659103658.73727,
-  "f_error_percent": -0.38075914253729026,
-  "Q": 177327121.33137736,
+  "f_error_percent": -0.4402757918450573,
+  "Q": 860041.1998914819,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -642,7 +642,7 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 59659103658.73727,
-  "f_error_percent": -0.2010771638929154,
+  "f_error_percent": -0.2415662799460483,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -690,8 +690,8 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 72550218705.8742,
-  "f_error_percent": 1.2930743135301848,
-  "Q": 69107.0735269212,
+  "f_error_percent": 1.2933670815731935,
+  "Q": 57237.60166049815,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -702,7 +702,7 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 72550218705.8742,
-  "f_error_percent": 0.6660144395297829,
+  "f_error_percent": 0.6659506608253318,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -714,7 +714,7 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 72550218705.8742,
-  "f_error_percent": 0.3971746584581881,
+  "f_error_percent": 0.397176500452634,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -762,7 +762,7 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 76662859018.74326,
-  "f_error_percent": -0.026709389802648253,
+  "f_error_percent": -0.15228395733297706,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -774,8 +774,8 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 76662859018.74326,
-  "f_error_percent": -0.008488563437436536,
-  "Q": 442622.14447793324,
+  "f_error_percent": -0.03992372283843082,
+  "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -786,7 +786,7 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 76662859018.74326,
-  "f_error_percent": 0.011695976047088052,
+  "f_error_percent": -0.009747414305905089,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -834,8 +834,8 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 131229684834.23488,
-  "f_error_percent": -0.39372273983555583,
-  "Q": 12556.874714610018,
+  "f_error_percent": -0.3960498263023249,
+  "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -846,7 +846,7 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 131229684834.23488,
-  "f_error_percent": -0.10944286331489028,
+  "f_error_percent": -0.10954896861186114,
   "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
@@ -858,8 +858,8 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 131229684834.23488,
-  "f_error_percent": -0.027206724512018887,
-  "Q": 10652193.656746406,
+  "f_error_percent": -0.02723125548312888,
+  "Q": Infinity,
   "Q_exact": Infinity,
   "Q_error_percent": null
  },
@@ -906,10 +906,10 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 60151519151.04711,
-  "f_error_percent": -0.2999903101744805,
-  "Q": 37.52777876154962,
+  "f_error_percent": -0.4951695023618252,
+  "Q": 37.39688653020665,
   "Q_exact": 39.0470853677711,
-  "Q_error_percent": -3.8909603416276917
+  "Q_error_percent": -4.226176735143728
  },
  {
   "test": "materials",
@@ -918,10 +918,10 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 60151519151.04711,
-  "f_error_percent": -0.1804751125180304,
-  "Q": 38.24839255384019,
+  "f_error_percent": -0.22895834886997868,
+  "Q": 38.211379843989796,
   "Q_exact": 39.0470853677711,
-  "Q_error_percent": -2.045460772317065
+  "Q_error_percent": -2.1402507150279804
  },
  {
   "test": "materials",
@@ -930,10 +930,10 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 60151519151.04711,
-  "f_error_percent": -0.08197240328826627,
-  "Q": 38.658442745934195,
+  "f_error_percent": -0.11507413123090782,
+  "Q": 38.63509597471988,
   "Q_exact": 39.0470853677711,
-  "Q_error_percent": -0.9953178788542516
+  "Q_error_percent": -1.0551092076933166
  },
  {
   "test": "materials",
@@ -978,10 +978,10 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 85416850883.62271,
-  "f_error_percent": -0.03507785735086255,
-  "Q": 20.95345213051009,
+  "f_error_percent": -0.03593714373177903,
+  "Q": 20.95924095022061,
   "Q_exact": 20.82196189558412,
-  "Q_error_percent": 0.6314978174744246
+  "Q_error_percent": 0.6592993269553649
  },
  {
   "test": "materials",
@@ -990,10 +990,10 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 85416850883.62271,
-  "f_error_percent": 0.09003381788323939,
-  "Q": 20.90532537106841,
+  "f_error_percent": 0.08999415930226462,
+  "Q": 20.90499856139818,
   "Q_exact": 20.82196189558412,
-  "Q_error_percent": 0.4003632121811318
+  "Q_error_percent": 0.39879366906185876
  },
  {
   "test": "materials",
@@ -1002,10 +1002,10 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 85416850883.62271,
-  "f_error_percent": 0.08889774571552156,
-  "Q": 20.875880255658284,
+  "f_error_percent": 0.0888904075142749,
+  "Q": 20.87584090687475,
   "Q_exact": 20.82196189558412,
-  "Q_error_percent": 0.25894947048961114
+  "Q_error_percent": 0.25876049317934413
  },
  {
   "test": "materials",
@@ -1050,10 +1050,10 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 87746850251.1821,
-  "f_error_percent": 0.0784347271789887,
-  "Q": 19.946294731258003,
+  "f_error_percent": -0.06630190184446771,
+  "Q": 19.881321428478703,
   "Q_exact": 19.797908303159275,
-  "Q_error_percent": 0.7495055832491548
+  "Q_error_percent": 0.42132291978600467
  },
  {
   "test": "materials",
@@ -1062,10 +1062,10 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 87746850251.1821,
-  "f_error_percent": 0.011331893505750479,
-  "Q": 19.850252136067436,
+  "f_error_percent": -0.024695331068891324,
+  "Q": 19.834026944421467,
   "Q_exact": 19.797908303159275,
-  "Q_error_percent": 0.2643907230331477
+  "Q_error_percent": 0.1824366529489696
  },
  {
   "test": "materials",
@@ -1074,10 +1074,10 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 87746850251.1821,
-  "f_error_percent": 0.011470959388448776,
-  "Q": 19.84013900951429,
+  "f_error_percent": -0.013136682131742461,
+  "Q": 19.828853895489658,
   "Q_exact": 19.797908303159275,
-  "Q_error_percent": 0.2133089299553692
+  "Q_error_percent": 0.15630738286349644
  },
  {
   "test": "materials",
@@ -1122,10 +1122,10 @@
   "treatment": "conformal",
   "cells_per_radius": 5.840707964601771,
   "f_exact": 182828239753.2089,
-  "f_error_percent": -0.2137376596489604,
-  "Q": 41.829596961899135,
+  "f_error_percent": -0.2177972295684727,
+  "Q": 41.874976647412275,
   "Q_exact": 41.79113055325023,
-  "Q_error_percent": 0.0920444317721758
+  "Q_error_percent": 0.20063131351570895
  },
  {
   "test": "materials",
@@ -1134,10 +1134,10 @@
   "treatment": "conformal",
   "cells_per_radius": 11.681415929203542,
   "f_exact": 182828239753.2089,
-  "f_error_percent": -0.06819320580019328,
-  "Q": 41.817997223683165,
+  "f_error_percent": -0.06839692473049608,
+  "Q": 41.81545338099352,
   "Q_exact": 41.79113055325023,
-  "Q_error_percent": 0.0642879722976275
+  "Q_error_percent": 0.05820093264119475
  },
  {
   "test": "materials",
@@ -1146,10 +1146,10 @@
   "treatment": "conformal",
   "cells_per_radius": 23.362831858407084,
   "f_exact": 182828239753.2089,
-  "f_error_percent": -0.017685673046063943,
-  "Q": 41.81061531923681,
+  "f_error_percent": -0.01774992222063343,
+  "Q": 41.81170899297398,
   "Q_exact": 41.79113055325023,
-  "Q_error_percent": 0.046624165770658976
+  "Q_error_percent": 0.049241165413160815
  },
  {
   "test": "materials",
@@ -1191,36 +1191,80 @@
   "test": "diode",
   "geometry": "2D-ZY",
   "cells_per_gap": 6.498194945848375,
+  "correction": false,
   "exact": 40059.51837335186,
-  "current": 44866.86054098152,
-  "error_percent": 12.000499164332368,
-  "particles": 11385
+  "current": 47398.45798517519,
+  "error_percent": 18.320089481418478,
+  "particles": 15599
+ },
+ {
+  "test": "diode",
+  "geometry": "2D-ZY",
+  "cells_per_gap": 6.498194945848375,
+  "correction": true,
+  "exact": 40059.51837335186,
+  "current": 41066.34059200167,
+  "error_percent": 2.5133158348692453,
+  "particles": 16188
  },
  {
   "test": "diode",
   "geometry": "2D-ZY",
   "cells_per_gap": 12.99638989169675,
+  "correction": false,
   "exact": 40059.51837335186,
-  "current": 43528.96301036105,
-  "error_percent": 8.660724786239848,
-  "particles": 34970
+  "current": 44438.044562389274,
+  "error_percent": 10.930051999701696,
+  "particles": 40144
+ },
+ {
+  "test": "diode",
+  "geometry": "2D-ZY",
+  "cells_per_gap": 12.99638989169675,
+  "correction": true,
+  "exact": 40059.51837335186,
+  "current": 40387.143419682165,
+  "error_percent": 0.8178456946907442,
+  "particles": 53902
  },
  {
   "test": "diode",
   "geometry": "2D-RZ",
   "cells_per_gap": 6.498194945848375,
+  "correction": false,
   "exact": 162.10366183844192,
-  "current": 175.83482942811392,
-  "error_percent": 8.470609136119922,
-  "particles": 4747
+  "current": 194.14053635220156,
+  "error_percent": 19.763202231476228,
+  "particles": 7000
+ },
+ {
+  "test": "diode",
+  "geometry": "2D-RZ",
+  "cells_per_gap": 6.498194945848375,
+  "correction": true,
+  "exact": 162.10366183844192,
+  "current": 165.23965068791492,
+  "error_percent": 1.9345576860555047,
+  "particles": 7015
  },
  {
   "test": "diode",
   "geometry": "2D-RZ",
   "cells_per_gap": 12.99638989169675,
+  "correction": false,
   "exact": 162.10366183844192,
-  "current": 176.60071764231355,
-  "error_percent": 8.943077312047333,
-  "particles": 17140
+  "current": 181.78398047565784,
+  "error_percent": 12.140576230060729,
+  "particles": 19974
+ },
+ {
+  "test": "diode",
+  "geometry": "2D-RZ",
+  "cells_per_gap": 12.99638989169675,
+  "correction": true,
+  "exact": 162.10366183844192,
+  "current": 163.20425390548297,
+  "error_percent": 0.6789433715186144,
+  "particles": 23631
  }
 ]
