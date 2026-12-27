@@ -491,8 +491,31 @@ values `aligned`, `conformal cavity` and `conformal grating cavity`, still open 
 
 Run `python benchmarks/open_conformal_ends.py` to verify field absorption
 and particle exit at both ends on a 10 µm grid. The opt-in mode supports
-beam-on verification. Quantitative SPR gain still requires convergence
-checks for the operating point and geometry.
+beam-on verification.
+
+**SPR growth rate and start current against the mesh** (`python benchmarks/bench_spr_mesh.py`, results in
+`benchmarks/results/spr_mesh.json`): 35 copper grooves, 50 keV beam. Growth rate of the wave at 1,000 A/m, in 1/ns:
+
+| Cell size | Reentrant, conformal | Reentrant, stair-step | Straight grooves on grid lines, stair-step |
+|---|---|---|---|
+| 10 µm | 23.0 | 22.5 | 15.3 |
+| 5 µm | 21.1 | 22.7 | 10.6 |
+| 3.3 µm | 19.7 | 20.6 | 8.2 |
+| 2.5 µm | 18.9 | 19.2 | 7.2 |
+
+![SPR growth rate and start current against cell size](benchmarks/results/spr_mesh.png)
+
+- Both wall treatments approach the same result (within 2 % at 2.5 µm). On straight grooves that fit the grid they
+  agree to 1 % already at 10 µm.
+- The growth rate still falls between 3.3 and 2.5 µm. Extrapolated to zero cell size it is about 16.5 to 18 for the
+  reentrant and 4 to 6 for the straight grooves, so a 10 µm mesh gives about 1.3 and 3 times too much.
+- Reentrant start current: about 170, 195 and 225 A/m at 5, 3.3 and 2.5 µm, each ±20 (conformal and stair-step
+  agree at 5 and 3.3 µm; at 2.5 µm only stair-step was bracketed). At 10 µm it is 220 ± 50 with conformal walls and
+  430 ± 130 with stair-step.
+- The wave frequency is 1.0 % low at 10 µm with conformal walls and 1.5 % low with stair-step, against 2.5 µm.
+
+Use 10 µm to explore. For a growth rate, start current or efficiency to publish, run at least three meshes down to
+2.5 µm and extrapolate. The numbers hold for this geometry and beam only.
 
 For the 50 keV, 1,000 A/m copper SPR decks with a right-hand collector, run
 

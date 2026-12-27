@@ -1,5 +1,8 @@
 # Unreleased
 
+- New benchmark `benchmarks/bench_spr_mesh.py`: growth rate, frequency and start current of a 35-groove copper SPR at
+  10, 5, 3.3 and 2.5 µm. Conformal and stair-step walls approach the same result, but a 10 µm mesh gives a growth rate
+  about 1.3 times (reentrant grooves) to 3 times (straight grooves) too high. See the README, *Wall treatment*.
 - *Coarse-mesh current correction* on conformal walls now takes into account how much of the first cell is open. The
   current was up to 7 % too high when a flat wall lay very close to a grid line (3.9 % at 0.1 cell, 13 cells across
   the gap); it is now within about 1 % for every wall position, and round cathodes improve too. Only conformal runs

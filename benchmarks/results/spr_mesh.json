@@ -1,0 +1,428 @@
+{
+ "description": "The copper grating has 35 grooves (period 120 um, width 60 um, depth 60 um) and a 50 keV sheet beam 10 um thick, 10 um above the teeth.  \"reentrant\" grooves narrow to a 38.7 um mouth above y = 42 um, so their side walls do not fit the grid; \"straight\" grooves (the example deck itself) lie on grid lines.  The deck is examples/SPR_planar_35-cavity_5p8e7_h60um_10mm_5mmvac.pic.json with the empty space around the grating cut down: at 10 um this changes the growth rate by less than 1 %.",
+ "runs": [
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 150,
+   "growth_per_ns": -2.37,
+   "growth_spread": 2.04,
+   "frequency_GHz": 659.71
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 250,
+   "growth_per_ns": 1.14,
+   "growth_spread": 1.29,
+   "frequency_GHz": 659.8
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 500,
+   "growth_per_ns": 9.92,
+   "growth_spread": 0.76,
+   "frequency_GHz": 659.93
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 750,
+   "growth_per_ns": 16.85,
+   "growth_spread": 0.39,
+   "frequency_GHz": 659.79
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 22.98,
+   "growth_spread": 0.71,
+   "frequency_GHz": 659.53
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 150,
+   "growth_per_ns": -0.58,
+   "growth_spread": 0.46,
+   "frequency_GHz": 666.31
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 300,
+   "growth_per_ns": 4.28,
+   "growth_spread": 0.5,
+   "frequency_GHz": 666.02
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 500,
+   "growth_per_ns": 9.9,
+   "growth_spread": 0.77,
+   "frequency_GHz": 665.55
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 750,
+   "growth_per_ns": 15.82,
+   "growth_spread": 0.49,
+   "frequency_GHz": 664.98
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 21.11,
+   "growth_spread": 0.8,
+   "frequency_GHz": 664.45
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 150,
+   "growth_per_ns": -1.39,
+   "growth_spread": 0.93,
+   "frequency_GHz": 668.34
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 300,
+   "growth_per_ns": 3.18,
+   "growth_spread": 0.34,
+   "frequency_GHz": 667.83
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 500,
+   "growth_per_ns": 8.72,
+   "growth_spread": 0.89,
+   "frequency_GHz": 667.16
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 19.73,
+   "growth_spread": 0.64,
+   "frequency_GHz": 665.8
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 2.5,
+   "current_A_per_m": 300,
+   "growth_per_ns": 2.35,
+   "growth_spread": 0.26,
+   "frequency_GHz": 668.61
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 2.5,
+   "current_A_per_m": 500,
+   "growth_per_ns": 7.91,
+   "growth_spread": 0.95,
+   "frequency_GHz": 667.85
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 2.5,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 18.91,
+   "growth_spread": 0.45,
+   "frequency_GHz": 666.36
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "current_A_per_m": 300,
+   "growth_per_ns": -2.94,
+   "growth_spread": 2.93,
+   "frequency_GHz": 654.42
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "current_A_per_m": 500,
+   "growth_per_ns": 1.68,
+   "growth_spread": 3.11,
+   "frequency_GHz": 656.31
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "current_A_per_m": 750,
+   "growth_per_ns": 14.58,
+   "growth_spread": 0.66,
+   "frequency_GHz": 656.3
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 22.46,
+   "growth_spread": 0.63,
+   "frequency_GHz": 656.03
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 150,
+   "growth_per_ns": -0.6,
+   "growth_spread": 1.09,
+   "frequency_GHz": 664.24
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 300,
+   "growth_per_ns": 4.54,
+   "growth_spread": 0.34,
+   "frequency_GHz": 664.07
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 500,
+   "growth_per_ns": 10.71,
+   "growth_spread": 0.49,
+   "frequency_GHz": 663.75
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 750,
+   "growth_per_ns": 17.07,
+   "growth_spread": 0.4,
+   "frequency_GHz": 663.32
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 22.69,
+   "growth_spread": 0.84,
+   "frequency_GHz": 662.89
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "current_A_per_m": 150,
+   "growth_per_ns": -1.38,
+   "growth_spread": 1.11,
+   "frequency_GHz": 667.55
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "current_A_per_m": 300,
+   "growth_per_ns": 3.44,
+   "growth_spread": 0.2,
+   "frequency_GHz": 667.07
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "current_A_per_m": 500,
+   "growth_per_ns": 9.28,
+   "growth_spread": 0.73,
+   "frequency_GHz": 666.47
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 20.62,
+   "growth_spread": 0.79,
+   "frequency_GHz": 665.21
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "current_A_per_m": 150,
+   "growth_per_ns": -2.47,
+   "growth_spread": 1.32,
+   "frequency_GHz": 669.07
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "current_A_per_m": 300,
+   "growth_per_ns": 2.42,
+   "growth_spread": 0.21,
+   "frequency_GHz": 668.47
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "current_A_per_m": 500,
+   "growth_per_ns": 8.15,
+   "growth_spread": 0.99,
+   "frequency_GHz": 667.74
+  },
+  {
+   "shape": "reentrant",
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 19.19,
+   "growth_spread": 0.52,
+   "frequency_GHz": 666.27
+  },
+  {
+   "shape": "straight",
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 15.44,
+   "growth_spread": 1.12,
+   "frequency_GHz": 680.99
+  },
+  {
+   "shape": "straight",
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 15.31,
+   "growth_spread": 1.12,
+   "frequency_GHz": 681.0
+  },
+  {
+   "shape": "straight",
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 10.62,
+   "growth_spread": 1.13,
+   "frequency_GHz": 683.91
+  },
+  {
+   "shape": "straight",
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 8.24,
+   "growth_spread": 1.08,
+   "frequency_GHz": 684.58
+  },
+  {
+   "shape": "straight",
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 7.23,
+   "growth_spread": 1.08,
+   "frequency_GHz": 684.91
+  }
+ ],
+ "start_current": [
+  {
+   "walls": "conformal",
+   "mesh_um": 10.0,
+   "between_A_per_m": [
+    150,
+    250
+   ],
+   "start_current_A_per_m": 218,
+   "uncertainty_A_per_m": 47
+  },
+  {
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "between_A_per_m": [
+    150,
+    300
+   ],
+   "start_current_A_per_m": 168,
+   "uncertainty_A_per_m": 15
+  },
+  {
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "between_A_per_m": [
+    150,
+    300
+   ],
+   "start_current_A_per_m": 196,
+   "uncertainty_A_per_m": 21
+  },
+  {
+   "walls": "staircase",
+   "mesh_um": 10.0,
+   "between_A_per_m": [
+    300,
+    500
+   ],
+   "start_current_A_per_m": 427,
+   "uncertainty_A_per_m": 131
+  },
+  {
+   "walls": "staircase",
+   "mesh_um": 5.0,
+   "between_A_per_m": [
+    150,
+    300
+   ],
+   "start_current_A_per_m": 168,
+   "uncertainty_A_per_m": 21
+  },
+  {
+   "walls": "staircase",
+   "mesh_um": 3.333,
+   "between_A_per_m": [
+    150,
+    300
+   ],
+   "start_current_A_per_m": 193,
+   "uncertainty_A_per_m": 20
+  },
+  {
+   "walls": "staircase",
+   "mesh_um": 2.5,
+   "between_A_per_m": [
+    150,
+    300
+   ],
+   "start_current_A_per_m": 226,
+   "uncertainty_A_per_m": 23
+  }
+ ]
+}
