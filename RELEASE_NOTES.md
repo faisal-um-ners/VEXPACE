@@ -1,5 +1,9 @@
 # Unreleased
 
+- New option for space-charge-limited emission: *Coarse-mesh current correction*, off by default. For flat cathodes
+  and coaxial cylinders it brings the current within about 1 % of theory at 13 cells across the gap, instead of 7 to
+  14 % too high. Round and tilted cathodes are not supported. Results with the option off do not change
+  (benchmark 41, docs/THEORY.md section 4).
 - Electromagnetic stair-step runs with electrodes held at set voltages: the voltage clamp no longer amplifies
   round-off when nothing but the electrodes fixes the potential (for example a periodic magnetron, or a coaxial
   diode fed by a port). A zero eigenvalue of the capacitance matrix was inverted. Of the examples, only the planar

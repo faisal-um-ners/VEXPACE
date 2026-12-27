@@ -563,6 +563,7 @@ EMITTER = [
           show_if={"model": ["thermionic"]}),
     Field("schottky", "bool", True, "Schottky barrier lowering", show_if={"model": ["thermionic"]}),
     Field("relax", "expr", "1.0", "Gauss-law relaxation factor", show_if={"model": ["scl"]}),
+    Field("near_cathode_correction", "bool", False, "Coarse-mesh current correction", show_if={"model": ["scl"]}),
     Field("profile", "expr", "1", "Spatial profile f(z,y)", "",
           help="Multiplies the emitted current (e.g. gauss(r,0,1e-3))."),
     Field("particles_per_cell", "expr", "4", "Macro-particles per cell per step"),
@@ -909,6 +910,11 @@ DESCRIPTIONS = {
         "schottky": "Include Schottky barrier lowering by the surface field in thermionic emission.",
         "relax": "Fraction of the Gauss-law charge emitted per step by the space-charge-limited model "
                  "(1 = full; lower values damp oscillations of the emitted current).",
+        "near_cathode_correction": "Off: Gauss-law emission, whose current is a little too high on a coarse mesh. "
+                                   "On: adds the charge that the mesh misses right next to the cathode, so that the "
+                                   "current is close to the Child-Langmuir law with few cells across the gap. "
+                                   "For flat cathodes along z or y (r), also the inner or outer "
+                                   "cylinder of a coaxial diode in RZ. Round or tilted cathodes stop with a message.",
         "particles_per_cell": "Macro-particles created per surface panel (cell) and per time step.",
         "t_start": "Emission starts at this time (s).",
         "t_stop": "Emission stops at this time (s).",

@@ -250,6 +250,8 @@ class Simulation:
             self.gather_ec = False
             self.log("  note: smoothing of the gathered fields requires momentum-conserving gathering; "
                      "using it for this run")
+        for e in self.emitters:
+            e.set_gathering(self.gather_ec)
         self.ic2 = K.INV_C2 if self.rel else 0.0
         self.phi = np.zeros(g.shape)
         self.bias_phi = None
