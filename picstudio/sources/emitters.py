@@ -59,6 +59,17 @@ def richardson_J(T, W, E=0.0, A=C.A_RICHARDSON, schottky=True):
 # gathering differs between the solvers in the field it takes at the wall node.
 CATHODE_SHARE = {"energy-conserving": 0.54, "nodal electrostatic": 0.65, "nodal electromagnetic": 0.52}
 
+# On a conformal wall the first cell can be a small part of a cell.  Electrons then feel the fields of the full
+# cells sooner, and the same steady diode needs less charge in the cut cell: open part of the cell, share.
+CUT_CELL_SHARE = np.array([(0.0, 0.0), (0.01, 0.162), (0.02, 0.221), (0.03, 0.261), (0.05, 0.319), (0.07, 0.358),
+                           (0.1, 0.400), (0.15, 0.443), (0.2, 0.470), (0.3, 0.500), (0.4, 0.515), (0.5, 0.524),
+                           (0.6, 0.530), (0.8, 0.537), (1.0, 0.540)])
+
+
+def cut_cell_share(part):
+    """CATHODE_SHARE of energy-conserving gathering where only ``part`` of the first cell is open."""
+    return np.interp(np.sqrt(part), np.sqrt(CUT_CELL_SHARE[:, 0]), CUT_CELL_SHARE[:, 1])
+
 
 def _sides_along_axes(obj, ev):
     """True for a rectangle, or a polygon whose sides all run along z or y."""
@@ -466,6 +477,13 @@ class Emitter:
             raise ValueError(f"Emitter '{self.name}': 'Coarse-mesh current correction' cannot be used here: "
                              f"{reason}. Switch it off or change the model.")
 
+    def missing_field(self, phi=None, yee=None, static_E=None):
+        """Part of E.n in the first cell (V/m) that stands for the charge missing next to the cathode."""
+        if self.wall_field is not None:
+            walls = self.wall_field
+            return self.wall_matrix @ ((1.0 - cut_cell_share(walls.open_part)) * walls.components())
+        return (1.0 - self.cathode_share) * self.normal_field(phi, None, None, yee, static_E, None)
+
     # ------------------------------------------------------------------
     def normal_field(self, phi=None, efield=None, reaction=None, yee=None, static_E=None, qnodes=None):
         """E.n at the panels (V/m)."""
@@ -518,7 +536,7 @@ class Emitter:
         En = self.normal_field(phi, efield, reaction, yee, static_E, qnodes)
         if self.correct_cathode:
             # the charge missing near the cathode, as a part of the field in the first cell
-            En = En - (1.0 - self.cathode_share) * self.normal_field(phi, None, None, yee, static_E, None)
+            En = En - self.missing_field(phi, yee, static_E)
         force_n = q * En                      # > 0: accelerated away from the surface
         accel = np.where(force_n > 0, np.abs(q / m * En), 0.0)
         A = self.area * self.profile

@@ -8,7 +8,7 @@ A Particle-in-Cell Simulation Framework for Plasma and Vacuum Electronics</p>
 <p align="center">
 <a href="LICENSE"><img alt="License: Personal and Internal Use" src="https://img.shields.io/badge/license-Personal%20%26%20Internal%20Use-blue.svg"></a>
 <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue.svg">
-<img alt="Validation: 179/179" src="https://img.shields.io/badge/validation-179%2F179%20passed-brightgreen.svg">
+<img alt="Validation: 206/206" src="https://img.shields.io/badge/validation-206%2F206%20passed-brightgreen.svg">
 </p>
 
 VEXPACE is a particle-in-cell (PIC) code for space-charge-limited flow, electron beams, plasmas and vacuum
@@ -44,7 +44,7 @@ graphical interface, a command-line runner and a Python API.
   line), Poynting power, frequency-resolved boundary power (2D-ZY EM), field and phase-space
   snapshots, spectra, beam envelope and emittance, animations.
 - **Performance.** Numba-threaded kernels, MPI particle decomposition and parallel parametric sweeps.
-- **Validation.** 179 checks (all passing) against analytic theory, published results and the WarpX and EDIPIC codes
+- **Validation.** 206 checks (all passing) against analytic theory, published results and the WarpX and EDIPIC codes
   ([validation report](benchmarks/results/VALIDATION_REPORT.md)).
 
 ## PIC-MCC: electrostatic PIC with Monte Carlo collisions (1D-Z, 2D-ZY, 2D-RZ)

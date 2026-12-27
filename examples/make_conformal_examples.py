@@ -25,12 +25,12 @@ def main():
         "A round cathode (radius 1 mm, 0 V) inside a round anode (2.5 mm, 20 kV), both cut along the true "
         "circle. The space-charge-limited current of the relativistic cylindrical diode is 40.1 kA per metre "
         "of length; this mesh (13 cells across the gap) gives about 11 % more, and about "
-        "1 % more with Coarse-mesh current correction on (Emission).", every=EVERY)
+        "0.4 % more with Coarse-mesh current correction on (Emission).", every=EVERY)
     out(B.diode_model("2D-RZ", 48), "conformal_spherical_diode_rz.pic.json",
         "Conformal walls: spherical diode in RZ (space-charge limited)",
         "A spherical cathode (radius 1 mm, 0 V) inside a spherical anode (2.5 mm, 20 kV) in 2D-RZ. The "
         "space-charge-limited current of the full sphere is 162 A; this mesh (13 cells across the gap) gives about "
-        "12 % more, and about 1 % more with Coarse-mesh current correction on (Emission).", every=EVERY)
+        "12 % more, and about 0.2 % more with Coarse-mesh current correction on (Emission).", every=EVERY)
 
     m = B.base(80, S.BOX / 2)
     m["domain"].update(z_min="0", z_max="4e-3", y_min="0", y_max="4e-3")
