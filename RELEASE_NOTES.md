@@ -1,5 +1,7 @@
 # Unreleased
 
+- New comparison with WarpX: a 35-groove reentrant SPR with conformal PEC walls (`benchmarks/warpx_spr`). The growth
+  rates approach each other as the mesh is refined, to 3 % at 2.5 µm.
 - New benchmark `benchmarks/bench_spr_mesh.py`: growth rate, frequency and start current of a 35-groove copper SPR at
   10, 5, 3.3 and 2.5 µm. Conformal and stair-step walls approach the same result, but a 10 µm mesh gives a growth rate
   about 1.3 times (reentrant grooves) to 3 times (straight grooves) too high. See the README, *Wall treatment*.

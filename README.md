@@ -514,6 +514,9 @@ beam-on verification.
   430 ± 130 with stair-step.
 - The wave frequency is 1.0 % low at 10 µm with conformal walls and 1.5 % low with stair-step, against 2.5 µm.
 
+With PEC metal, the reentrant grooves were also run in WarpX (`benchmarks/warpx_spr`): the growth rates differ by 18, 9,
+5 and 3 % at 10, 5, 3.3 and 2.5 µm, and the frequencies by 0.05 % at 2.5 µm.
+
 Use 10 µm to explore. For a growth rate, start current or efficiency to publish, run at least three meshes down to
 2.5 µm and extrapolate. The numbers hold for this geometry and beam only.
 
