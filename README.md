@@ -450,7 +450,8 @@ and thickness.
 
 - **Stair-step** (default): every cell is metal or vacuum. Use it when the walls lie on grid lines.
 - **Conformal** (experimental): the solver uses the true surface. Use it for curved, sloped or off-grid
-  walls. Every shape (rectangle, polygon, circle, ellipse, annulus, expression) can be used.
+  walls. Every shape (rectangle, polygon, circle, ellipse, annulus, expression) can be used. Field maps
+  also end at the true surface.
 
 What conformal does with each object material:
 

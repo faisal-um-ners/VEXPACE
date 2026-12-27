@@ -197,9 +197,12 @@ class Simulation:
                 raise ValueError("Conformal wall conductivity must be positive and finite.")
             self.conformal_cavity = ConformalCavity2D(
                 g, self.mats, bnd, sigma, offgrid_grating=self.wall_treatment == "conformal grating cavity")
+        # true metal shape, only for the plots
+        self.metal_shape = {} if self.conformal_cavity is None else wall_treatment.metal_outline(self.conformal_cavity)
         self.open_cut = self.conformal_cavity if self.wall_treatment == "conformal" else None
         self.wall_impact = None         # surface normals of this step's wall hits (conformal walls)
         self.statics = self.wall_charge = None
+        self.bias_phi = None            # potential of the electrode voltages (set here with conformal walls)
         if self.open_cut is not None:
             self._conformal_statics(m)
         # time step -------------------------------------------------------------
@@ -254,7 +257,6 @@ class Simulation:
             e.set_gathering(self.gather_ec)
         self.ic2 = K.INV_C2 if self.rel else 0.0
         self.phi = np.zeros(g.shape)
-        self.bias_phi = None
         self.rho = np.zeros(g.shape)
         self.static_rhs = np.zeros(g.shape)       # charge stuck on dielectrics (ES)
         self.Bself = None
@@ -1662,6 +1664,7 @@ class Simulation:
         d = {"t": self.t, "step": self.step_count, "z": g.z, "y": g.y, "phi": self.phi,
              "rho": self.rho, "geometry": self.geometry,
              "cell_mat": self.mats.cell_mat.astype(np.int8)}     # lets the plots hide conductor interiors
+        d.update(self.metal_shape)
         if not self.em and self.poisson is not None:
             # space-charge potential = total minus the applied (Laplace) part of the electrodes
             try:
@@ -1696,7 +1699,8 @@ class Simulation:
     def geometry_data(self):
         g = self.grid
         data = {"z": g.z, "y": g.y, "node_cond": self.mats.node_cond, "cell_mat": self.mats.cell_mat,
-                "cell_obj": self.mats.cell_obj, "eps_cell": self.mats.eps_cell, "geometry": self.geometry}
+                "cell_obj": self.mats.cell_obj, "eps_cell": self.mats.eps_cell, "geometry": self.geometry,
+                **self.metal_shape}
         if self.local_es is not None:
             data.update(local_points=g.local_mesh.points, local_triangles=g.local_mesh.triangles,
                         local_cell_mat=self.local_es.P.cell_mat,

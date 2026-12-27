@@ -362,7 +362,7 @@ def plot_geometry(ax, model, show_mesh=False, painted=False, selected=None):
 
 
 def field_names(fdata):
-    skip = {"t", "step", "z", "y", "geometry", "cell_mat"}
+    skip = {"t", "step", "z", "y", "geometry", "cell_mat", "wall_points", "wall_rings", "wall_nodes"}
     return [k for k in fdata if k not in skip and not k.startswith(("history", "line_")) and "__" not in k
             and k != "progress" and not k.startswith("native_")
             and np.ndim(fdata[k]) >= 1 and np.size(fdata[k]) > 1]
@@ -370,8 +370,15 @@ def field_names(fdata):
 
 def masked_field(fdata, qty):
     """Field values with the inside of conductors set to NaN (a PEC carries no field: nothing is
-    shown there).  Conductor surfaces keep their physical value."""
+    shown there).  Conductor surfaces keep their physical value.
+
+    With conformal walls the true metal counts, not the painted cells: nodes behind the wall hold no
+    field value, only averages with the zero field in the metal."""
     A = np.array(fdata[qty], dtype=float)
+    nodes = fdata.get("wall_nodes")
+    if nodes is not None and np.shape(nodes) == A.shape:
+        A[nodes] = np.nan
+        return A
     cm = fdata.get("cell_mat")
     if cm is not None and np.ndim(cm) == A.ndim:
         from ..mesh.grid import conductor_interior_nodes
@@ -381,9 +388,42 @@ def masked_field(fdata, qty):
     return A
 
 
+def _to_the_wall(A, fdata, qty):
+    """Values for the nodes just behind a conformal wall, so that the map reaches the true wall.
+
+    The potential of the metal is known; other quantities continue with the mean of the neighbouring
+    nodes.  Only for drawing: ``_conductor_cover`` hides everything inside the metal."""
+    if qty.startswith("phi"):
+        return np.array(fdata[qty], dtype=float)
+    A = A.copy()
+    for _ in range(2):                           # a cut cell reaches at most two nodes into the metal
+        p = np.pad(A, 1, constant_values=np.nan)
+        ok = np.isfinite(p)
+        p[~ok] = 0.0
+        shifts = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if (i, j) != (0, 0)]
+        total = sum(np.roll(p, s, (0, 1)) for s in shifts)[1:-1, 1:-1]
+        count = sum(np.roll(ok.astype(int), s, (0, 1)) for s in shifts)[1:-1, 1:-1]
+        fill = np.isnan(A) & (count > 0)
+        A[fill] = total[fill] / count[fill]
+    return A
+
+
 def _conductor_cover(ax, fdata, z, y, mirror):
     """Paint the conductor cells with the axes background colour so that the field map shows
-    nothing inside the metal (sharp at the conductor surface)."""
+    nothing inside the metal (sharp at the conductor surface).  Conformal walls: the true metal shape."""
+    if "wall_nodes" in fdata:
+        points, rings = np.asarray(fdata["wall_points"], float), np.asarray(fdata["wall_rings"], int)
+        if len(points):
+            from matplotlib.patches import PathPatch
+            from matplotlib.path import Path
+            codes = np.full(len(points), Path.LINETO)
+            codes[rings[:-1]] = Path.MOVETO
+            codes[rings[1:] - 1] = Path.CLOSEPOLY
+            for sign in (1, -1) if mirror else (1,):
+                ax.add_patch(PathPatch(Path(points * (1, sign), codes), fc=ax.get_facecolor(),
+                                       ec=ax.get_facecolor(), lw=0.5,      # closes the seam on the axis
+                                       zorder=2, gid='vexpace-background-mask'))
+        return
     cm = fdata.get("cell_mat")
     if cm is None or np.ndim(cm) != 2:
         return
@@ -404,6 +444,10 @@ def plot_field(ax, fdata, qty, cmap=None, mirror=False, colorbar_owner=None, vli
     geom = str(fdata.get("geometry", "2D-ZY"))
     A = masked_field(fdata, qty)              # NaN inside conductors
     z, y = fdata["z"], fdata["y"]
+    walls = A.ndim == 2 and "wall_nodes" in fdata
+    inside = A                                # colour scale: without the values behind the walls
+    if walls:
+        A = _to_the_wall(A, fdata, qty)
     ax.clear()
     t = float(fdata.get("t", 0.0))
     if A.ndim == 1:
@@ -418,10 +462,10 @@ def plot_field(ax, fdata, qty, cmap=None, mirror=False, colorbar_owner=None, vli
         sgn = -1.0 if qty in ("Er", "Etheta", "Br", "Btheta") else 1.0
         A = np.concatenate([sgn * A[:, :0:-1], A], axis=1)
         y = np.concatenate([-y[:0:-1], y])
-    sym = qty.startswith(("E", "B", "J")) or (qty.startswith("rho") and np.nanmin(A) < 0 < np.nanmax(A))
+    sym = qty.startswith(("E", "B", "J")) or (qty.startswith("rho") and np.nanmin(inside) < 0 < np.nanmax(inside))
     if vlim is None:
-        vmax = np.nanmax(np.abs(A)) if sym else np.nanmax(A)
-        vmin = -vmax if sym else np.nanmin(A)
+        vmax = np.nanmax(np.abs(inside)) if sym else np.nanmax(inside)
+        vmin = -vmax if sym else np.nanmin(inside)
     else:
         vmin, vmax = vlim
     if vmax == vmin:
@@ -432,7 +476,10 @@ def plot_field(ax, fdata, qty, cmap=None, mirror=False, colorbar_owner=None, vli
     uni = (np.allclose(np.diff(z), (z[-1] - z[0]) / (len(z) - 1), rtol=1e-6)
            and np.allclose(np.diff(y), (y[-1] - y[0]) / max(len(y) - 1, 1), rtol=1e-6))
     if uni:
-        im = ax.imshow(np.ma.masked_invalid(A.T), origin="lower", extent=(z[0], z[-1], y[0], y[-1]), aspect=asp,
+        # Conformal walls need every node at its true position: pixel centres on the nodes.
+        hz, hy = ((z[1] - z[0]) / 2, (y[1] - y[0]) / 2) if walls else (0.0, 0.0)
+        im = ax.imshow(np.ma.masked_invalid(A.T), origin="lower",
+                       extent=(z[0] - hz, z[-1] + hz, y[0] - hy, y[-1] + hy), aspect=asp,
                        cmap=cm_, vmin=vmin, vmax=vmax, interpolation="bilinear")
     else:                                   # refined (non-uniform) mesh: nodal values, true positions
         im = ax.pcolormesh(z, y, np.ma.masked_invalid(A.T), shading="gouraud", cmap=cm_, vmin=vmin, vmax=vmax)

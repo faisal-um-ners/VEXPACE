@@ -160,6 +160,10 @@ def render_snapshot(spec, opts, dpi):
             if artist.get_gid() == 'vexpace-vacuum':
                 artist.set_facecolor('white')
             elif artist.get_gid() == 'vexpace-background-mask':
+                if artist in ax.patches:         # true metal shape of conformal walls
+                    artist.set_facecolor('white')
+                    artist.set_edgecolor('white')
+                    continue
                 from matplotlib.colors import ListedColormap
                 artist.set_cmap(ListedColormap(['white']))
         legend = ax.get_legend()

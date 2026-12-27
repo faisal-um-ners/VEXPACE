@@ -285,3 +285,54 @@ def test_conformal_picks_the_solver_from_the_geometry():
     assert W.resolve(m, ev) == "conformal"          # more than the closed solvers can do
     m["simulation"]["wall_treatment"] = "aligned"
     assert W.resolve(m, ev) == "aligned"
+
+
+def test_field_plots_end_at_the_true_wall(tmp_path):
+    """The map is hidden by the metal shape, not by the painted cells, also for runs saved before that."""
+    pytest.importorskip("shapely", "2.1")
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from picstudio.post.plotting import field_names, masked_field, plot_field
+    from picstudio.post.reader import Results
+    m = open_model()
+    m["objects"] = [dict(name="Block", shape="rectangle", material="conductor", z0="0", z1="400e-6",
+                         y0="0", y1="200e-6"),
+                    dict(name="Gap", shape="circle", material="vacuum", zc="200e-6", yc="100e-6",
+                         radius="83e-6"),
+                    dict(name="Rod", shape="circle", material="conductor", zc="200e-6", yc="100e-6",
+                         radius="34e-6")]
+    sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+    d = sim.field_snapshot()
+    Z, Y = np.meshgrid(d["z"], d["y"], indexing="ij")
+    r = np.hypot(Z - 200e-6, Y - 100e-6)
+    np.testing.assert_array_equal(d["wall_nodes"], (r < 34e-6) | (r > 83e-6))     # box sides included
+    assert not any(k.startswith("wall_") for k in field_names(d))
+    d["Ez"] = np.where(d["wall_nodes"], 0.0, 5.0)           # the solver leaves zeros behind the walls
+    assert np.nanmin(masked_field(d, "Ez")) == 5
+
+    fig = Figure(figsize=(12, 6), dpi=100)
+    canvas = FigureCanvasAgg(fig)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_facecolor("#00ff00")
+    plot_field(ax, d, "Ez", cmap="gray", vlim=(0, 10), aspect="auto")
+    ax.set_axis_off()
+    ax.patch.set_visible(True)
+    canvas.draw()
+    rgb = np.asarray(canvas.buffer_rgba())[:, :, :3].astype(int)
+    ny, nz = rgb.shape[:2]
+    z, y = np.meshgrid((np.arange(nz) + .5) / nz * 400e-6, (1 - (np.arange(ny) + .5) / ny) * 200e-6)
+    r = np.hypot(z - 200e-6, y - 100e-6)
+    gap, metal = (r > 35e-6) & (r < 82e-6), (r < 33e-6) | (r > 84e-6)      # 1 um = 0.1 cell
+    assert (abs(rgb[gap] - 127) < 3).all()                  # field up to the wall, without a dip
+    assert (rgb[metal] == (0, 255, 0)).all()
+
+    old = {k: v for k, v in d.items() if not k.startswith("wall_")}
+    (tmp_path / "fields").mkdir()
+    np.savez(tmp_path / "fields" / "field_0000001.npz", **{k: v for k, v in old.items() if v is not None})
+    M.save(sim.model, tmp_path / "model.pic.json")
+    again = Results(str(tmp_path)).field()
+    for k in ("wall_points", "wall_rings", "wall_nodes"):
+        np.testing.assert_array_equal(again[k], d[k])
+    m["simulation"]["wall_treatment"] = "staircase"
+    assert "wall_nodes" not in Simulation(m, backend="cpu", write_output=False,
+                                          log=lambda _: None).field_snapshot()

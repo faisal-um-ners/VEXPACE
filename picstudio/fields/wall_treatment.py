@@ -160,11 +160,41 @@ def problems(model, ev):
     return [f"Wall treatment '{LABELS[kind]}': {text}" for text in out]
 
 
+def metal_outline(solver):
+    """True metal shape of a cut-cell solver, for the field plots; {} without Shapely.
+
+    ``wall_points`` and ``wall_rings``: outline rings (z, y) of the metal inside the box and the offsets
+    where they start, outer rings counter-clockwise and holes clockwise; ``wall_nodes``: grid nodes inside
+    the metal (nodes on a wall excluded)."""
+    try:
+        import shapely
+    except ImportError:                          # the older closed cavities run without it
+        return {}
+    g, track = solver.g, solver.wall_trajectory
+    box = shapely.box(g.z_min, g.y_min, g.z_max, g.y_max)
+    metal = getattr(track, "metal", None)
+    if metal is None:                            # closed cavity: everything outside the vacuum outline
+        metal = shapely.difference(box, shapely.Polygon(track.outline))
+    rings = []
+    for part in shapely.get_parts(shapely.intersection(metal, box)):
+        if part.geom_type == "Polygon" and not part.is_empty:
+            part = shapely.orient_polygons(part)
+            rings += [np.asarray(r.coords) for r in (part.exterior, *part.interiors)]
+    # Nodes on a box side are tested just inside it, where the metal behind them is.
+    dz, dy = 1e-6 * g.dz, 1e-6 * g.dy
+    Z, Y = np.meshgrid(np.clip(g.z, g.z_min + dz, g.z_max - dz), np.clip(g.y, g.y_min + dy, g.y_max - dy),
+                       indexing="ij")
+    return dict(wall_points=np.concatenate(rings) if rings else np.zeros((0, 2)),
+                wall_rings=np.cumsum([0] + [len(r) for r in rings]),
+                wall_nodes=shapely.contains_xy(metal, Z, Y))
+
+
 def preview(model, ev):
     """What the solver uses for the walls, for the Geometry view; None for stair-step walls.
 
     Returns a dict: ``kind``; ``walls``, an (n, 2, 2) array of wall segments (z, y); ``cut``, the vacuum
-    polygons of the cut cells; ``smallest``, the smallest open fraction of a cut cell (1 without any).
+    polygons of the cut cells; ``smallest``, the smallest open fraction of a cut cell (1 without any);
+    ``metal``, the ``metal_outline`` of the cut-cell treatments ({} for aligned walls).
     Raises ValueError with the reason if the mesh cannot represent the walls."""
     kind = resolve(model, ev)
     if kind == "staircase":
@@ -175,7 +205,7 @@ def preview(model, ev):
     from ..mesh.grid import Materials, grid_from_model
     g = grid_from_model(model, ev)
     mats = Materials(g, model["objects"], model["boundaries"], ev)
-    cut = []
+    cut, metal_shape = [], {}
     if kind == "aligned":
         from ..particles.aligned_wall import AlignedWall
         metal = np.pad(AlignedWall(g, mats, model).objects >= 0, 1, mode="edge")
@@ -187,15 +217,17 @@ def preview(model, ev):
     elif kind == "conformal":
         # Building the field solver reports everything that the mesh cannot represent.
         from .open_conformal import from_model
-        track = from_model(g, mats, model["boundaries"], model["objects"], ev).wall_trajectory
+        solver = from_model(g, mats, model["boundaries"], model["objects"], ev)
+        track, metal_shape = solver.wall_trajectory, metal_outline(solver)
         walls = np.array([s for cell in track.walls.values() for s in cell]
                          + [s for cell in track.faces.values() for s, _ in cell]).reshape(-1, 2, 2)
         size = (1 - 1e-9) * g.dz * g.dy         # full cells with a split side are not cut
         cut = [points for cell, points in track.cut.items() if track.area[cell] < size]
     else:
         from .conformal_cavity import ConformalCavity2D, _wall_lengths
-        track = ConformalCavity2D(g, mats, model["boundaries"],
-                                  offgrid_grating=kind == "conformal grating cavity").wall_trajectory
+        solver = ConformalCavity2D(g, mats, model["boundaries"],
+                                   offgrid_grating=kind == "conformal grating cavity")
+        track, metal_shape = solver.wall_trajectory, metal_outline(solver)
         walls = np.stack((track.outline, np.roll(track.outline, -1, axis=0)), axis=1)
         for i, j in zip(*np.nonzero(_wall_lengths(g, track.outline))):
             points, full = track.cell(i, j)
@@ -204,4 +236,4 @@ def preview(model, ev):
     area = [abs(np.dot(p[:, 0], np.roll(p[:, 1], -1)) - np.dot(np.roll(p[:, 0], -1), p[:, 1])) / 2 for p in
             (q - q[0] for q in cut)]
     smallest = min(area) / (g.dz * g.dy) if area else 1.0
-    return dict(kind=kind, walls=walls, cut=cut, smallest=float(smallest))
+    return dict(kind=kind, walls=walls, cut=cut, smallest=float(smallest), metal=metal_shape)
