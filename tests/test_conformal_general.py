@@ -290,3 +290,64 @@ def test_potential_of_constant_voltages_is_written():
     r = np.hypot(Z, Y)
     gap = (r > a) & (r < b)
     np.testing.assert_allclose(phi[gap], V * np.log(r[gap] / a) / np.log(b / a), atol=0.01 * V)
+
+
+@pytest.mark.parametrize("name", ["metal", "copper", "annulus with a slot", "RZ sphere", "periodic", "symmetry plane"])
+def test_merged_cells_obey_faraday(name):
+    """The edge inside a merged cell gets the field that keeps B equal on both sides; no node gains charge."""
+    sim = run(model(**CASES[name]), 0)
+    y = sim.yee
+    G, back, _, group, wall = y.join
+    assert G.shape[0] > 0
+    rng = np.random.default_rng(1)
+    y.E0 += 1e3 * rng.normal(size=y.E0.shape) * y.edge0
+    y.E1 += 1e3 * rng.normal(size=y.E1.shape) * y.edge1
+    if y.seam0:
+        y.E0[:, -1] = y.E0[:, 0]
+    if y.seam1:
+        y.E1[-1, :] = y.E1[0, :]
+    edges = lambda: np.r_[y.E0[y.b_edge0], y.E1[y.b_edge1], y._box_field()]     # noqa: E731
+    before, e = gauss(sim)[0], edges()
+    energy = y.tm_energy()
+    y._equalize()
+    if y.seam0:
+        y.E0[:, -1] = y.E0[:, 0]
+    if y.seam1:
+        y.E1[-1, :] = y.E1[0, :]
+    assert np.abs(G @ edges() + wall * y.wall_e[group]).max() < 1e-9 * np.abs(G @ e).max()
+    assert np.abs(gauss(sim)[0] - before).max() < 1e-9 * np.abs(before).max()
+    if not y.wall_cells.size:
+        assert y.tm_energy() <= energy
+
+
+@pytest.mark.parametrize("geometry", ["2D-ZY", "2D-RZ"])
+def test_round_cathode_emits_evenly(geometry):
+    """Space-charge-limited emission from a round cathode: no electron falls back, no empty sector."""
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "benchmarks"))
+    from bench_conformal import DIODE, diode_model, scl_current, simulation
+    m = diode_model(geometry, 48)
+    m["emitters"][0]["near_cathode_correction"] = True
+    m["objects"][2]["record_current"] = True
+    sim = simulation(m)
+    emitter, late, anode, cathode = sim.emitters[0], sim.n_steps // 2, 0.0, 0.0
+    for n in range(sim.n_steps):
+        if n == late:
+            start = emitter.emitted_charge
+        sim.coll_obj[:] = 0
+        sim.step()
+        if n >= late:
+            anode, cathode = anode - sim.coll_obj[0], cathode - sim.coll_obj[1]
+    emitted = start - emitter.emitted_charge
+    a, b, V = DIODE.values()
+    exact = scl_current(b / a, V, geometry == "2D-RZ") / (a if geometry == "2D-ZY" else 1.0)
+    assert cathode < 0.01 * emitted
+    assert anode / ((sim.n_steps - late) * sim.dt) == pytest.approx(exact, rel=0.03)
+    sp = sim.species[0]
+    z, y, w = sp.z[:sp.n], sp.y[:sp.n], sp.w[:sp.n]
+    if geometry == "2D-ZY":
+        share = np.histogram(np.arctan2(y, z), 24, (-np.pi, np.pi), weights=w)[0]
+    else:
+        share = np.histogram(z / np.hypot(z, y), 12, (-1, 1), weights=w)[0]       # equal solid angles
+    assert share.min() > 0.75 * share.mean()

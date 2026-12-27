@@ -14,15 +14,15 @@ Both codes use the same mesh, time step limit, linear particle shape, no current
 
 | Case | Mesh | Conformal vs WarpX, same mesh | Stair-step vs WarpX, same mesh |
 |---|---|---|---|
-| pulse, B at the probe (rms) | 48 x 48 | 10 % | 109 % |
-| pulse | 96 x 96 | 3.2 % | 95 % |
-| pulse | 192 x 192 | 1.5 % | 60 % |
-| beam, B at the probe (rms) | 80 x 80 | 0.60 % | 1.9 % |
-| beam | 160 x 160 | 0.32 % | 1.0 % |
-| beam, electrons left at 24 ps | 80 x 80 | -0.02 % | +3.8 % |
-| beam, electrons left at 24 ps | 160 x 160 | +0.02 % | +2.5 % |
+| pulse, B at the probe (rms) | 48 x 48 | 5.8 % | 109 % |
+| pulse | 96 x 96 | 0.47 % | 95 % |
+| pulse | 192 x 192 | 0.11 % | 60 % |
+| beam, B at the probe (rms) | 80 x 80 | 0.64 % | 1.9 % |
+| beam | 160 x 160 | 0.36 % | 1.0 % |
+| beam, electrons left at 24 ps | 80 x 80 | -0.03 % | +3.8 % |
+| beam, electrons left at 24 ps | 160 x 160 | -0.00 % | +2.5 % |
 
-The rms numbers for the pulse are large because small frequency errors add up to phase errors over many
+The rms numbers for the pulse on coarse meshes are large because small frequency errors add up to phase errors over many
 reflections. The two codes approach each other as the mesh is refined.
 
 Run `python warpx_run.py pulse 96 results/warpx_pulse_96.npz` (needs `pywarpx` with embedded boundaries;

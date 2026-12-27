@@ -452,8 +452,8 @@ class Emitter:
         reason = ""
         if not wall and self.yee_idx is None and self.react_idx not in ("1d", "2d"):
             reason = "it needs a cathode on grid lines and a mesh without local refinement"
-        elif not self.flat or (wall and np.abs(self.nvec).max(axis=1).min() < 1 - 1e-9):
-            reason = "it works for flat cathodes along z or y (r) only, not for round or tilted ones"
+        elif not wall and not self.flat:
+            reason = "a round or tilted cathode needs Wall treatment = Conformal"
         elif not wall and not energy_conserving:
             # nodal fields are averaged with the zero field inside an electrode that lies in the domain
             side = (abs(c[:, 0] - g.z_min) < tol) | (abs(c[:, 0] - g.z_max) < tol)

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Conformal walls: cylindrical diode with a round cathode (space-charge limited)",
-  "description": "A round cathode (radius 1 mm, 0 V) inside a round anode (2.5 mm, 20 kV), both cut along the true circle. The space-charge-limited current of the relativistic cylindrical diode is 40.1 kA per metre of length; this mesh (13 cells across the gap) gives about 9 % more, and the difference falls with the cell size as it does for a flat cathode.",
+  "description": "A round cathode (radius 1 mm, 0 V) inside a round anode (2.5 mm, 20 kV), both cut along the true circle. The space-charge-limited current of the relativistic cylindrical diode is 40.1 kA per metre of length; this mesh (13 cells across the gap) gives about 11 % more, and about 1 % more with Coarse-mesh current correction on (Emission).",
   "parameters": {},
   "boundaries": {
     "z_min": {

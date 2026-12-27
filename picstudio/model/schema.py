@@ -913,8 +913,7 @@ DESCRIPTIONS = {
         "near_cathode_correction": "Off: Gauss-law emission, whose current is a little too high on a coarse mesh. "
                                    "On: adds the charge that the mesh misses right next to the cathode, so that the "
                                    "current is close to the Child-Langmuir law with few cells across the gap. "
-                                   "For flat cathodes along z or y (r), also the inner or outer "
-                                   "cylinder of a coaxial diode in RZ. Round or tilted cathodes stop with a message.",
+                                   "Round or tilted cathodes need Wall treatment = Conformal.",
         "particles_per_cell": "Macro-particles created per surface panel (cell) and per time step.",
         "t_start": "Emission starts at this time (s).",
         "t_stop": "Emission stops at this time (s).",
