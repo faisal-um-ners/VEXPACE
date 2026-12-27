@@ -1,5 +1,8 @@
 # Unreleased
 
+- Field maps of conformal runs (Live monitor, Results, animations, exported figures) now end at the true curved wall
+  instead of the painted cells. This also works for runs saved earlier, and results do not change. Values at nodes
+  behind the wall are no longer used for the colour scale or line cuts. Stair-step plots stay as they were.
 - New option for space-charge-limited emission: *Coarse-mesh current correction*, off by default. For flat cathodes
   and coaxial cylinders it brings the current within about 1 % of theory at 13 cells across the gap, instead of 7 to
   14 % too high. Round and tilted cathodes are not supported. Results with the option off do not change

@@ -77,7 +77,25 @@ class Results:
                 self._cell_mat = None if g is None or "cell_mat" not in g else np.asarray(g["cell_mat"])
             if self._cell_mat is not None:
                 d["cell_mat"] = self._cell_mat
+        if "wall_nodes" not in d:
+            d.update(self._metal_shape())
         return d
+
+    def _metal_shape(self):
+        """True metal shape of a conformal run whose files do not have it yet, from its saved model."""
+        if not hasattr(self, "_walls"):
+            self._walls = {}
+            p = os.path.join(self.dir, "model.pic.json")
+            if os.path.exists(p):
+                from ..fields.wall_treatment import CUT_CELL, active, preview
+                from ..model.model import complete, evaluator, load
+                try:
+                    m = complete(load(p))
+                    if active(m) in CUT_CELL:
+                        self._walls = preview(m, evaluator(m))["metal"]
+                except Exception:  # noqa: BLE001 - the plots then show the painted cells
+                    pass
+        return self._walls
 
     def particles(self, i=-1):
         if not self.particle_files:

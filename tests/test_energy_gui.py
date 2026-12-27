@@ -107,3 +107,21 @@ def test_white_field_mask_export_preserves_actual_field_colormap(app):
         np.testing.assert_allclose(mask.get_cmap()(0),to_rgba('white'))
         assert axes[0].images[0].get_cmap().name==field.get_cmap().name
         p.close()
+
+
+def test_white_field_mask_export_with_conformal_walls(app):
+    with mpl.rc_context(theme.matplotlib_rc('dark')):
+        p=PlotWidget();a=p.axes[0]
+        nodes=np.zeros((4,4),bool);nodes[0,0]=True
+        data=dict(z=np.linspace(0,1,4),y=np.linspace(0,1,4),Ez=np.arange(16.).reshape(4,4),
+                  wall_points=np.array([[0,0],[.5,0],[0,.5],[0,0]]),wall_rings=np.array([0,4]),wall_nodes=nodes)
+        P.plot_field(a,data,'Ez');p.canvas.draw()
+        spec,view=bridge.snapshot_spec(p.fig)
+        opts=E.ExportOptions(panels=E.defaults_from_spec(spec,view))
+        with mpl.rc_context(E.export_rc(opts)):
+            fig,axes=bridge.render_snapshot(E.build_spec(spec,opts),opts,100)
+            fig.canvas.draw()
+        mask=next(c for c in axes[0].patches if c.get_gid()=='vexpace-background-mask')
+        np.testing.assert_allclose(mask.get_facecolor(),to_rgba('white'))
+        np.testing.assert_allclose(mask.get_edgecolor(),to_rgba('white'))
+        p.close()
