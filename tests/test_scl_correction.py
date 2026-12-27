@@ -74,3 +74,12 @@ def test_inner_cathode_needs_energy_conserving_gathering():
     with pytest.raises(ValueError, match="energy-conserving"):
         block_model(FLAT, solver="electrostatic")
     block_model(FLAT, "energy-conserving", "electrostatic").step()
+
+
+@pytest.mark.parametrize("part", [0.5, 0.1, 0.02])
+def test_current_does_not_depend_on_where_the_wall_cuts_a_cell(part):
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "benchmarks"))
+    from bench_scl_correction import conformal
+    assert abs(conformal(13, part, True) - 1) < 0.02

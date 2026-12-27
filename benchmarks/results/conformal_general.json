@@ -1203,9 +1203,9 @@
   "cells_per_gap": 6.498194945848375,
   "correction": true,
   "exact": 40059.51837335186,
-  "current": 41066.34059200167,
-  "error_percent": 2.5133158348692453,
-  "particles": 16188
+  "current": 40328.04175920645,
+  "error_percent": 0.670311069024776,
+  "particles": 16095
  },
  {
   "test": "diode",
@@ -1223,9 +1223,9 @@
   "cells_per_gap": 12.99638989169675,
   "correction": true,
   "exact": 40059.51837335186,
-  "current": 40387.143419682165,
-  "error_percent": 0.8178456946907442,
-  "particles": 53902
+  "current": 40200.01008684544,
+  "error_percent": 0.3507074453172665,
+  "particles": 53978
  },
  {
   "test": "diode",
@@ -1243,9 +1243,9 @@
   "cells_per_gap": 6.498194945848375,
   "correction": true,
   "exact": 162.10366183844192,
-  "current": 165.23965068791492,
-  "error_percent": 1.9345576860555047,
-  "particles": 7015
+  "current": 161.87089745123168,
+  "error_percent": -0.14358983910074397,
+  "particles": 7001
  },
  {
   "test": "diode",
@@ -1263,8 +1263,8 @@
   "cells_per_gap": 12.99638989169675,
   "correction": true,
   "exact": 162.10366183844192,
-  "current": 163.20425390548297,
-  "error_percent": 0.6789433715186144,
-  "particles": 23631
+  "current": 162.39008420848523,
+  "error_percent": 0.1766908697773628,
+  "particles": 23668
  }
 ]

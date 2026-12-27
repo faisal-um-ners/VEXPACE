@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Conformal walls: spherical diode in RZ (space-charge limited)",
-  "description": "A spherical cathode (radius 1 mm, 0 V) inside a spherical anode (2.5 mm, 20 kV) in 2D-RZ. The space-charge-limited current of the full sphere is 162 A; this mesh (13 cells across the gap) gives about 12 % more, and about 1 % more with Coarse-mesh current correction on (Emission).",
+  "description": "A spherical cathode (radius 1 mm, 0 V) inside a spherical anode (2.5 mm, 20 kV) in 2D-RZ. The space-charge-limited current of the full sphere is 162 A; this mesh (13 cells across the gap) gives about 12 % more, and about 0.2 % more with Coarse-mesh current correction on (Emission).",
   "parameters": {},
   "boundaries": {
     "z_min": {

@@ -1,5 +1,5 @@
 """Space-charge-limited current on coarse meshes, without and with the near-cathode correction (docs/THEORY.md,
-section 4): planar, relativistic, coaxial and magnetized diodes."""
+section 4): planar, relativistic, coaxial and magnetized diodes, and conformal walls between grid lines."""
 from __future__ import annotations
 
 import numpy as np
@@ -50,6 +50,28 @@ def coax(solver, n, on, V=1e3, a=1e-3, b=2.5e-3):
     return -tail_mean(run(m, "scl_corr"), "I_y_max", 0.5) / L / (scl_current(b / a, V, False) / a)
 
 
+def conformal(n, part, on, V=1e4, d=1e-3):
+    """Planar diode between conformal walls; ``part`` of the first cell is open.  Returns J / J(theory)."""
+    h = d / n
+    zc = (1 - part) * h
+    m = new_model("2D-ZY", EM)
+    m["domain"].update(z_min=str(-4 * h), z_max=str((n + 5) * h), nz=str(n + 9), y_min="0", y_max=str(8 * h), ny="8")
+    for s in ("y_min", "y_max"):
+        m["boundaries"][s].update(field="periodic", particles="periodic")
+    m["boundaries"]["z_min"].update(field="conductor", voltage="0")
+    m["boundaries"]["z_max"].update(field="conductor", voltage=str(V))
+    m["objects"] = [dict(name=name, shape="rectangle", material="conductor", z0=str(z0), z1=str(z1), y0="-1", y1="1",
+                         voltage=v, record_current=True)
+                    for name, z0, z1, v in (("cathode", -1.0, zc, "0"), ("anode", zc + d, 1.0, str(V)))]
+    m["species"] = [{"name": "e", "preset": "electron"}]
+    m["emitters"] = [{"name": "k", "species": "e", "model": "scl", "surface": "object", "object": "cathode",
+                      "particles_per_cell": "3", "near_cathode_correction": on}]
+    m["simulation"].update(t_end=str(float(8 * d / speed(V))), wall_treatment="conformal",
+                           em_conductors="held at their potentials")
+    quiet_diag(m, 1)
+    return -tail_mean(run(m, "scl_corr"), "I_anode", 0.5) / (8 * h) / _relativistic_cl(V, d)
+
+
 def main():
     rows, notes = [], []
     cells = (13, 25, 50, 100)
@@ -78,6 +100,9 @@ def main():
     for g in (EM, ES):
         other = "momentum-conserving" if g == EM else "energy-conserving"
         rows.append(row(f"{g}, {other} gathering, 25 cells: J / J_theory", planar(g, 25, True, gathering=other), 1.0, 0.02))
+    for part in (1.0, 0.5, 0.2, 0.1, 0.05, 0.02):
+        rows.append(row(f"EM planar, conformal wall, {part:g} of the first cell open, 13 cells: J / J_theory",
+                        conformal(13, part, True), 1.0, 0.02))
     ref = planar(ES, 200, False, B=0.8, gathering="energy-conserving")
     rows.append(row("ES, B = 0.8 of the Hull cutoff, 25 cells: J / J(200 cells, uncorrected)",
                     planar(ES, 25, True, B=0.8, gathering="energy-conserving") / ref, 1.0, 0.03))

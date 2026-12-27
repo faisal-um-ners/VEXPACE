@@ -267,6 +267,7 @@ class SurfaceField:
                         nc[n], nvec[n] = v, normal[k]
         ok = nc > 1e-3
         self.q, self.sign, self.pos, self.nc, self.nvec = q[ok], sign[ok], pos[ok], nc[ok], nvec[ok]
+        self.open_part = np.minimum(s.length[self.q] / np.where(s.comp[self.q] == 0, g.dz, g.dy), 1.0)
         # node of each end, and its share of the charge there
         i = np.clip(np.rint((self.pos[:, 0] - g.z_min) / g.dz).astype(int), 0, g.nz)
         j = np.clip(np.rint((self.pos[:, 1] - g.y_min) / g.dy).astype(int), 0, g.ny)

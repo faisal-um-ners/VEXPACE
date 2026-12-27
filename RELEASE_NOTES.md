@@ -1,5 +1,10 @@
 # Unreleased
 
+- *Coarse-mesh current correction* on conformal walls now takes into account how much of the first cell is open. The
+  current was up to 7 % too high when a flat wall lay very close to a grid line (3.9 % at 0.1 cell, 13 cells across
+  the gap); it is now within about 1 % for every wall position, and round cathodes improve too. Only conformal runs
+  with the option on change.
+- docs/THEORY.md section 5 explains the thin empty line in a spreading beam that runs along a grid line.
 - Field maps of conformal runs (Live monitor, Results, animations, exported figures) now end at the true curved wall
   instead of the painted cells. This also works for runs saved earlier, and results do not change. Values at nodes
   behind the wall are no longer used for the colour scale or line cuts. Stair-step plots stay as they were.
