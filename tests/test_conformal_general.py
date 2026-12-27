@@ -264,3 +264,29 @@ def test_time_dependent_voltage_is_held():
     assert abs(drop) == pytest.approx(1e3 * sim.t / 1e-11, rel=0.25)
     assert s.flux_from(s.objects[2], sim.yee.static0, sim.yee.static1) == pytest.approx(
         2 * np.pi * eps0 / np.log(3.4) * 1e3 * sim.t / 1e-11, rel=0.01)
+
+
+def test_potential_of_constant_voltages_is_written():
+    """phi was lost during set-up: concentric cylinders, phi = V ln(r / a) / ln(b / a)."""
+    a, b, V = 1e-3, 2.5e-3, 100.0
+    m = M.new_model("2D-ZY", "electromagnetic")
+    m["simulation"].update(em_conductors="held at their potentials", initial_field="none", wall_treatment="conformal")
+    m["parallel"].update(mode="serial")
+    m["domain"].update(z_min="-2.77e-3", z_max="2.77e-3", nz="48", y_min="-2.77e-3", y_max="2.77e-3", ny="48")
+    m["objects"] = [dict(name="anode", shape="rectangle", material="conductor", z0="-3e-3", z1="3e-3",
+                         y0="-3e-3", y1="3e-3", voltage=str(V)),
+                    dict(name="gap", shape="circle", material="vacuum", zc="0", yc="0", radius=str(b)),
+                    dict(name="cathode", shape="circle", material="conductor", zc="0", yc="0", radius=str(a),
+                         voltage="0")]
+    for side in m["boundaries"].values():
+        side.update(field="conductor", particles="absorb", voltage=str(V))
+    m["species"] = [{"name": "electrons", "preset": "electron"}]
+    sim = Simulation(m, backend="cpu", write_output=False, log=lambda _: None)
+    for _ in range(3):
+        sim.step()
+    phi = sim.field_snapshot()["phi"]
+    assert np.shape(phi) == sim.grid.shape
+    Z, Y = np.meshgrid(sim.grid.z, sim.grid.y, indexing="ij")
+    r = np.hypot(Z, Y)
+    gap = (r > a) & (r < b)
+    np.testing.assert_allclose(phi[gap], V * np.log(r[gap] / a) / np.log(b / a), atol=0.01 * V)

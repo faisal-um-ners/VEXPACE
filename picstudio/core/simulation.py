@@ -202,6 +202,7 @@ class Simulation:
         self.open_cut = self.conformal_cavity if self.wall_treatment == "conformal" else None
         self.wall_impact = None         # surface normals of this step's wall hits (conformal walls)
         self.statics = self.wall_charge = None
+        self.bias_phi = None            # potential of the electrode voltages (set here with conformal walls)
         if self.open_cut is not None:
             self._conformal_statics(m)
         # time step -------------------------------------------------------------
@@ -256,7 +257,6 @@ class Simulation:
             e.set_gathering(self.gather_ec)
         self.ic2 = K.INV_C2 if self.rel else 0.0
         self.phi = np.zeros(g.shape)
-        self.bias_phi = None
         self.rho = np.zeros(g.shape)
         self.static_rhs = np.zeros(g.shape)       # charge stuck on dielectrics (ES)
         self.Bself = None
