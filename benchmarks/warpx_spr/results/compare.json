@@ -3,6 +3,13 @@
   "code": "vexpace",
   "mesh_um": 10.0,
   "current_A_per_m": 1000,
+  "growth_per_ns": 19.4,
+  "frequency_GHz": 667.55
+ },
+ {
+  "code": "plain",
+  "mesh_um": 10.0,
+  "current_A_per_m": 1000,
   "growth_per_ns": 25.4,
   "frequency_GHz": 659.9
  },
@@ -14,7 +21,21 @@
   "frequency_GHz": 666.17
  },
  {
+  "code": "cut",
+  "mesh_um": 10.0,
+  "current_A_per_m": 1000,
+  "growth_per_ns": 22.08,
+  "frequency_GHz": 665.78
+ },
+ {
   "code": "vexpace",
+  "mesh_um": 5.0,
+  "current_A_per_m": 1000,
+  "growth_per_ns": 18.83,
+  "frequency_GHz": 667.58
+ },
+ {
+  "code": "plain",
   "mesh_um": 5.0,
   "current_A_per_m": 1000,
   "growth_per_ns": 23.11,
@@ -28,7 +49,21 @@
   "frequency_GHz": 666.45
  },
  {
+  "code": "cut",
+  "mesh_um": 5.0,
+  "current_A_per_m": 1000,
+  "growth_per_ns": 21.36,
+  "frequency_GHz": 666.32
+ },
+ {
   "code": "vexpace",
+  "mesh_um": 3.33,
+  "current_A_per_m": 1000,
+  "growth_per_ns": 19.44,
+  "frequency_GHz": 667.35
+ },
+ {
+  "code": "plain",
   "mesh_um": 3.33,
   "current_A_per_m": 1000,
   "growth_per_ns": 21.49,
@@ -45,6 +80,13 @@
   "code": "vexpace",
   "mesh_um": 2.5,
   "current_A_per_m": 1000,
+  "growth_per_ns": 19.09,
+  "frequency_GHz": 667.49
+ },
+ {
+  "code": "plain",
+  "mesh_um": 2.5,
+  "current_A_per_m": 1000,
   "growth_per_ns": 20.49,
   "frequency_GHz": 666.82
  },
@@ -59,6 +101,13 @@
   "code": "vexpace",
   "mesh_um": 10.0,
   "current_A_per_m": 500,
+  "growth_per_ns": 9.72,
+  "frequency_GHz": 669.35
+ },
+ {
+  "code": "plain",
+  "mesh_um": 10.0,
+  "current_A_per_m": 500,
   "growth_per_ns": 13.15,
   "frequency_GHz": 660.31
  },
@@ -70,7 +119,21 @@
   "frequency_GHz": 667.62
  },
  {
+  "code": "cut",
+  "mesh_um": 10.0,
+  "current_A_per_m": 500,
+  "growth_per_ns": 11.49,
+  "frequency_GHz": 667.15
+ },
+ {
   "code": "vexpace",
+  "mesh_um": 5.0,
+  "current_A_per_m": 500,
+  "growth_per_ns": 9.2,
+  "frequency_GHz": 669.41
+ },
+ {
+  "code": "plain",
   "mesh_um": 5.0,
   "current_A_per_m": 500,
   "growth_per_ns": 12.47,
@@ -84,7 +147,7 @@
   "frequency_GHz": 667.96
  },
  {
-  "code": "vexpace",
+  "code": "plain",
   "mesh_um": 3.33,
   "current_A_per_m": 500,
   "growth_per_ns": 11.19,
@@ -99,6 +162,13 @@
  },
  {
   "code": "vexpace",
+  "mesh_um": 10.0,
+  "current_A_per_m": 300,
+  "growth_per_ns": 4.57,
+  "frequency_GHz": 670.18
+ },
+ {
+  "code": "plain",
   "mesh_um": 10.0,
   "current_A_per_m": 300,
   "growth_per_ns": 6.62,

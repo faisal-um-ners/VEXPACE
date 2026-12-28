@@ -9,6 +9,7 @@ from ..particles.open_cut_geometry import OpenCutGeometry
 from ..particles.grating_wall import cross
 from .conformal_cavity import ConformalCavity2D
 from .fdtd import Yee2D, _Absorber
+from .metal_corners import edge_ratios
 from .surface_impedance import SurfaceImpedance2D, _coefficients
 
 
@@ -57,6 +58,7 @@ class OpenConformal2D(ConformalCavity2D):
         self._box_sides(side,periodic)          # adds the edges on the box sides to edge0, edge1
         self._metric()
         self._media(mats)
+        self._sharp_corners()
         self._set_loss(np.broadcast_to(np.asarray(conductivity,dtype=float),(len(mats.shapes),)))
         self._join_small_cells()
         self.dt_limit = min(self.dt_limit,1/(c*np.hypot(1/grid.dz,(1.2105**.5 if rz else 1)/grid.dy)))
@@ -209,7 +211,7 @@ class OpenConformal2D(ConformalCavity2D):
         self.E0[self.b_edge0],self.E1[self.b_edge1] = e[:self.n_e0],e[self.n_e0:n]
         self.E0[self.x0],self.E1[self.x1] = e[n:][m],e[n:][~m]
 
-    def _metric(self):
+    def _metric(self, stiffness=1.):
         """Radial weights of the RZ update, and the time-step limit with the box-side edges."""
         g = self.g
         self.up = self.down = None
@@ -220,9 +222,9 @@ class OpenConformal2D(ConformalCavity2D):
             re = np.r_[self.r[np.nonzero(self.b_edge0)[1]],self.rh[np.nonzero(self.b_edge1)[1]]]
             up,down = self.up,self.down = radius[self.b]/re,radius[self.a]/re
             self.volume_radius,self.edge_radius = 2*np.pi*radius,2*np.pi*re
-        if not g.rz and not len(self.x_i):
+        if not g.rz and not len(self.x_i) and np.ndim(stiffness)==0:
             return
-        weight = self.electric_area/self.distance**2*(self.a!=self.b)*(up+down)     # open length / distance
+        weight = stiffness*self.electric_area/self.distance**2*(self.a!=self.b)*(up+down)     # open length / distance
         rows = np.bincount(self.a,weights=weight,minlength=len(self.area))
         rows += np.bincount(self.b,weights=weight,minlength=len(self.area))
         weight = self.x_length/self.x_distance*(self.x_ca+self.x_cb)
@@ -341,6 +343,16 @@ class OpenConformal2D(ConformalCavity2D):
             self.cell_mu = np.bincount(self.cell_ids,weights=self._initial_area*mu[self.active])/self.area
         self.edge_eps = np.r_[self.eps0_edge[self.b_edge0],self.eps1_edge[self.b_edge1]]
         self.slowest = min(1.,np.sqrt(min(p[0] for _,p in pieces)*min(p[1] for _,p in pieces)))
+
+    def _sharp_corners(self):
+        """Correct the edges around sharp metal corners (see ``metal_corners``)."""
+        ratio = edge_ratios(self)
+        if np.all(ratio==1):
+            return
+        self.eps0_edge[self.b_edge0] *= ratio[:self.n_e0]
+        self.eps1_edge[self.b_edge1] *= ratio[self.n_e0:]
+        self.edge_eps = np.r_[self.eps0_edge[self.b_edge0],self.eps1_edge[self.b_edge1]]
+        self._metric(1/ratio)
 
     def _side(self,a,b,i,j):
         """Classify one side of a vacuum polygon for the particle kernels."""

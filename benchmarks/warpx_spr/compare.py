@@ -11,7 +11,8 @@ from bench_spr_mesh import growth  # noqa: E402
 from common import plt  # noqa: E402
 
 R = os.path.join(HERE, "results")
-CODES = {"vexpace": ("VEXPACE, conformal", "#0072B2", "o", "-"), "warpx": ("WarpX, embedded boundary", "#B34700", "s", "--")}
+CODES = {"vexpace": ("VEXPACE, conformal", "#0072B2", "o", "-"), "plain": ("same, without the corner correction", "#7A7A7A", "^", ":"),
+         "warpx": ("WarpX, embedded boundary", "#B34700", "s", "--"), "cut": ("VEXPACE with WarpX's cut corners", "#1B1B1B", "x", "")}
 rows = []
 for current in (1000, 500, 300):
     for mesh in ("10", "5", "3.33", "2.5"):
@@ -26,7 +27,7 @@ for r in rows:
     print(*r.values())
 with plt.rc_context({"font.size": 8, "axes.labelsize": 9, "axes.titlesize": 9, "xtick.labelsize": 7,
                      "ytick.labelsize": 7, "axes.spines.top": False, "axes.spines.right": False}):
-    fig, ax = plt.subplots(1, 2, figsize=(6.4, 2.9), layout="constrained")
+    fig, ax = plt.subplots(1, 2, figsize=(6.4, 3.4), layout="constrained")
     for code, (label, color, marker, ls) in CODES.items():
         for current in (1000, 500):
             p = [r for r in rows if r["code"] == code and r["current_A_per_m"] == current]
@@ -34,7 +35,7 @@ with plt.rc_context({"font.size": 8, "axes.labelsize": 9, "axes.titlesize": 9, "
                 if a is ax[1] and current == 500:
                     continue
                 a.plot([r["mesh_um"] for r in p], [r[key] for r in p], color=color, marker=marker, ls=ls, lw=1.4,
-                       ms=5, mfc="none" if code == "warpx" else color, label=label if current == 1000 else None)
+                       ms=5, mfc=color if code == "vexpace" else "none", label=label if current == 1000 else None)
     ax[0].text(7.5, 26.2, "1,000 A/m", ha="center")
     ax[0].text(7.5, 14.6, "500 A/m", ha="center")
     ax[0].set(ylabel="Growth rate (1/ns)", ylim=(0, 30))
