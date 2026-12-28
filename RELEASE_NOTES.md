@@ -1,8 +1,14 @@
 # Unreleased
 
+- Conformal walls now correct the singular field at sharp metal corners, in 2D-ZY and 2D-RZ (docs/THEORY.md section 5).
+  Resonances of structures with sharp edges came out too low on coarse meshes: the groove mode of a reentrant grating
+  is now 0.04 % low at 10 µm, not 1.4 %. SPR growth rates change most: at 10 µm from 23.0 to 18.0 /ns with reentrant and
+  from 15.4 to 6.2 /ns with straight copper grooves, close to the fine-mesh results. The time step is up to about 10 %
+  shorter. Conformal runs without sharp metal corners, and all stair-step runs, do not change.
+- New comparison with WarpX: a 35-groove reentrant SPR with conformal PEC walls (`benchmarks/warpx_spr`).
 - New benchmark `benchmarks/bench_spr_mesh.py`: growth rate, frequency and start current of a 35-groove copper SPR at
-  10, 5, 3.3 and 2.5 µm. Conformal and stair-step walls approach the same result, but a 10 µm mesh gives a growth rate
-  about 1.3 times (reentrant grooves) to 3 times (straight grooves) too high. See the README, *Wall treatment*.
+  10 to 2.5 µm. With conformal walls the results hardly depend on the mesh. With stair-step walls a 10 µm mesh gives a
+  growth rate about 1.25 times (reentrant grooves) to 3 times (straight grooves) too high. See the README, *Wall treatment*.
 - *Coarse-mesh current correction* on conformal walls now takes into account how much of the first cell is open. The
   current was up to 7 % too high when a flat wall lay very close to a grid line (3.9 % at 0.1 cell, 13 cells across
   the gap); it is now within about 1 % for every wall position, and round cathodes improve too. Only conformal runs

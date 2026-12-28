@@ -479,6 +479,8 @@ Limits:
 - Macroscopic materials need 2D-ZY, as with stair-step walls.
 - Frequency errors at sloped dielectric surfaces fall in proportion to the cell size; at metal walls they fall
   faster.
+- The field at sharp metal corners is corrected (docs/THEORY.md section 5), but not where a dielectric touches the
+  corner or where the metal is thinner than one cell.
 - Cells with disconnected vacuum fragments are rejected, with the reason shown in the Geometry tab. Refine
   the mesh there.
 - It needs Shapely 2.1 or later: `python -m pip install "shapely>=2.1"` (part of the `gui` and `conformal` extras).
@@ -496,26 +498,27 @@ beam-on verification.
 **SPR growth rate and start current against the mesh** (`python benchmarks/bench_spr_mesh.py`, results in
 `benchmarks/results/spr_mesh.json`): 35 copper grooves, 50 keV beam. Growth rate of the wave at 1,000 A/m, in 1/ns:
 
-| Cell size | Reentrant, conformal | Reentrant, stair-step | Straight grooves on grid lines, stair-step |
-|---|---|---|---|
-| 10 µm | 23.0 | 22.5 | 15.3 |
-| 5 µm | 21.1 | 22.7 | 10.6 |
-| 3.3 µm | 19.7 | 20.6 | 8.2 |
-| 2.5 µm | 18.9 | 19.2 | 7.2 |
+| Cell size | Reentrant, conformal | Reentrant, stair-step | Straight grooves, conformal | Straight grooves, stair-step |
+|---|---|---|---|---|
+| 10 µm | 18.0 | 22.5 | 6.2 | 15.3 |
+| 5 µm | 17.5 | 22.7 | 5.4 | 10.6 |
+| 3.3 µm | 18.1 | 20.6 | 5.2 | 8.2 |
+| 2.5 µm | | 19.2 | | 7.2 |
 
 ![SPR growth rate and start current against cell size](benchmarks/results/spr_mesh.png)
 
-- Both wall treatments approach the same result (within 2 % at 2.5 µm). On straight grooves that fit the grid they
-  agree to 1 % already at 10 µm.
-- The growth rate still falls between 3.3 and 2.5 µm. Extrapolated to zero cell size it is about 16.5 to 18 for the
-  reentrant and 4 to 6 for the straight grooves, so a 10 µm mesh gives about 1.3 and 3 times too much.
-- Reentrant start current: about 170, 195 and 225 A/m at 5, 3.3 and 2.5 µm, each ±20 (conformal and stair-step
-  agree at 5 and 3.3 µm; at 2.5 µm only stair-step was bracketed). At 10 µm it is 220 ± 50 with conformal walls and
-  430 ± 130 with stair-step.
-- The wave frequency is 1.0 % low at 10 µm with conformal walls and 1.5 % low with stair-step, against 2.5 µm.
+- With conformal walls the result hardly depends on the mesh, because the field at the sharp metal edges is corrected
+  (docs/THEORY.md section 5). This also holds for straight grooves that lie on grid lines.
+- With stair-step walls there is no such correction. The growth rate is still falling at 2.5 µm, and at 10 µm it is
+  about 1.25 times (reentrant) and 2.5 to 3 times (straight) too high. Use conformal walls for gratings.
+- Reentrant start current with conformal walls: 230, 245 and 240 A/m at 10, 5 and 3.3 µm, each ±30 to 40. Stair-step gives
+  430 ± 130 at 10 µm and 170, 195 and 225 (±20) at 5, 3.3 and 2.5 µm.
 
-Use 10 µm to explore. For a growth rate, start current or efficiency to publish, run at least three meshes down to
-2.5 µm and extrapolate. The numbers hold for this geometry and beam only.
+With PEC metal, the reentrant grooves were also run in WarpX (`benchmarks/warpx_spr`). WarpX approaches the VEXPACE
+result as its mesh is refined: its growth rate is 11 % higher at 10 µm and 4 % higher at 2.5 µm.
+
+Before you publish a growth rate, start current or efficiency, repeat the run on a finer mesh. The numbers hold for this
+geometry and beam only; the level after saturation was not checked with the corner correction.
 
 For the 50 keV, 1,000 A/m copper SPR decks with a right-hand collector, run
 

@@ -6,153 +6,108 @@
    "walls": "conformal",
    "mesh_um": 10.0,
    "current_A_per_m": 150,
-   "growth_per_ns": -2.37,
-   "growth_spread": 2.04,
-   "frequency_GHz": 659.71
+   "growth_per_ns": -2.7,
+   "growth_spread": 2.08,
+   "frequency_GHz": 670.24
   },
   {
    "shape": "reentrant",
    "walls": "conformal",
    "mesh_um": 10.0,
    "current_A_per_m": 250,
-   "growth_per_ns": 1.14,
-   "growth_spread": 1.29,
-   "frequency_GHz": 659.8
+   "growth_per_ns": 0.63,
+   "growth_spread": 0.43,
+   "frequency_GHz": 669.81
   },
   {
    "shape": "reentrant",
    "walls": "conformal",
    "mesh_um": 10.0,
    "current_A_per_m": 500,
-   "growth_per_ns": 9.92,
-   "growth_spread": 0.76,
-   "frequency_GHz": 659.93
+   "growth_per_ns": 7.22,
+   "growth_spread": 1.14,
+   "frequency_GHz": 668.79
   },
   {
    "shape": "reentrant",
    "walls": "conformal",
    "mesh_um": 10.0,
    "current_A_per_m": 750,
-   "growth_per_ns": 16.85,
-   "growth_spread": 0.39,
-   "frequency_GHz": 659.79
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 10.0,
-   "current_A_per_m": 1000,
-   "growth_per_ns": 22.98,
-   "growth_spread": 0.71,
-   "frequency_GHz": 659.53
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 5.0,
-   "current_A_per_m": 150,
-   "growth_per_ns": -0.58,
-   "growth_spread": 0.46,
-   "frequency_GHz": 666.31
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 5.0,
-   "current_A_per_m": 300,
-   "growth_per_ns": 4.28,
-   "growth_spread": 0.5,
-   "frequency_GHz": 666.02
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 5.0,
-   "current_A_per_m": 500,
-   "growth_per_ns": 9.9,
-   "growth_spread": 0.77,
-   "frequency_GHz": 665.55
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 5.0,
-   "current_A_per_m": 750,
-   "growth_per_ns": 15.82,
-   "growth_spread": 0.49,
-   "frequency_GHz": 664.98
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 5.0,
-   "current_A_per_m": 1000,
-   "growth_per_ns": 21.11,
-   "growth_spread": 0.8,
-   "frequency_GHz": 664.45
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 3.333,
-   "current_A_per_m": 150,
-   "growth_per_ns": -1.39,
-   "growth_spread": 0.93,
-   "frequency_GHz": 668.34
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 3.333,
-   "current_A_per_m": 300,
-   "growth_per_ns": 3.18,
-   "growth_spread": 0.34,
-   "frequency_GHz": 667.83
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 3.333,
-   "current_A_per_m": 500,
-   "growth_per_ns": 8.72,
-   "growth_spread": 0.89,
-   "frequency_GHz": 667.16
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 3.333,
-   "current_A_per_m": 1000,
-   "growth_per_ns": 19.73,
-   "growth_spread": 0.64,
-   "frequency_GHz": 665.8
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 2.5,
-   "current_A_per_m": 300,
-   "growth_per_ns": 2.35,
-   "growth_spread": 0.26,
-   "frequency_GHz": 668.61
-  },
-  {
-   "shape": "reentrant",
-   "walls": "conformal",
-   "mesh_um": 2.5,
-   "current_A_per_m": 500,
-   "growth_per_ns": 7.91,
-   "growth_spread": 0.95,
+   "growth_per_ns": 12.51,
+   "growth_spread": 0.53,
    "frequency_GHz": 667.85
   },
   {
    "shape": "reentrant",
    "walls": "conformal",
-   "mesh_um": 2.5,
+   "mesh_um": 10.0,
    "current_A_per_m": 1000,
-   "growth_per_ns": 18.91,
+   "growth_per_ns": 18.02,
    "growth_spread": 0.45,
-   "frequency_GHz": 666.36
+   "frequency_GHz": 667.1
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 150,
+   "growth_per_ns": -2.6,
+   "growth_spread": 1.25,
+   "frequency_GHz": 670.35
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 250,
+   "growth_per_ns": 0.13,
+   "growth_spread": 0.34,
+   "frequency_GHz": 669.91
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 500,
+   "growth_per_ns": 6.83,
+   "growth_spread": 1.29,
+   "frequency_GHz": 668.83
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 17.51,
+   "growth_spread": 0.18,
+   "frequency_GHz": 667.12
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 150,
+   "growth_per_ns": -2.86,
+   "growth_spread": 1.54,
+   "frequency_GHz": 669.95
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 250,
+   "growth_per_ns": 0.36,
+   "growth_spread": 0.31,
+   "frequency_GHz": 669.52
+  },
+  {
+   "shape": "reentrant",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 18.05,
+   "growth_spread": 0.27,
+   "frequency_GHz": 666.9
   },
   {
    "shape": "reentrant",
@@ -312,9 +267,27 @@
    "walls": "conformal",
    "mesh_um": 10.0,
    "current_A_per_m": 1000,
-   "growth_per_ns": 15.44,
-   "growth_spread": 1.12,
-   "frequency_GHz": 680.99
+   "growth_per_ns": 6.16,
+   "growth_spread": 1.37,
+   "frequency_GHz": 685.23
+  },
+  {
+   "shape": "straight",
+   "walls": "conformal",
+   "mesh_um": 5.0,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 5.36,
+   "growth_spread": 1.81,
+   "frequency_GHz": 685.52
+  },
+  {
+   "shape": "straight",
+   "walls": "conformal",
+   "mesh_um": 3.333,
+   "current_A_per_m": 1000,
+   "growth_per_ns": 5.19,
+   "growth_spread": 1.4,
+   "frequency_GHz": 685.57
   },
   {
    "shape": "straight",
@@ -361,28 +334,28 @@
     150,
     250
    ],
-   "start_current_A_per_m": 218,
-   "uncertainty_A_per_m": 47
+   "start_current_A_per_m": 231,
+   "uncertainty_A_per_m": 38
   },
   {
    "walls": "conformal",
    "mesh_um": 5.0,
    "between_A_per_m": [
     150,
-    300
+    250
    ],
-   "start_current_A_per_m": 168,
-   "uncertainty_A_per_m": 15
+   "start_current_A_per_m": 245,
+   "uncertainty_A_per_m": 29
   },
   {
    "walls": "conformal",
    "mesh_um": 3.333,
    "between_A_per_m": [
     150,
-    300
+    250
    ],
-   "start_current_A_per_m": 196,
-   "uncertainty_A_per_m": 21
+   "start_current_A_per_m": 239,
+   "uncertainty_A_per_m": 29
   },
   {
    "walls": "staircase",
