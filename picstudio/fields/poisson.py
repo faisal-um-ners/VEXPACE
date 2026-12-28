@@ -17,6 +17,8 @@ Conductors are Dirichlet nodes.  For time-dependent voltages the solution is
 built by superposition   phi = phi_rho + sum_k V_k(t) phi_k   where phi_k are
 pre-computed Laplace solutions, so only one sparse LU factorisation is done
 for the whole run.
+
+WarpX and EDIPIC use other electrostatic solvers: see docs/METHODS.md section 6.
 """
 from __future__ import annotations
 

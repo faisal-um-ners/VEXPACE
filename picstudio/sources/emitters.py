@@ -20,6 +20,8 @@ charge of freshly emitted particles, making Gauss-law emission stable.
 
 Emitted macro-particles get a random emission time inside the step and are
 advanced analytically (constant acceleration).
+
+Emission laws that react to the surface field are a main difference from WarpX: docs/METHODS.md section 6.
 """
 from __future__ import annotations
 

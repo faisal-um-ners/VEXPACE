@@ -26,6 +26,8 @@ local charge conservation (the discrete Gauss law at the vacuum nodes) is not to
 
 The correction field is curl-free and divergence-free at every vacuum node, so B and the discrete
 Gauss law are unchanged.  The same operator gives a Yee-consistent electrostatic initial field.
+
+This is an ideal source, not an external R, L, C circuit (docs/METHODS.md sections 1 and 7).
 """
 from __future__ import annotations
 

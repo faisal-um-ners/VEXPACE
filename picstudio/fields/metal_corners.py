@@ -11,6 +11,8 @@ all resonances of a structure with sharp edges come out too low.  Both averages 
 
 Their ratio enters like a relative permittivity of the edge.  Gauss's law, charge conservation and the energy balance
 therefore stay exact, and the ratio tends to 1 away from the corner.  No parameter is fitted.
+
+Specific to VEXPACE; effect compared with WarpX in benchmarks/warpx_spr (docs/METHODS.md section 1).
 """
 import numpy as np
 
