@@ -657,8 +657,9 @@ All examples are in [`examples/`](examples) and under **File → Examples** in t
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md): building, running and post-processing a model.
+- [Methods list](docs/METHODS.md): everything the code can do, where it is in the code, and what differs from WarpX and EDIPIC. **Start here if you want to extend the code.**
 - [Numerical methods](docs/THEORY.md): mesh, solvers, emission, particle push, parallelisation.
-- [Comparison with other codes](docs/COMPARISON.md): feature overview and algorithm-by-algorithm comparison with WarpX.
+- [Comparison with other codes](docs/COMPARISON.md): feature overview and algorithm-by-algorithm comparison with WarpX, results against WarpX and EDIPIC.
 - [Manual local mesh refinement](docs/LOCAL_MESH.md): rectangle/polygon settings and fixed P1 mesh.
 - [Local mesh verification](docs/LOCAL_MESH_VERIFICATION.md): stationary Lau comparisons, PIC behavior checks and unit tests.
 - [PIC-MCC](docs/MCC.md): the `electrostatic_mcc` solver, gas data, settings, benchmarks.

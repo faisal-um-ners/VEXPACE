@@ -14,6 +14,8 @@ ions        isotropic scattering and backscattering (charge exchange for the par
 The scattering is done in the local orthonormal velocity frame of each geometry: (z, x, y) in 1D-Z,
 (z, y, x) in 2D-ZY and (z, r, theta) in 2D-RZ.  It is therefore the same for all three geometries.
 New particles get the weight of the parent electron.
+
+What WarpX and EDIPIC offer beyond this (Coulomb collisions, DSMC): docs/METHODS.md section 6.
 """
 from __future__ import annotations
 

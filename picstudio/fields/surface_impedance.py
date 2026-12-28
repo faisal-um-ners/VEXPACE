@@ -5,6 +5,8 @@ The positive-real diffusive representation is
 sqrt(s) = (1/pi) integral_0^infinity [s/(s+lambda)] d lambda/sqrt(lambda).
 Each pole stores a low-pass history of the local tangential H; no copper
 volume cells or complex-valued time-domain fields are introduced.
+
+``open_conformal`` uses the same recursion on cut cells, in ZY and RZ.  See also docs/METHODS.md section 1.
 """
 from __future__ import annotations
 

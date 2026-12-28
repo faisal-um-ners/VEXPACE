@@ -1,5 +1,7 @@
 # Unreleased
 
+- New docs/METHODS.md: all methods in VEXPACE, where they are in the code, and what differs from WarpX and EDIPIC.
+  docs/COMPARISON.md is brought up to date. Documentation and code comments only; no result changes.
 - Conformal walls now correct the singular field at sharp metal corners, in 2D-ZY and 2D-RZ (docs/THEORY.md section 5).
   Resonances of structures with sharp edges came out too low on coarse meshes: the groove mode of a reentrant grating
   is now 0.04 % low at 10 µm, not 1.4 %. SPR growth rates change most: at 10 µm from 23.0 to 18.0 /ns with reentrant and

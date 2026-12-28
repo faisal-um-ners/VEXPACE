@@ -18,6 +18,8 @@ The current comes from the charge-conserving Esirkepov deposit, mapped
 onto Yee edges with areas consistent with the finite-volume divergence
 (including the r-weighted areas and the on-axis volume in RZ), so Gauss's
 law is preserved to round-off.
+
+Differences from WarpX (axis update, absorbing layer): docs/COMPARISON.md; all methods: docs/METHODS.md.
 """
 from __future__ import annotations
 

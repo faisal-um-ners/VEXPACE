@@ -55,6 +55,8 @@ Emission law of returned and secondary electrons:
   uniform in [-1, 1], with the spectrum E exp(-E/T) (Iqbal et al. 2026, eqs. 6-7);
 * ``normal``: along the surface normal with the single energy T (the cold-emission model of
   multipactor theory: Hatch & Williams 1954, Vaughan 1988, Kishek et al. 1998).
+
+Comparison with EDIPIC: benchmarks/edipic_compare and docs/SEE.md; all methods: docs/METHODS.md.
 """
 from __future__ import annotations
 

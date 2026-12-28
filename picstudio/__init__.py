@@ -3,6 +3,8 @@
 A particle-in-cell code for 1D (z), 2D Cartesian (z,y) and 2D axisymmetric (z,r) electrostatic and
 electromagnetic simulations.
 
+All methods, their files and what differs from WarpX and EDIPIC are listed in docs/METHODS.md.
+
 Copyright (c) 2026 Md Arifuzzaman Faisal. Original VEXPACE contributions: personal/internal-use terms (see LICENSE).
 
 Quick use from Python::

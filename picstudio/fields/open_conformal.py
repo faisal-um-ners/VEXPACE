@@ -1,4 +1,16 @@
-"""Open conformal TM update coupled to the native TE Yee channel."""
+"""Conformal (cut-cell) metal walls for the 2D Yee solver, ZY and RZ.
+
+The TM channel (in-plane E, out-of-plane B) uses the open length of every grid edge and the open area
+of every cell; the TE channel keeps the stair-step Yee update.  What is specific to VEXPACE:
+
+* a cut cell with little open area shares its B with a neighbour, so it does not limit the time step,
+  and E on the edge between the two is projected so that it still pushes particles correctly;
+* the singular field at sharp metal corners is corrected (``metal_corners``);
+* walls may have a finite conductivity (surface impedance).
+
+Equations and tests: docs/THEORY.md section 5.  Comparison with WarpX: docs/METHODS.md section 6,
+benchmarks/warpx_conformal and benchmarks/warpx_spr.
+"""
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import splu
