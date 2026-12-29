@@ -351,3 +351,39 @@ def test_round_cathode_emits_evenly(geometry):
     else:
         share = np.histogram(z / np.hypot(z, y), 12, (-1, 1), weights=w)[0]       # equal solid angles
     assert share.min() > 0.75 * share.mean()
+
+
+SINGLE_PASS = {"metal", "copper", "dielectric", "absorber", "annulus with a slot", "ellipse on a dielectric", "expression"}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_fast_step_equals_the_general_one(name):
+    """One Yee pass with replaced wall cells, compiled particle tests and the joint push change nothing."""
+    fast, slow = run(model(**CASES[name]), 0), run(model(**CASES[name]), 0)
+    assert fast.yee.single_pass == (name in SINGLE_PASS)
+    slow.yee.single_pass = False
+    slow._push_conformal = lambda sp: slow._push_host_P(sp, slow.grid, *sp.arrays()[:5], None)
+    slow.yee.interior = lambda z, y: super(type(slow.yee), slow.yee).interior(z, y)
+    n = fast.species[0].n
+    for _ in range(150):
+        fast.step()
+        slow.step()
+    a, b = fast.species[0], slow.species[0]
+    assert a.n == b.n < n
+    for u, v in zip(a.arrays(), b.arrays()):
+        np.testing.assert_allclose(u[:a.n], v[:a.n], atol=1e-10 * np.abs(v[:a.n]).max())
+    for k in ("E0", "E1", "E2", "B0", "B1", "B2"):
+        u, v = getattr(fast.yee, k), getattr(slow.yee, k)
+        np.testing.assert_allclose(u, v, atol=1e-10 * np.abs(v).max(), err_msg=k)
+    assert fast.yee.energy() == pytest.approx(slow.yee.energy(), rel=1e-11)
+    np.testing.assert_allclose(fast.coll_obj, slow.coll_obj, rtol=1e-10)
+
+
+def test_current_on_a_closed_edge_is_refused():
+    sim = run(model(objects=[circle()]), 1)
+    y = sim.yee
+    i, j = np.argwhere(~y.edge0)[0]
+    Fz = np.zeros((sim.grid.nz + 11, sim.grid.ny + 11))
+    Fz[i + 5, j + 5] = 1.0
+    with pytest.raises(ValueError, match="closed edge"):
+        y.set_J(Fz, 0 * Fz, 0 * Fz, 5, sim.dt)

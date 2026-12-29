@@ -1,5 +1,13 @@
 # Unreleased
 
+- Conformal walls run faster; results do not change (they agree with the previous version to round-off). The field step
+  updates the whole grid once with the normal Yee kernels and then replaces only the cells beside walls; before, the
+  in-plane fields of every cell were calculated a second time on one core. Particles beside a wall are found by compiled
+  code, the others use the same combined push as stair-step runs, and the energy output no longer starts competing
+  threads. On 2 cores a copper SPR (1000 x 510 cells) takes about 1.2 times as long as with stair-step walls, not 4
+  times. With several particles per cell the ratio is 1.3 to 1.9 (before 2.6 to 3.6), and 3 for a space-charge-limited
+  round diode (before 6). RZ, periodic and symmetry sides, and magnetic or conducting media keep the general field step
+  and gain only in the particle part.
 - New docs/METHODS.md: all methods in VEXPACE, where they are in the code, and what differs from WarpX and EDIPIC.
   docs/COMPARISON.md is brought up to date. Documentation and code comments only; no result changes.
 - Conformal walls now correct the singular field at sharp metal corners, in 2D-ZY and 2D-RZ (docs/THEORY.md section 5).

@@ -343,7 +343,7 @@ class Simulation:
         self.emit_acc = np.zeros(max(1, len(self.emitters)))
         self.hist_t0 = 0.0
         self.history_rows = []
-        self._flux = self._flux_work = None
+        self._flux = self._flux_work = self._unused_flux = None
         self.timers = {"push": 0.0, "deposit": 0.0, "field": 0.0, "emit": 0.0, "diag": 0.0}
         self._initial_fields()
         self.energy_diag = None
@@ -829,6 +829,9 @@ class Simulation:
               and self.conformal_cavity is None):
             self._gather_push(sp)
             pushed = None
+        elif diag is None and g.uniform and self.open_cut is not None and self.gather_ec:
+            self._push_conformal(sp)
+            pushed = None
         else:
             pushed = self._push_host_P(sp, g, z, y, u0, u1, u2, diag)
         if sp.z_only:
@@ -844,7 +847,7 @@ class Simulation:
             diag.pushed(sp, *pushed)
 
     def _gather_push(self, sp):
-        """``_gather`` and push in one pass over the particles (uniform grid, no conformal walls)."""
+        """``_gather`` and push in one pass over the particles (uniform grid, regular cells)."""
         g = self.grid
         z, y, u0, u1, u2, w = sp.arrays()
         F, nodal, source = self.F, True, 0
@@ -855,6 +858,8 @@ class Simulation:
             if self.em:
                 source, nodal, y_ = 2, self._has_prescribed, self.yee
                 Yee = (y_.E0, y_.E1, y_.E2, y_.E0 if g.dim == 1 else y_.B0, y_.B1, y_.B2)
+                if self.open_cut is not None:
+                    Yee = (*y_.fields_on_edges(), *Yee[2:])
             else:
                 source, phi = 1, self.phi
         if g.dim == 1:
@@ -864,6 +869,26 @@ class Simulation:
             K.gather_push_2d(z, y, u0, u1, u2, sp.n, g.z_min, g.y_min, g.dz, g.dy, g.nz, g.ny, nodal, F,
                              source, phi, g.hz, g.hy, *Yee, sp.qm, self.dt, self.hand, g.rz, self.ic2,
                              self.pusher)
+
+    def _push_conformal(self, sp):
+        """``_gather_push`` for all particles, then again with the cut-cell field for those beside a wall."""
+        g, yee = self.grid, self.open_cut
+        near = np.flatnonzero(~yee.interior(sp.z, sp.y))
+        state = [a[near] for a in sp.arrays()[:5]]
+        self._gather_push(sp)
+        n = len(near)
+        if n == 0:
+            return
+        P = np.empty((6, n))
+        zl, yl = np.ascontiguousarray(g.lz(state[0])), np.ascontiguousarray(g.ly(state[1]))
+        K.gather_nodal_2d(self.F_gather, zl, yl, n, g.nz, g.ny, P)
+        regular = np.zeros((6, n))
+        K.gather_ec_yee_2d(*yee.fields_on_edges(), yee.E2, yee.B0, yee.B1, yee.B2, zl, yl, n, g.nz, g.ny, regular)
+        P[2:] += regular[2:]
+        P[:2] += yee.gather_near(state[0], state[1])
+        self.K.push_fields_2d(*state, n, P, sp.qm, self.dt, self.hand, g.rz, self.ic2, self.pusher, True)
+        for a, b in zip(sp.arrays(), state):
+            a[near] = b
 
     def _push_host_P(self, sp, g, z, y, u0, u1, u2, diag):
         P = self._gather(sp)
@@ -1277,12 +1302,12 @@ class Simulation:
                     flag[i] = yee.wall_trajectory.collection_flag(result["end"],start,end)
             if len(cut) and np.any(u2[cut]):
                 # The TE channel uses the native Yee moment on the clipped path.
-                kernel = K.esirkepov_2d.serial
                 last = [a+residence*(b-a) for a,b in ((zo[cut],target[0]),(yo[cut],target[1]))]
-                _,_,moment = kernel(zo[cut],yo[cut],*last,u0[cut],u1[cut],
-                                    u2[cut],w[cut]*residence,len(cut),q,g.z_min,g.y_min,
-                                    g.dz,g.dy,NZ,NY,GUARD,1,self.rel)
-                Q2[:] += moment
+                if self._unused_flux is None:       # the in-plane fluxes of these tracks are in Fz, Fy already
+                    self._unused_flux = np.zeros((NZ,NY)),np.zeros((NZ,NY)),np.empty((1,3,1,1))
+                spare_z,spare_y,work = self._unused_flux
+                K.esirkepov_2d_add.serial(zo[cut],yo[cut],*last,u0[cut],u1[cut],u2[cut],w[cut]*residence,len(cut),
+                                          q,g.z_min,g.y_min,g.dz,g.dy,GUARD,self.rel,spare_z,spare_y,Q2,work)
             side = np.flatnonzero((flag>0)&(flag<5))
             normals[side] = np.array([[0,0],[1,0],[-1,0],[0,1],[0,-1]],dtype=float)[flag[side]]
             for periodic,v,lo,hi in ((self.pz,z,g.z_min,g.z_max),(self.py,y,g.y_min,g.y_max)):

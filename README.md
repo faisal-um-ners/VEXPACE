@@ -474,6 +474,8 @@ setting that the chosen treatment cannot run with, and reports the number of cut
 Limits:
 
 - It runs on the CPU in one process (a GPU setting is ignored, with a note in the log), without smoothing.
+- Run time is about 1.2 to 2 times that of stair-step walls in planar models, and more for space-charge-limited
+  round emitters, in RZ, with periodic or symmetry sides and with magnetic or conducting media.
 - The bias model *Floating*, the energy diagnostics and the work-centered coupling are not available.
 - The TE channel (out-of-plane E) keeps the stair-step walls. In RZ, its walls are lossless.
 - Macroscopic materials need 2D-ZY, as with stair-step walls.

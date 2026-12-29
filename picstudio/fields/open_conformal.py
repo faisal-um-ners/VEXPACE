@@ -8,6 +8,9 @@ of every cell; the TE channel keeps the stair-step Yee update.  What is specific
 * the singular field at sharp metal corners is corrected (``metal_corners``);
 * walls may have a finite conductivity (surface impedance).
 
+Planar models without periodic or symmetry sides and without magnetic or conducting media use the faster
+``conformal_step``; ``half_B``, ``full_E`` and ``set_J`` here are the general update.
+
 Equations and tests: docs/THEORY.md section 5.  Comparison with WarpX: docs/METHODS.md section 6,
 benchmarks/warpx_conformal and benchmarks/warpx_spr.
 """
@@ -19,6 +22,8 @@ from ..constants import c, eps0, mu0
 from ..particles import cut_kernels
 from ..particles.open_cut_geometry import OpenCutGeometry
 from ..particles.grating_wall import cross
+from . import conformal_step
+from . import fdtd_kernels as FK
 from .conformal_cavity import ConformalCavity2D
 from .fdtd import Yee2D, _Absorber
 from .metal_corners import edge_ratios
@@ -88,6 +93,7 @@ class OpenConformal2D(ConformalCavity2D):
         self.static0 = self.static1 = None      # field of constant electrode voltages on the edges
         self.open_ends = np.array([k in ("z_min","z_max") and periodic[0] or k in ("y_min","y_max") and
                                    periodic[1] for k in ("z_min","z_max","y_min","y_max")])
+        self.single_pass = conformal_step.usable(self)      # False: the general update below
         self.tables = cut_kernels.CutTables(trajectory,self.particle_cells,self._side)
 
     def _box_sides(self, side, periodic):
@@ -412,15 +418,20 @@ class OpenConformal2D(ConformalCavity2D):
                                 np.any(abs(sp.y-old[1])>=self.g.dy)):
             raise ValueError("Open conformal particle motion exceeded one grid cell in a time step.")
 
+    def interior(self, z, y):
+        g = self.g
+        return conformal_step.interior(np.ascontiguousarray(z),np.ascontiguousarray(y),g.z_min,g.y_min,g.dz,g.dy,
+                                       self.particle_cells)
+
     def regular_tracks(self, zo, yo, z, y):
         g = self.g
+        if not any(self.wall_trajectory.periodic):
+            return conformal_step.regular(*(np.ascontiguousarray(v) for v in (zo,yo,z,y)),g.z_min,g.y_min,g.dz,g.dy,
+                                          self.particle_cells)
         # a track across a periodic seam is regular when the cells on both sides are
-        if any(self.wall_trajectory.periodic):
-            wrap = lambda v,k,lo,hi: np.where(v<lo,v+(hi-lo),np.where(v>=hi,v-(hi-lo),v)) \
-                if self.wall_trajectory.periodic[k] else v                                  # noqa: E731
-            inside = lambda a,b: self.interior(wrap(a,0,g.z_min,g.z_max),wrap(b,1,g.y_min,g.y_max))  # noqa: E731
-        else:
-            inside = self.interior
+        wrap = lambda v,k,lo,hi: np.where(v<lo,v+(hi-lo),np.where(v>=hi,v-(hi-lo),v)) \
+            if self.wall_trajectory.periodic[k] else v                                      # noqa: E731
+        inside = lambda a,b: self.interior(wrap(a,0,g.z_min,g.z_max),wrap(b,1,g.y_min,g.y_max))      # noqa: E731
         dia = ((np.floor((zo-g.z_min)/g.dz)!=np.floor((z-g.z_min)/g.dz))&
                (np.floor((yo-g.y_min)/g.dy)!=np.floor((y-g.y_min)/g.dy)))
         return inside(zo,yo)&inside(z,y)&(~dia | (inside(zo,y)&inside(z,yo)))
@@ -465,6 +476,8 @@ class OpenConformal2D(ConformalCavity2D):
         return np.array([ez,ey])
 
     def set_J(self,Fz,Fy,Q2,G,dt):
+        if self.single_pass:
+            return conformal_step.set_J(self,Fz,Fy,Q2,G,dt)
         Yee2D.set_J(self,Fz,Fy,Q2,G,dt)
         # Esirkepov sums shape differences to zero beyond the trajectory.
         # Remove cancellation roundoff without accepting physical closed-edge flux.
@@ -478,6 +491,8 @@ class OpenConformal2D(ConformalCavity2D):
         self.particle_current = True
 
     def half_B(self,dt):
+        if self.single_pass:
+            return conformal_step.half_B(self,dt)
         if dt>self.dt_limit*(1+1e-12):
             raise ValueError("Open conformal step exceeds the cut-cell CFL bound.")
         if self._cell_b is None:
@@ -515,6 +530,8 @@ class OpenConformal2D(ConformalCavity2D):
         self.B2[~self.active] = 0.
 
     def full_E(self,dt,axis_factor=3.0):
+        if self.single_pass:
+            return conformal_step.full_E(self,dt,axis_factor)
         e = np.r_[self.E0[self.b_edge0],self.E1[self.b_edge1]]
         box = self._box_field() if len(self.x_i) else None
         Yee2D.full_E(self,dt,axis_factor)
@@ -576,7 +593,8 @@ class OpenConformal2D(ConformalCavity2D):
             area = area/self.cell_mu[cell]
         if self.up is not None:
             weight,area = weight*self.edge_radius,area*self.volume_radius[cell]
-        total = .5*eps0*np.dot(weight,e**2)+.5/mu0*np.dot(area,b2)
+        # not np.dot: the threads of the BLAS library would compete with those of the kernels
+        total = .5*eps0*FK.weighted_sum(weight,e**2)+.5/mu0*FK.weighted_sum(area,b2)
         if len(self.x_i):
             m = self.x_comp==0
             around = 2*np.pi if self.g.rz else 1.

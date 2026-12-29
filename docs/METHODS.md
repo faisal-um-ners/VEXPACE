@@ -41,7 +41,7 @@ The points a new user or developer should know before anything else.
 | Graded matched-loss absorbing layer | open ends and sides | `fields/fdtd.py` | THEORY section 5 |
 | Conducting, symmetry, periodic and axis boundaries | domain sides | `fields/fdtd.py`, `fields/poisson.py` | |
 | Stair-step walls (default) | walls that lie on grid lines | `geometry/shapes.py` | |
-| Conformal cut-cell walls, 2D electromagnetic (experimental) | curved, sloped or off-grid walls | `fields/open_conformal.py`, `particles/open_cut_geometry.py`, `particles/cut_kernels.py` | THEORY section 5 |
+| Conformal cut-cell walls, 2D electromagnetic (experimental) | curved, sloped or off-grid walls | `fields/open_conformal.py`, `fields/conformal_step.py` (fast step), `particles/open_cut_geometry.py`, `particles/cut_kernels.py` | THEORY section 5 |
 | Static field on the same cut cells | electrode voltages and initial field with conformal walls | `fields/conformal_static.py` | THEORY section 5 |
 | Sharp-corner correction | gratings, lips, vanes with conformal walls | `fields/metal_corners.py` | THEORY section 5 |
 | Surface impedance (SIBC), 40-pole diffusive form | loss of a good conductor, ZY; conformal walls also in RZ | `fields/surface_impedance.py` | file header |
