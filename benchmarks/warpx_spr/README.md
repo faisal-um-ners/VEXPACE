@@ -36,9 +36,19 @@ Without the beam, the mode of five grooves in a metal box at 631.59 GHz (finite-
 
 As the mesh is refined, WarpX and the uncorrected VEXPACE runs both approach the corrected result. At 500 A/m the growth
 rates are 9.7 and 9.2 /ns at 10 and 5 µm in VEXPACE, and 11.3, 11.0 and 10.4 /ns at 10, 5 and 3.3 µm in WarpX.
-Saturation was not compared.
+Saturation of this reentrant grating was not compared; see the straight grooves below.
 
 `python compare.py` rebuilds the table and figure from the stored traces (thinned to about 0.034 ps). To rerun a case:
 `python vexpace_run.py 5 1000 0 -` prints the time step, `python vexpace_run.py 5 1000 200 out.npz` (add `plain` or `cut` for the
 other two columns) and
 `python warpx_run.py 5 1000 200 TIME_STEP out.npz` (needs `pywarpx`) write the traces.
+
+## Straight grooves: power after saturation
+
+The same beam over 35 straight grooves, 60 µm deep, in copper and in lossless metal, at 10 and 5 µm. Results, explanation
+and limits are in [docs/CONFORMAL_WALLS.md](../../docs/CONFORMAL_WALLS.md); the stored numbers and curves are in
+`results/h60.json`.
+
+- `python h60_compare.py` prints the table and draws the figure.
+- `python h60_vexpace.py 10 1.6 conformal copper` runs one VEXPACE case (`staircase`, `plain`, `cut` and `cutall` are the others).
+- `python h60_warpx.py 10 1000 2.0176e-14 out.npz copper trim` runs one WarpX case (`pec` and `ect` are the others).

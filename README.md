@@ -520,7 +520,8 @@ With PEC metal, the reentrant grooves were also run in WarpX (`benchmarks/warpx_
 result as its mesh is refined: its growth rate is 11 % higher at 10 µm and 4 % higher at 2.5 µm.
 
 Before you publish a growth rate, start current or efficiency, repeat the run on a finer mesh. The numbers hold for this
-geometry and beam only; the level after saturation was not checked with the corner correction.
+geometry and beam only. Power after saturation, for 60 µm deep straight grooves, is compared with stair-step walls and
+WarpX in [docs/CONFORMAL_WALLS.md](docs/CONFORMAL_WALLS.md), which also explains how conformal walls work.
 
 For the 50 keV, 1,000 A/m copper SPR decks with a right-hand collector, run
 

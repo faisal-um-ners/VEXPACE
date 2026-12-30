@@ -1,5 +1,8 @@
 # Unreleased
 
+- New docs/CONFORMAL_WALLS.md: how conformal walls work, how they differ from the conformal solver of WarpX, and the
+  power after saturation of a copper and a lossless grating in both codes at 10 and 5 µm (`benchmarks/warpx_spr`).
+  Documentation and benchmark scripts only; no result changes.
 - Conformal walls run faster; results do not change (they agree with the previous version to round-off). The field step
   updates the whole grid once with the normal Yee kernels and then replaces only the cells beside walls; before, the
   in-plane fields of every cell were calculated a second time on one core. Particles beside a wall are found by compiled
