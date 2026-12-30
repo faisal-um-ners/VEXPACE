@@ -16,7 +16,8 @@ The points a new user or developer should know before anything else.
 1. **Sharp metal corners are corrected at conformal walls** (`fields/metal_corners.py`). The field is singular at a sharp
    edge, and a plain mesh puts resonances too low. VEXPACE uses the known static field at the edge; nothing is fitted.
    The groove mode of a reentrant grating at 10 µm is 0.04 % low, instead of 1.4 %. We found no such correction in WarpX's
-   documentation; its error in the same test is 0.22 % (`benchmarks/warpx_spr`).
+   documentation or in its field solver; its error in the same test is 0.22 % (`benchmarks/warpx_spr`). See
+   [Conformal walls](CONFORMAL_WALLS.md).
 2. **Emission is part of the code.** Space-charge-limited, Fowler–Nordheim, thermionic with Schottky lowering, photo and
    beam emission work on domain sides and on objects of any shape (`sources/emitters.py`).
 3. **Coarse-mesh correction of the space-charge-limited current** (option, off by default). It brings the current of planar and

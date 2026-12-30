@@ -44,7 +44,7 @@ behavior in every configuration.
 | Particle boundaries | absorb, reflect, periodic, thermal (`ParticleBoundaries_K.H`) | absorb (with the current deposited up to the wall), reflect, periodic | **similar numerical method, with noted differences** (no thermal reflection in VEXPACE) |
 | Laser antenna | antenna macro-particles depositing J (`LaserParticleContainer`), Gaussian profile with 1/e field duration, cos phase | current sheet J = −2ε0·c·E at a node (`sources/em_sources.py`), FWHM-intensity duration, sin phase | **different implementation**, same emitted sheet strength. Convert τ_WarpX = τ_FWHM/√(2 ln 2) when comparing. |
 | Electrostatic solver | MLMG finite differences (5-point) | scikit-fem FEM (Q1, r-weighted), direct solver, conductors/dielectrics painted | **different** (both 2nd order; benchmarks 01, 17, 18 agree with WarpX) |
-| Conformal walls | `ect` solver with embedded boundaries; one straight cut per cell | `fields/open_conformal.py`, `fields/metal_corners.py`: cut cells, small ones merged with a neighbour, singular field at sharp corners corrected | **different**; both approach the same result as the mesh is refined (`benchmarks/warpx_conformal`, `benchmarks/warpx_spr`) |
+| Conformal walls | `ect` solver with embedded boundaries; one straight cut per cell | `fields/open_conformal.py`, `fields/metal_corners.py`: cut cells, small ones merged with a neighbour, singular field at sharp corners corrected | **different**; both approach the same result as the mesh is refined (`benchmarks/warpx_conformal`, `benchmarks/warpx_spr`); see [Conformal walls](CONFORMAL_WALLS.md) |
 | Emission | flux injection from planes or embedded boundaries | Gauss-law SCL, Fowler–Nordheim, thermionic + Schottky, photo, beam (charge-conserving) | **different**: emission laws that react to the surface field are built into VEXPACE only |
 | Initial fields | zero unless `initialize_self_fields` | ES: Poisson; EM: Poisson-initialised by default (`initial_field = none` for WarpX-like start) | **different default**, selectable |
 
@@ -73,6 +73,9 @@ Identical problems (benchmarks 16–19, 26, 30, 31 and the `benchmarks/warpx_*` 
 
 In the SPR the difference comes mostly from WarpX's mesh errors at the groove corners: its result moves toward VEXPACE's as the
 mesh is refined, and VEXPACE's stays within 2 % on all four meshes.
+
+For a grating with straight grooves, the power after saturation was compared as well. [Conformal walls](CONFORMAL_WALLS.md) explains
+how the two conformal solvers differ and gives the results and their limits.
 
 In the crossed-field comparisons (benchmarks 30, 31) WarpX's RZ solver needs r_min = 0, so its inner cathode is an embedded boundary held at −V; VEXPACE uses an annular domain. Both codes inject the same electron flux, use linear shape functions, the Boris pusher, energy-conserving gather and the same time step.
 
